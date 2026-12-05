@@ -16,9 +16,12 @@
       createShelf: async (site, books, step) => { for (const s of ['Making your spreadsheet', 'Adding your books', 'Tidying it up', 'Opening it to people with your link']) { step(s); await new Promise(r => setTimeout(r, 350)); }
         store.set('sl_mock', { site, books }); return 'MOCK'; },
       loadShelf: async () => { const m = store.get('sl_mock', { site: {}, books: [] }); return { site: m.site, books: m.books.map((b, i) => ({ ...b, row: i + 2 })) }; },
-      sheetUrl: () => '#'
+      sheetUrl: () => '#',
+      saveCells: async (id, ups) => { await new Promise(r => setTimeout(r, 300)); const m = store.get('sl_mock', { site: {}, books: [] });
+        ups.forEach(u => { const r = parseInt(u.cell.slice(1)) - 2; if (m.books[r]) { m.books[r].c = u.values[0]; m.books[r].k = u.values[1]; } }); store.set('sl_mock', m); }
     };
   }
+  window.ShelfDataActive = Data;
 
   const W = { step: 'start', site: { name: '', title: 'Shelf Life', look: 'library', font: 'marquee', rating: 'stars10' }, source: '', books: null, kind: '', wantToo: true, err: '' };
   const STEPS = ['signin', 'you', 'look', 'books', 'check'];
