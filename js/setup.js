@@ -163,7 +163,7 @@
           : '<p>From ' + esc(W.kindName) + ':</p><div class="tiles">' + [['Read', s.Read], ['Reading now', s.Reading], ['Want to read', s['Want to read']], ['Didn’t finish', s.DNF]].map(t =>
             '<div class="st"><b>' + fmt(t[1]) + '</b><span>' + t[0] + '</span></div>').join('') + '</div>'
             + '<p class="small">' + [fmt(s.rated) + ' with ratings', fmt(s.dated) + ' with the date you read them', fmt(s.reviews) + ' with reviews', fmt(s.series) + ' in a series'].join(' · ') + '</p>'
-            + (s['Want to read'] ? '<label class="tick"><input type="checkbox" id="want"' + (W.wantToo ? ' checked' : '') + '><span>Bring my ' + fmt(s['Want to read']) + ' “want to read” ' + (s['Want to read'] === 1 ? 'book' : 'books') + ' too<small>They’ll power Up Next, not your cover wall.</small></span></label>' : '')
+            + (s['Want to read'] ? '<label class="tick"><input type="checkbox" id="want"' + (W.wantToo ? ' checked' : '') + '><span>Bring my ' + fmt(s['Want to read']) + ' “want to read” ' + (s['Want to read'] === 1 ? 'book' : 'books') + ' too<small>They’ll fill your TBR, not your cover wall.</small></span></label>' : '')
             + '<div class="h3">A few of them</div><ul class="peek">' + B.filter(b => b.st !== 'Want to read').slice(0, 6).concat(B.filter(b => b.st !== 'Want to read').length ? [] : B.slice(0, 6)).map(b =>
               '<li><b>' + esc(b.t) + '</b>' + (b.a ? ' <span>by ' + esc(b.a) + '</span>' : '') + (b.r === 0 ? ' <em>DNF</em>' : b.r ? ' <em>' + (Math.round(b.r * 10) / 10) + '/10</em>' : '') + '</li>').join('') + '</ul>'
             + (s.noAuthor ? '<p class="small">' + fmt(s.noAuthor) + ' have no author, so their covers may be harder to find.</p>' : ''),
