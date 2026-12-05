@@ -128,8 +128,15 @@ h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;
 .count{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
 .note[hidden]{display:none}.note{padding:8px 16px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
 @media (max-width:700px){.bar{padding:10px 12px;gap:8px}.count{display:none}.sel{max-width:132px;font-size:14px}}
+.tabs{display:flex;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
+.tabs[hidden]{display:none}
+.tabs button{border:0;background:transparent;color:var(--ink);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;cursor:pointer;min-height:38px;white-space:nowrap}
+.tabs button.on{background:var(--brass);color:var(--on)}.tabs button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.tabs span{font-weight:600;opacity:.75;margin-left:5px;font-size:12px}
+@media (max-width:700px){.bar{flex-wrap:wrap}.tabs{width:100%;order:-1}.tabs button{flex:1}}
 </style>
 <div class="bar">
+  <div class="tabs" id="tabs" role="tablist" hidden><button data-tab="read" class="on" role="tab">Read<span id="nread"></span></button><button data-tab="next" role="tab">Up Next<span id="nnext"></span></button></div>
   <span class="qw"><input class="q" id="q" type="search" placeholder="Search titles, authors, series…" aria-label="Search your books"><button class="qx" id="qx" type="button" aria-label="Clear search" hidden>×</button></span>
   <select class="sel" id="sort" aria-label="Sort"></select>
   <span class="count" id="count"></span>
@@ -156,6 +163,18 @@ body[data-look=paperback] .cov{box-shadow:0 8px 18px rgba(80,50,20,.25)}
 .stars.num{font-weight:800;font-size:15px}
 .gdate{font-size:11px;color:var(--muted);margin-top:5px}
 .tile.fav{background:#FFD64D;--se:rgba(0,0,0,.18)}.tile.fav .gdate{color:#664000}
+.likely{margin-top:7px;font-size:13px;font-weight:800;line-height:1.25}
+.likely small{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}
+.tile.addtile .cov{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:2px dashed color-mix(in srgb,var(--brass) 55%,transparent);background:transparent;box-shadow:none;color:var(--brass);font-weight:800;font-size:15px;padding:10px}
+.tile.addtile .cov::after{display:none}.tile.addtile .cov b{font-size:46px;line-height:1;font-weight:400}.tile.addtile:hover .cov{transform:none;border-color:var(--brass)}
+.picks{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 14px 6px;margin-bottom:6px}
+.picks h3{font-family:var(--tfont);font-weight:400;letter-spacing:.03em;font-size:22px;color:var(--brass);margin:0}
+.prow{display:flex;gap:12px;overflow-x:auto;padding:12px 2px 10px;scroll-snap-type:x proximity}
+.pick{flex:none;width:118px;scroll-snap-align:start;text-align:center;font-size:13px;line-height:1.3}
+.pick .cov{cursor:default;margin-bottom:6px}.pick b{display:block;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pick small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+.addbtn{margin-top:6px;border:1px solid var(--brass);background:transparent;color:var(--brass);border-radius:999px;padding:6px 11px;font-weight:700;font-size:12.5px;cursor:pointer;min-height:36px;white-space:nowrap}
+.addbtn:hover:not(:disabled){background:var(--brass);color:var(--on)}.addbtn:disabled{border-color:var(--line);color:var(--muted);cursor:default}
 @media (max-width:700px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 10px 32px;gap:16px 8px}.stars{font-size:14px}}
 @media (min-width:701px) and (max-width:1000px){#grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 </style>
@@ -219,6 +238,17 @@ body[data-look=paperback] .ov{background:rgba(60,40,30,.45)}
 .fixit:hover,.fixit:focus-visible{border-color:var(--brass);outline:none}
 .fixit img,.fixit .nocov{width:42px;height:62px;object-fit:cover;border-radius:3px;flex:none;background:var(--panel2)}
 .fixit .nocov{display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted);text-align:center}
+.why{margin-top:12px;padding:10px 12px;background:var(--panel2);border-left:4px solid var(--brass);border-radius:6px}
+.why b{font-size:15px}.why ul{margin:6px 0 0;padding-left:18px}.why li{font-size:14px;color:var(--muted);margin:2px 0}
+.unread{margin-top:16px;border-top:2px dashed var(--line);padding-top:2px}
+.urow{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35}
+.urow img,.urow .nocov{width:40px;height:60px;object-fit:cover;border-radius:3px;flex:none;background:var(--panel2)}
+.urow .nocov{display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--muted);text-align:center}
+.urow>span{flex:1}.urow small{color:var(--muted)}.urow .addbtn{margin:0;flex:none}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ok{background:color-mix(in srgb,var(--brass) 18%,transparent);border:1px solid var(--brass);border-radius:8px;padding:10px 12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);z-index:30;background:var(--brass);color:var(--on);font-weight:700;padding:12px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.2s;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}.toast.on{opacity:1;transform:translate(-50%,0)}
+.srcs{display:grid;gap:8px;margin:6px 0 12px}.srcs .opt{min-height:56px}
 .mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px}
 .mini .tile{padding:0}.mini .stars{font-size:11px}
 @media (max-width:520px){.dcov{width:104px}.dwrap{gap:12px}.drate .stars{font-size:17px}}
@@ -288,12 +318,13 @@ body[data-look=paperback] .ov{background:rgba(60,40,30,.45)}
 <script>
 {
 const SITE = { title: 'Shelf Life', name: '', look: 'library', font: 'marquee', rating: 'stars10' };
-let BOOKS = [];
+let BOOKS = [], ALL = [], TAB = 'read';
 const STOPS = [[0,'#E57373'],[4.5,'#F6A96B'],[5.5,'#F7E07A'],[6.25,'#9FD98F'],[7,'#7FD3D0'],[8,'#8DB4EE'],[9,'#A59BEA'],[10,'#C98BE0']];
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const FONTS = { marquee:['Marquee',"Anton,Impact,sans-serif"], deco:['Art Deco',"Limelight,Georgia,serif"], elegant:['Elegant',"'Playfair Display',Georgia,serif"], typewriter:['Typewriter',"'Special Elite','Courier New',monospace"] };
 const LOOKS = { library:['Library','Dark walnut and brass',['#120D0A','#2A1F19','#D9A84E']], leather:['Leather','Deep oxblood',['#1A0709','#3A121A','#E9C46A']], ink:['Ink','Black and silver',['#0E0E0F','#262628','#D9D9D9']], paperback:['Paperback','Light and warm',['#FBF6EE','#F3EADC','#B57A10']] };
 const RATES = { stars10:'10 stars', stars5:'5 stars', num:'Number', thumbs:'Thumbs' };
+const SORTSN = [['match',-1,'Best match'],['added',-1,'Recently added'],['title',1,'Title A–Z'],['author',1,'Author A–Z'],['year',-1,'Published: new'],['pages',1,'Shortest']];
 const SORTS = [['date',-1,'Newest read'],['date',1,'Oldest read'],['score',-1,'Top rated'],['score',1,'Lowest rated'],['title',1,'Title A–Z'],['author',1,'Author A–Z'],['year',-1,'Published: new'],['year',1,'Published: old'],['pages',-1,'Longest'],['pages',1,'Shortest']];
 let sortKey = 'date', sortDir = -1, query = '', LIST = false, shown = [], listLimit = 200;
 const $ = id => document.getElementById(id);
@@ -401,13 +432,16 @@ function paint(b){
   document.querySelectorAll('[data-b="' + b.i + '"] .cov').forEach(el => { el.innerHTML = coverHtml(b); });
   if (OPEN === b) detail(b, true);
 }
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ io.unobserve(e.target); want(BOOKS[e.target.dataset.b]); } }), { rootMargin: '600px' });
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ io.unobserve(e.target); const b = ALL[e.target.dataset.b]; if (b) want(b, b.st === 'Want to read'); } }), { rootMargin: '600px' });
 
 /* ---------- gallery and list ---------- */
 const dShort = b => { if (!b.d) return b.y ? 'Pub. ' + b.y : '—'; const p = b.d.split('-'); return MON[p[1]-1] + ' ' + Number(p[2]) + ', ' + p[0]; };
+const dFmt = iso => { const p = String(iso || '').split('-'); return p.length === 3 ? MON[p[1]-1] + ' ' + Number(p[2]) + ', ' + p[0] : ''; };
 function tile(b){
-  return '<button class="tile' + (b.f ? ' fav' : '') + '" data-b="' + b.i + '" aria-label="' + esc(b.t + ' by ' + b.a) + '"><div class="cov">' + coverHtml(b) + '</div>'
-    + stars(score(b)) + '<div class="gdate">' + esc(dShort(b)) + '</div></button>';
+  let under;
+  if (b.st === 'Want to read'){ const pr = predict(b); under = '<div class="likely" style="color:' + color(pr.v) + '">Likely ' + rateText(pr.v) + '<small>' + esc(pr.tag) + '</small></div>'; }
+  else under = stars(score(b)) + '<div class="gdate">' + esc(dShort(b)) + '</div>';
+  return '<button class="tile' + (b.f ? ' fav' : '') + '" data-b="' + b.i + '" aria-label="' + esc(b.t + ' by ' + b.a) + '"><div class="cov">' + coverHtml(b) + '</div>' + under + '</button>';
 }
 function val(b, k){
   if (k === 'date') return b.d || '';
@@ -416,26 +450,41 @@ function val(b, k){
   if (k === 'author') { const a = (b.a || '').trim().split(' '); return (a.pop() + ' ' + a.join(' ')).toLowerCase(); }
   if (k === 'year') return b.y || 0;
   if (k === 'pages') return b.p || 0;
+  if (k === 'match') return predict(b).v;
+  if (k === 'added') return b.added || '';
 }
 function filtered(){
   const q = query.trim().toLowerCase();
-  let L = BOOKS.filter(b => !q || (b.t + ' ' + b.a + ' ' + (b.s || '') + ' ' + ((OL[key(b)] || {}).s || []).join(' ')).toLowerCase().includes(q));
+  let L = (TAB === 'next' ? WANT : BOOKS).filter(b => !q || (b.t + ' ' + b.a + ' ' + (b.s || '') + ' ' + ((OL[key(b)] || {}).s || []).join(' ')).toLowerCase().includes(q));
   const empty = b => { const v = val(b, sortKey); return v === '' || v === 0 || v === -1; };
   L.sort((x, y) => { const ex = empty(x), ey = empty(y); if (ex !== ey) return ex ? 1 : -1;
     const a = val(x, sortKey), c = val(y, sortKey); return (a < c ? -1 : a > c ? 1 : 0) * sortDir || x.i - y.i; });
   return L;
 }
 const COLS = [['date','Read'],['title','Title'],['author','Author'],['score','Rating'],['pages','Pages',1],['year','Published',1]];
+const COLSN = [['added','Added'],['title','Title'],['author','Author'],['match','Likely'],['pages','Pages',1],['year','Published',1]];
+function setSorts(){ $('sort').innerHTML = (TAB === 'next' ? SORTSN : SORTS).map(s => '<option value="' + s[0] + '|' + s[1] + '">' + s[2] + '</option>').join(''); }
 function render(){
+  MS = null;
   shown = filtered();
-  $('count').textContent = fmt(shown.length) + (shown.length === 1 ? ' book' : ' books');
+  const nx = TAB === 'next', cols = nx ? COLSN : COLS, bare = !query.trim();
+  $('count').textContent = fmt(shown.length) + (nx ? ' to read' : shown.length === 1 ? ' book' : ' books');
   $('sort').value = sortKey + '|' + sortDir;
   if (!LIST){
-    $('grid').innerHTML = shown.length ? shown.map(tile).join('') : '<p class="soon" style="grid-column:1/-1;text-align:center">No books match that search.</p>';
-    $('grid').querySelectorAll('.tile').forEach(t => io.observe(t));
+    let pre = '';
+    if (nx && bare){
+      if (SITE.mine || SITE.demo) pre += '<div class="picks" id="picks"><h3>Picks for you</h3><p class="cdesc">Finding books you might like…</p></div>';
+      if (SITE.mine) pre += '<button class="tile addtile" id="addtile" aria-label="Add a book to Up Next"><div class="cov"><b>+</b>Add a book</div></button>';
+    }
+    const none = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (!bare ? 'No books match that search.' : nx ? 'Nothing on Up Next yet.' : 'No books read yet.') + '</p>';
+    $('grid').innerHTML = pre + (shown.length ? shown.map(tile).join('') : (pre && bare ? '' : none));
+    $('grid').querySelectorAll('.tile[data-b]').forEach(t => io.observe(t));
+    if ($('picks')) loadPicks();
   } else {
-    $('thead').innerHTML = COLS.map(c => '<th data-k="' + c[0] + '"' + (c[2] ? ' class="hm"' : '') + '>' + c[1] + (sortKey === c[0] ? (sortDir < 0 ? ' ▾' : ' ▴') : '') + '</th>').join('');
+    $('thead').innerHTML = cols.map(c => '<th data-k="' + c[0] + '"' + (c[2] ? ' class="hm"' : '') + '>' + c[1] + (sortKey === c[0] ? (sortDir < 0 ? ' ▾' : ' ▴') : '') + '</th>').join('');
     $('tbody').innerHTML = shown.slice(0, listLimit).map(b => { const s = score(b);
+      if (nx){ const pr = predict(b); return '<tr data-b="' + b.i + '"><td class="d">' + esc(dFmt(b.added)) + '</td><td class="t">' + esc(b.t) + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + '</td><td>' + esc(b.a)
+        + '</td><td class="r" style="background:' + color(pr.v) + '">' + rateText(pr.v) + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>'; }
       return '<tr data-b="' + b.i + '"' + (b.f ? ' class="fav"' : '') + '><td class="d">' + esc(b.d ? dShort(b) : '') + '</td><td class="t">' + esc(b.t) + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + '</td><td>' + esc(b.a)
         + '</td><td class="r"' + (s ? ' style="background:' + color(s) + '"' : '') + '>' + rateText(s) + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>'; }).join('');
     $('more').hidden = shown.length <= listLimit;
@@ -446,31 +495,36 @@ function render(){
 let OPEN = null;
 function detail(b, refresh){
   OPEN = b;
-  const o = OL[key(b)] || {}, s = score(b), sub = b.s ? BOOKS.filter(x => x.s === b.s && x.a === b.a) : [];
+  const o = OL[key(b)] || {}, s = score(b), w = b.st === 'Want to read', sub = b.s ? BOOKS.filter(x => x.s === b.s && x.a === b.a) : [];
   $('dtitle').textContent = b.t;
   const facts = [];
   if (b.d) facts.push('Read <b>' + esc(dShort(b)) + '</b>');
+  if (w && b.added) facts.push('Added <b>' + esc(dFmt(b.added)) + '</b>');
   if (b.p || o.p) facts.push('<b>' + fmt(b.p || o.p) + '</b> pages');
   if (b.y || o.y) facts.push('Published <b>' + (b.y || o.y) + '</b>');
   if (b.g) facts.push('Goodreads <b>' + b.g + '★</b>');
   let h = '<div class="dwrap"><div class="dcov"><div class="cov">' + coverHtml(b, 'L') + '</div></div><div class="dtext">'
     + '<div class="drate">' + stars(s) + (s ? '<span class="big">' + rateText(s) + (SITE.rating === 'thumbs' ? '' : '<small> / ' + rmax() + '</small>') + '</span>' : '')
-    + (b.st === 'Reading' ? '<span class="chip">Reading now</span>' : '') + (b.f ? '<span class="chip">★ Favorite</span>' : '') + '</div>'
+    + (b.st === 'Reading' ? '<span class="chip">Reading now</span>' : '') + (w ? '<span class="chip">On Up Next</span>' : '') + (b.f ? '<span class="chip">★ Favorite</span>' : '') + '</div>'
     + '<p class="by2">by <button class="link" data-author="' + esc(b.a) + '">' + esc(b.a) + '</button></p>'
     + (b.s ? '<p class="by2">Book ' + esc(b.n || '?') + ' of <button class="link" data-series="' + esc(b.s) + '">' + esc(b.s) + '</button></p>' : '')
     + '<div class="facts">' + facts.map(f => '<span>' + f + '</span>').join('') + '</div></div></div>';
+  if (w){ const pr = predict(b); h += '<div class="why"><b style="color:' + color(pr.v) + '">Likely ' + rateText(pr.v) + (SITE.rating === 'thumbs' ? '' : ' / ' + rmax()) + ' for ' + (SITE.mine ? 'you' : esc(SITE.name || 'this reader')) + '</b><ul>' + pr.why.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'; }
   if (b.v) h += '<div class="take">' + esc(b.v) + '</div>';
   h += '<div class="desc' + (o.desc === undefined ? ' wait' : '') + '" id="desc">' + (o.k === '-' ? 'Open Library and Google Books don’t have details for this book yet.' + (SITE.mine ? ' Use “Fix it” below to add your own cover and description.' : '') : o.desc === undefined ? (o.k && !/^gb:|^own|^-/.test(o.k) ? 'Loading the description…' : (OL[key(b)] ? '' : 'Looking up this book…')) : esc(o.desc)) + '</div>';
   if (o.fs) h += '<div class="h3">First line</div><div class="take" style="font-style:italic;border-left-color:var(--muted)">' + esc(o.fs) + '</div>';
   if (o.pl && o.pl.length) h += '<div class="h3">Set in</div><div class="chips">' + o.pl.map(p => '<span class="chip">📍 ' + esc(p) + '</span>').join('') + '</div>';
   if (o.s && o.s.length) h += '<div class="h3">Subjects <small class="hint">tap one to see your books like it</small></div><div class="chips">' + o.s.map(p => '<button class="chip tap" data-subj="' + esc(p) + '">' + esc(p) + '</button>').join('') + '</div>';
   if (sub.length > 1) h += '<div class="h3">In this series on your shelf</div><div class="mini">' + sub.sort((x, y) => parseFloat(x.n) - parseFloat(y.n)).map(tile).join('') + '</div>';
+  if (b.s && b.a) h += '<div id="unread"></div>';
   h += '<div class="ext">' + (o.k && /^\/works\//.test(o.k) ? '<a href="https://openlibrary.org' + esc(o.k) + '" target="_blank" rel="noopener">Open Library</a>' : '')
     + (o.k && /^gb:/.test(o.k) ? '<a href="https://books.google.com/books?id=' + esc(o.k.slice(3)) + '" target="_blank" rel="noopener">Google Books</a>' : '')
     + '<a href="https://www.goodreads.com/search?q=' + encodeURIComponent(b.t + ' ' + b.a) + '" target="_blank" rel="noopener">Goodreads</a></div>';
+  if (w && SITE.mine && SITE.id) h += '<div class="acts"><button class="pill" id="rmnext">Remove from Up Next</button></div>';
   if (SITE.mine && SITE.id) h += '<p class="fixrow"><button class="link" id="fixbtn">Wrong book or no cover? Fix it</button></p>';
   $('dbody').innerHTML = h;
   if (!refresh){ $('dbody').scrollTop = 0; show('dov'); }
+  if (b.s && b.a){ UNREAD_FOR = b; seriesUnread(b); }
   want(b, true);
   if (o.k && /^\/works\//.test(o.k) && o.desc === undefined && !o.dq){
     o.dq = 1;
@@ -549,8 +603,266 @@ function people(kind, name){
   $('dbody').innerHTML = '<div class="facts"><span><b>' + L.length + '</b> book' + (L.length === 1 ? '' : 's') + ' on your shelf</span>' + (avg ? '<span>Average <b>' + rateText(avg) + '</b></span>' : '') + '</div>'
     + (unknown ? '<p class="small" style="margin:0 0 12px">' + fmt(unknown) + ' of your books don’t have their subjects yet' + (SITE.mine ? ', so they can’t show here. Settings → “Fill in my books” fixes that.' : '.') + '</p>' : '')
     + '<div class="mini">' + L.map(tile).join('') + '</div>';
+  if (kind === 'a'){ const N = WANT.filter(x => x.a === name);
+    $('dbody').insertAdjacentHTML('beforeend', (N.length ? '<div class="h3">On your Up Next</div><div class="mini">' + N.map(tile).join('') + '</div>' : '') + '<div id="moreby"></div>'); moreBy(name); }
+  if (kind === 's' && L.length){ UNREAD_FOR = { s: name, a: L[0].a }; $('dbody').insertAdjacentHTML('beforeend', '<div id="unread"></div>'); seriesUnread(UNREAD_FOR); }
   $('dbody').querySelectorAll('.tile').forEach(t => io.observe(t));
   $('dbody').scrollTop = 0;
+}
+
+/* ---------- Up Next: how much you'll probably like a book ---------- */
+let MS = null, UNREAD_FOR = null;
+const subjOfB = x => (x.subj && x.subj.length ? x.subj : ((OL[key(x)] || {}).s || [])).map(v => String(v).toLowerCase());
+const BORING = /^(fiction|fiction, general|general|accessible book|protected daisy|in library|large type books|open library staff picks|reading level|english|literature|novel|novels|translations|nyt:|new york times|lending library|overdrive|popular print disabled|internet archive|fiction in english|american fiction|english fiction|long now)/;
+const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+function mstats(){
+  const sc = b => score(b) === 0 ? 2 : score(b), rated = BOOKS.filter(b => score(b) !== null);
+  const base = rated.length ? rated.reduce((a, b) => a + sc(b), 0) / rated.length : 7;
+  const au = {}, se = {}, su = {}, top = {};
+  const add = (m, k, v) => { if (!k) return; const o = m[k] || (m[k] = { sum: 0, n: 0 }); o.sum += v; o.n++; };
+  rated.forEach(b => { const v = sc(b); add(au, b.a, v); if (b.s) add(se, (b.s + '|' + b.a).toLowerCase(), v); subjOfB(b).forEach(s => { if (!BORING.test(s)) add(su, s, v); }); });
+  [au, se, su].forEach(m => Object.values(m).forEach(o => { o.m = o.sum / o.n; }));
+  BOOKS.forEach(b => { if (b.s && b.st !== 'DNF') { const k = (b.s + '|' + b.a).toLowerCase(), n = parseFloat(b.n); top[k] = Math.max(top[k] || 0, isFinite(n) ? n : 0); } });
+  return { base, au, se, su, top };
+}
+function predict(b){
+  const M = MS || (MS = mstats());
+  let v = M.base, tag = b.a || '';
+  const why = [], A = M.au[b.a];
+  if (A) { v += A.n / (A.n + 1.5) * (A.m - M.base); why.push('You’ve rated ' + A.n + ' book' + (A.n > 1 ? 's' : '') + ' by ' + b.a + (A.n > 1 ? ', average ' : ': ') + rateText(A.m) + '.'); if (A.n >= 2 && A.m >= M.base + .5) tag = 'An author you love'; }
+  const sk = b.s ? (b.s + '|' + b.a).toLowerCase() : '', S = sk && M.se[sk];
+  if (S) { v += S.n / (S.n + 1) * (S.m - v); why.push('You rate ' + (/^the /i.test(b.s) ? '' : 'the ') + b.s + (/series$/i.test(b.s) ? '' : ' series') + ' ' + rateText(S.m) + ' on average.'); }
+  if (sk && M.top[sk] !== undefined) { const n = parseFloat(b.n), t = M.top[sk];
+    if (isFinite(n) && n > t && n <= Math.floor(t) + 1.5) { v += .2; tag = 'Next in your series'; why.unshift('It’s the next book in ' + b.s + ' (book ' + b.n + ').'); }
+    else tag = 'A series you’ve started'; }
+  const sj = subjOfB(b).filter(s => M.su[s] && M.su[s].n >= 3);
+  if (sj.length) { const dev = sj.reduce((a, s) => a + (M.su[s].m - M.base), 0) / sj.length; v += Math.max(-1.2, Math.min(1.2, dev * (A || S ? .35 : .8)));
+    const liked = sj.filter(s => M.su[s].m - M.base > .3).sort((x, y) => M.su[y].m - M.su[x].m).slice(0, 3);
+    if (liked.length) why.push('Subjects you rate highly: ' + liked.map(cap).join(', ') + '.'); }
+  if (b.g) v += .3 * (b.g * 2 - 7.5);
+  if (!why.length) why.push('Nothing on the shelf is much like it yet, so this is the overall average.');
+  return { v: Math.round(Math.max(1, Math.min(10, v)) * 10) / 10, why, tag };
+}
+
+/* ---------- suggestions from Open Library ---------- */
+const SUG = [];
+const norm = t => String(t || '').toLowerCase().replace(/\s*[:(\[].*$/, '').replace(/^(the|a|an)\s+/, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+const lastName = a => String(a || '').toLowerCase().replace(/\b(jr|sr|ii|iii)\b\.?/g, '').replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).pop() || '';
+function onShelf(t, a){ const n = norm(t), l = lastName(a); return live().find(x => norm(x.t) === n && (!l || !x.a || lastName(x.a) === l)); }
+const olDocs = qs => getJ('https://openlibrary.org/search.json?fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median,edition_count,subject&' + qs).then(j => j.docs || []);
+const sugOf = (d, extra) => ({ t: d.title, a: (d.author_name || [])[0] || '', y: d.first_publish_year || 0, c: d.cover_i || 0, k: d.key || '', p: d.number_of_pages_median || 0, subj: (d.subject || []).slice(0, 8), ...extra });
+const byAuthor = (d, a) => (d.author_name || []).some(x => lastName(x) === lastName(a));
+function addBtn(s){
+  const on = onShelf(s.t, s.a);
+  if (on) return '<button class="addbtn" disabled>' + (on.st === 'Want to read' ? 'On Up Next' : 'On your shelf') + '</button>';
+  return SITE.mine ? '<button class="addbtn" data-sug="' + (SUG.push(s) - 1) + '">+ Up Next</button>' : '';
+}
+const sugCov = s => s.c ? '<img src="https://covers.openlibrary.org/b/id/' + s.c + '-M.jpg" alt="" loading="lazy">'
+  : '<div class="blank" style="background:linear-gradient(160deg,#D9CBB5,#9c8f7c)"><b>' + esc(s.t) + '</b><i>' + esc(s.a) + '</i></div>';
+const pickCard = (s, why) => '<div class="pick"><div class="cov">' + sugCov(s) + '</div><b>' + esc(s.t) + '</b><small>' + esc(why || ((s.y ? s.y : '') + (s.y && s.p ? ' · ' : '') + (s.p ? fmt(s.p) + ' pages' : ''))) + '</small>' + addBtn(s) + '</div>';
+const AUC = {};
+async function moreBy(name){
+  if (!AUC[name]) AUC[name] = olDocs('limit=40&sort=editions&author=' + encodeURIComponent(name)).catch(() => null);
+  const docs = await AUC[name], box = $('moreby'); if (!box || !docs) return;
+  const seen = new Set(), L = docs.filter(d => byAuthor(d, name)).map(d => sugOf(d, { a: name }))
+    .filter(s => { const n = norm(s.t); if (!n || seen.has(n)) return false; seen.add(n); return !onShelf(s.t, s.a); }).slice(0, 8);
+  box.innerHTML = L.length ? '<div class="h3">More by ' + esc(name) + ' <small class="hint">best known first</small></div><div class="prow">' + L.map(s => pickCard(s)).join('') + '</div>' : '';
+}
+const SERC = {};
+function seriesUnread(b){
+  const k = (b.s + '|' + b.a).toLowerCase();
+  if (!SERC[k]) SERC[k] = olDocs('limit=50&q=' + encodeURIComponent('series:"' + b.s + '"') + '&author=' + encodeURIComponent(b.a)).catch(() => null);
+  SERC[k].then(docs => {
+    const box = $('unread'); if (!box || UNREAD_FOR !== b) return;
+    const seen = new Set(), yr = new Date().getFullYear(), rows = [];
+    (docs || []).filter(d => byAuthor(d, b.a)).sort((x, y) => (x.first_publish_year || 9999) - (y.first_publish_year || 9999)).forEach(d => {
+      const s = sugOf(d, { a: b.a, s: b.s }), n = norm(s.t); if (!n || seen.has(n)) return; seen.add(n);
+      const on = onShelf(s.t, s.a); if (on && on.st !== 'Want to read') return;
+      rows.push('<div class="urow">' + (s.c ? '<img src="https://covers.openlibrary.org/b/id/' + s.c + '-S.jpg" alt="" loading="lazy">' : '<span class="nocov">No cover</span>')
+        + '<span><b>' + esc(s.t) + '</b><br><small>' + (s.y > yr ? 'Coming ' + s.y : s.y || '') + '</small></span>' + addBtn(s) + '</div>');
+    });
+    WANT.filter(x => x.s === b.s && x.a === b.a && !seen.has(norm(x.t))).forEach(x => rows.push('<div class="urow"><span class="nocov">' + (x.n ? '#' + esc(x.n) : '') + '</span><span><b>' + esc(x.t) + '</b><br><small>Added by you</small></span><button class="addbtn" disabled>On Up Next</button></div>'));
+    box.innerHTML = '<div class="unread"><div class="h3">Not read yet in ' + esc(b.s) + (rows.length ? ' <small class="hint">in publishing order</small>' : '') + '</div>'
+      + (rows.join('') || '<p class="small">' + (docs === null ? 'Couldn’t reach Open Library to check this series.' : docs.length ? 'You’ve read every book Open Library lists in this series.' : 'Open Library doesn’t list the other books in this series.') + '</p>')
+      + (SITE.mine && SITE.id ? '<p class="small"><button class="link" data-addhand="1">Know one that’s missing or coming soon? Add it by hand</button></p>' : '') + '</div>';
+  });
+}
+let PICKS = null;
+async function buildPicks(){
+  const c = store.get('sl_picks', null); if (c && c.id === (SITE.id || 'demo') && Date.now() - c.at < 3 * 864e5) return c.L;
+  const M = mstats(), out = [], seenT = new Set(), perA = {};
+  const auth = Object.entries(M.au).filter(([a, o]) => a && o.n >= 2 && o.m >= M.base).sort((x, y) => (y[1].m - x[1].m) || (y[1].n - x[1].n)).slice(0, 5);
+  const subs = Object.entries(M.su).filter(([s, o]) => o.n >= 5 && s.length < 32 && o.m > M.base).sort((x, y) => y[1].m - x[1].m).slice(0, 2);
+  const take = (docs, why, max, author) => { let n = 0; for (const d of docs) { if (n >= max) break;
+    const s = sugOf(d, author ? { a: author } : {}), k = norm(s.t), l = lastName(s.a);
+    if (!k || seenT.has(k) || onShelf(s.t, s.a) || (author ? !byAuthor(d, author) : perA[l] || M.au[s.a])) continue;
+    seenT.add(k); perA[l] = 1; out.push({ s, why }); n++; } };
+  const [A, B] = await Promise.all([Promise.all(auth.map(([a]) => olDocs('limit=20&sort=editions&author=' + encodeURIComponent(a)).catch(() => []))),
+    Promise.all(subs.map(([s]) => olDocs('limit=40&sort=rating&q=' + encodeURIComponent('subject:"' + s + '"')).catch(() => [])))]);
+  A.forEach((docs, i) => take(docs, 'You rate ' + auth[i][0] + ' ' + rateText(auth[i][1].m), 2, auth[i][0]));
+  B.forEach((docs, i) => take(docs, 'Because you like ' + cap(subs[i][0]), 3));
+  if (out.length) store.set('sl_picks', { id: SITE.id || 'demo', at: Date.now(), L: out });
+  return out;
+}
+async function loadPicks(){
+  if (!PICKS) PICKS = buildPicks().catch(() => []);
+  const L = await PICKS, box = $('picks'); if (!box) return;
+  if (!L.length) { box.remove(); return; }
+  box.innerHTML = '<h3>Picks for ' + (SITE.mine ? 'you' : esc(SITE.name || 'this reader')) + '</h3><div class="cdesc" style="margin:2px 0 0">From the authors and subjects ' + (SITE.mine ? 'you rate' : 'rated') + ' highest' + (SITE.mine ? '. Tap + to add one to Up Next.' : '.') + '</div><div class="prow">' + L.map(p => pickCard(p.s, p.why)).join('') + '</div>';
+}
+
+/* ---------- adding and removing Up Next books ---------- */
+function toast(m){ let el = $('toast'); if (!el){ el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = m; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+async function addWant(list){
+  const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn();
+  const books = list.map(s => ({ t: s.t, a: s.a || '', s: s.s || '', n: s.n || '', st: 'Want to read', added: today(), y: s.y || 0, p: s.p || 0, c: s.c || 0, k: s.k || '', img: s.img || '', subj: s.subj || [], pl: [], desc: s.desc || '', fs: '' }));
+  const row = await D.addBooks(SITE.id, books);
+  books.forEach((b, j) => { b.row = row + j; b.i = ALL.length; ALL.push(b);
+    if (b.k || b.img) OL[key(b)] = { c: b.c, k: b.k, img: b.img, y: b.y, p: b.p, s: b.subj, pl: [], fs: '', desc: b.desc || (/^\/works\//.test(b.k) ? undefined : '') }; });
+  rebuild(); return books;
+}
+async function sugAdd(btn){
+  const s = SUG[btn.dataset.sug]; if (!s || btn.disabled) return;
+  btn.disabled = true; btn.textContent = 'Adding…';
+  try { await addWant([s]); btn.textContent = 'On Up Next'; toast('Added “' + s.t + '” to Up Next'); }
+  catch (er) { btn.disabled = false; btn.textContent = '+ Up Next'; toast('Couldn’t add it: ' + er.message); }
+}
+async function rmClick(btn, b){
+  if (!btn.dataset.sure){ btn.dataset.sure = 1; btn.textContent = 'Tap again to remove'; btn.classList.add('hot'); return; }
+  btn.disabled = true; btn.textContent = 'Removing…';
+  try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.clearRow(SITE.id, b.row); b.gone = 1; rebuild(); hide(); toast('Removed “' + b.t + '” from Up Next'); }
+  catch (er) { btn.disabled = false; btn.textContent = 'Remove from Up Next'; delete btn.dataset.sure; toast('Couldn’t remove it: ' + er.message); }
+}
+let ADDDOCS = [];
+function addPanel(pre){
+  pre = pre || {}; OPEN = null; UNREAD_FOR = null;
+  $('dtitle').textContent = 'Add to Up Next';
+  $('dbody').innerHTML = '<p class="small" style="margin-top:0">Search for a book, then tap it to add it to Up Next.</p>'
+    + '<form class="fixf" id="addf"><input class="q" id="addq" type="search" placeholder="Title, author or both" aria-label="Search for a book"><button class="pill hot">Search</button></form>'
+    + '<div id="addres" class="fixres"></div>'
+    + '<details class="own" id="hand"' + (pre.hand ? ' open' : '') + '><summary>Not out yet, or can’t find it? Add it by hand</summary>'
+    + '<label class="fld">Title<input id="hT" maxlength="200"></label>'
+    + '<label class="fld">Author<input id="hA" maxlength="120" value="' + esc(pre.a || '') + '"></label>'
+    + '<label class="fld">Series <small style="display:inline;margin:0">(optional)</small><input id="hS" maxlength="120" value="' + esc(pre.s || '') + '"></label>'
+    + '<label class="fld">Number in the series <small style="display:inline;margin:0">(optional)</small><input id="hN" inputmode="decimal" maxlength="8"></label>'
+    + '<label class="fld">Cover image link <small style="display:inline;margin:0">(optional)</small><input id="hI" type="url" inputmode="url" placeholder="https://…"><small>Long-press a cover anywhere online, choose “Copy image address”, and paste it here.</small></label>'
+    + '<p id="hErr" class="small" role="alert"></p><button class="pill hot" id="hSave">Add to Up Next</button></details>';
+  $('dbody').scrollTop = 0; show('dov');
+  if (pre.hand) setTimeout(() => $('hand').scrollIntoView({ block: 'start' }), 30); else if (innerWidth > 700) $('addq').focus();
+  const card = (d, i) => { const on = onShelf(d.t, d.a);
+    return '<button class="fixit" data-i="' + i + '"' + (on ? ' disabled style="opacity:.6;cursor:default"' : '') + '>' + (d.img ? '<img src="' + esc(d.img) + '" alt="" loading="lazy">' : '<span class="nocov">No cover</span>')
+      + '<span><b>' + esc(d.t) + '</b><br>' + esc(d.a) + (d.y ? ' · ' + d.y : '') + (on ? '<br><small>' + (on.st === 'Want to read' ? 'Already on Up Next' : 'Already on your shelf') + '</small>' : '') + '</span></button>'; };
+  $('addf').onsubmit = e => { e.preventDefault(); const qq = $('addq').value.trim(); if (!qq) return; $('addq').blur();
+    $('addres').innerHTML = '<p class="small">Searching…</p>';
+    const ol = olDocs('limit=10&q=' + encodeURIComponent(qq)).then(ds => ds.filter(d => d.key).map(d => { const s = sugOf(d); return { ...s, img: s.c ? 'https://covers.openlibrary.org/b/id/' + s.c + '-S.jpg' : '', big: '' }; })).catch(() => null);
+    const gb = getJ('https://www.googleapis.com/books/v1/volumes?maxResults=6&key=' + GBKEY + '&q=' + encodeURIComponent(qq))
+      .then(j => (j.items || []).map(v => { const e = gbEntry(v); return { t: e.t, a: e.a, y: e.y, p: e.p, k: e.k, img: e.img, subj: e.s, desc: e.desc, c: 0 }; })).catch(() => null);
+    Promise.all([ol, gb]).then(([A, B]) => { ADDDOCS = (A || []).concat(B || []); let i = 0, out = '';
+      if (A && A.length) out += '<div class="h3">Open Library</div>' + A.map(d => card(d, i++)).join('');
+      if (B && B.length) out += '<div class="h3">Google Books</div>' + B.map(d => card(d, i++)).join('');
+      $('addres').innerHTML = out || '<p class="small">' + (A === null && B === null ? 'Couldn’t reach Open Library or Google Books. Check your connection and try again.' : 'Nothing found. Try fewer words, or add it by hand below.') + '</p>'; }); };
+  $('addres').onclick = async e => { const btn = e.target.closest('.fixit'); if (!btn || btn.disabled) return; const d = ADDDOCS[btn.dataset.i];
+    btn.disabled = true; btn.style.opacity = '.6';
+    try { await addWant([{ ...d, img: d.c ? '' : d.img }]); btn.querySelector('span').insertAdjacentHTML('beforeend', '<br><small><b>Added to Up Next ✓</b></small>'); toast('Added “' + d.t + '” to Up Next'); }
+    catch (er) { btn.disabled = false; btn.style.opacity = ''; toast('Couldn’t add it: ' + er.message); } };
+  $('hSave').onclick = async () => {
+    const t = $('hT').value.trim(), img = $('hI').value.trim();
+    if (!t) { $('hErr').textContent = 'Type the title.'; $('hT').focus(); return; }
+    if (img && !/^https:\/\//.test(img)) { $('hErr').textContent = 'The cover link must start with https://'; return; }
+    $('hErr').textContent = ''; $('hSave').disabled = true; $('hSave').textContent = 'Adding…';
+    try { await addWant([{ t, a: $('hA').value.trim(), s: $('hS').value.trim(), n: $('hN').value.trim(), img, k: img ? 'own' : '' }]);
+      toast('Added “' + t + '” to Up Next'); ['hT', 'hN', 'hI'].forEach(id => { $(id).value = ''; }); $('hErr').textContent = 'Added. Add another, or close this.'; }
+    catch (er) { $('hErr').textContent = 'Couldn’t add it: ' + er.message; }
+    $('hSave').disabled = false; $('hSave').textContent = 'Add to Up Next'; };
+}
+
+/* ---------- import more books (merge into this shelf) ---------- */
+const COLL = { d: 'A', s: 'D', n: 'E', r: 'F', st: 'G', v: 'H', p: 'I', y: 'J', f: 'K', isbn: 'L' };
+function mergePlan(inc){
+  const idx = {}; live().forEach(b => { const k = norm(b.t) + '|' + lastName(b.a); (idx[k] = idx[k] || []).push(b); });
+  const used = new Set(), add = [], fill = []; let same = 0;
+  const blank = v => v === undefined || v === null || v === '' || v === 0;
+  inc.forEach(x => {
+    let m = (idx[norm(x.t) + '|' + lastName(x.a)] || []).find(b => !used.has(b) && (!b.d || !x.d || b.d === x.d || b.st === 'Want to read'));
+    if (!m && !x.a) { const c = live().filter(b => !used.has(b) && norm(b.t) === norm(x.t)); if (c.length === 1) m = c[0]; }
+    if (!m) { add.push(x); return; }
+    used.add(m);
+    const ch = {};
+    if (m.st === 'Want to read' && x.st !== 'Want to read' && x.src !== 'List') { ch.st = x.st; if (x.st === 'DNF') ch.r = 0; }
+    if (!m.d && x.d) ch.d = x.d;
+    ['s', 'n', 'v', 'p', 'y', 'isbn'].forEach(f => { if (blank(m[f]) && x[f]) ch[f] = x[f]; });
+    if ((m.r === undefined || m.r === null) && m.st !== 'DNF' && !('r' in ch) && x.r) ch.r = x.r;
+    if (!m.f && x.f) ch.f = 1;
+    if (Object.keys(ch).length) fill.push([m, ch]); else same++;
+  });
+  return { add, fill, same };
+}
+function importPanel(){
+  OPEN = null; UNREAD_FOR = null;
+  const S = (window.ShelfSetup || {}).SOURCES || {};
+  $('dtitle').textContent = 'Import more books';
+  $('dbody').innerHTML = '<p style="margin-top:0">Bring in books from somewhere else. New books are added. Books you already have only get blanks filled in: your ratings, dates and reviews are never changed. Nothing is saved until you say so.</p>'
+    + '<div class="srcs">' + ['goodreads', 'storygraph', 'csv', 'list'].filter(k => S[k]).map(k => '<button class="opt" data-imp="' + k + '"><b>' + S[k][0] + '</b><span>' + S[k][1] + '</span></button>').join('') + '</div><div id="imphow"></div>';
+  $('dbody').scrollTop = 0; show('dov');
+  $('dbody').querySelectorAll('[data-imp]').forEach(o => o.onclick = () => {
+    const k = o.dataset.imp; $('dbody').querySelectorAll('[data-imp]').forEach(x => x.classList.toggle('on', x === o));
+    $('imphow').innerHTML = k === 'list' ? '<label class="fld">One book per line<textarea id="imppaste" rows="7" placeholder="Project Hail Mary by Andy Weir&#10;The Hobbit by J.R.R. Tolkien"></textarea></label><button class="pill hot" id="impgo">Check my list</button>'
+      : '<div class="how"><div class="h3" style="margin-top:0">How to get your file</div>' + S[k][2] + '<label class="filebtn">Choose file<input type="file" id="impfile" accept=".csv,text/csv,text/plain"></label><span class="small" id="impname"></span></div>';
+    if ($('impgo')) $('impgo').onclick = () => { const r = ShelfImport.importText($('imppaste').value, 'list'); r.books.length ? impCheck(r) : toast('Type at least one title.'); };
+    if ($('impfile')) $('impfile').onchange = e => { const f = e.target.files[0]; if (!f) return; $('impname').textContent = 'Reading ' + f.name + '…';
+      const rd = new FileReader(); rd.onload = () => { const r = ShelfImport.importText(String(rd.result)); if (!r.books.length) { $('impname').textContent = 'Couldn’t find any books in that file. Is it the CSV export?'; return; } r.books = ShelfImport.dedupe(r.books); impCheck(r); };
+      rd.onerror = () => { $('impname').textContent = 'Couldn’t read that file.'; }; rd.readAsText(f); };
+    setTimeout(() => $('imphow') && $('imphow').scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
+  });
+}
+function impCheck(r){
+  const plan = mergePlan(r.books); let wantToo = true;
+  const draw = () => {
+    const add = plan.add.filter(b => wantToo || b.st !== 'Want to read'), nw = plan.add.filter(b => b.st === 'Want to read').length;
+    const moved = plan.fill.filter(([, ch]) => ch.st).length;
+    $('dbody').innerHTML = '<p style="margin-top:0">From ' + esc(r.name) + ', ' + fmt(r.books.length) + ' books:</p><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
+      + '<div class="st"><b>' + fmt(add.length) + '</b><span>new to add</span></div><div class="st"><b>' + fmt(plan.fill.length) + '</b><span>get blanks filled in</span></div><div class="st"><b>' + fmt(plan.same) + '</b><span>already up to date</span></div></div>'
+      + (moved ? '<p class="small">' + fmt(moved) + ' of those were on your Up Next and are marked read now.</p>' : '')
+      + (nw ? '<label class="tick"><input type="checkbox" id="impwant"' + (wantToo ? ' checked' : '') + '><span>Add the ' + fmt(nw) + ' new “want to read” ' + (nw === 1 ? 'book' : 'books') + ' to Up Next</span></label>' : '')
+      + (add.length ? '<div class="h3">New books, a few of them</div><ul class="peek">' + add.slice(0, 6).map(b => '<li><b>' + esc(b.t) + '</b>' + (b.a ? ' <span>by ' + esc(b.a) + '</span>' : '') + (b.st === 'Want to read' ? ' <em>Up Next</em>' : b.r === 0 ? ' <em>DNF</em>' : b.r ? ' <em>' + Math.round(b.r * 10) / 10 + '/10</em>' : '') + '</li>').join('') + '</ul>' : '')
+      + '<p id="imperr" role="alert"></p><div class="acts">' + (add.length || plan.fill.length ? '<button class="pill hot" id="impsave">' + [add.length ? 'Add ' + fmt(add.length) : '', plan.fill.length ? 'fill in ' + fmt(plan.fill.length) : ''].filter(Boolean).join(' and ').replace(/^f/, 'F') + '</button>' : '<p class="small">Nothing new to bring in.</p>')
+      + '<button class="pill" id="impback">Start over</button></div>';
+    $('dbody').scrollTop = 0;
+    if ($('impwant')) $('impwant').onchange = e => { wantToo = e.target.checked; draw(); };
+    $('impback').onclick = importPanel;
+    if ($('impsave')) $('impsave').onclick = () => impRun(plan, add);
+  };
+  draw();
+}
+async function impRun(plan, add){
+  const D = window.ShelfDataActive, btn = $('impsave'), say = m => { btn.textContent = m; };
+  btn.disabled = true; $('impback').disabled = true;
+  try {
+    if (!D.signedIn()) await D.signIn();
+    await D.upgradeSheet(SITE.id);
+    if (!plan.filled){
+      const ups = [];
+      plan.fill.forEach(([m, ch]) => Object.entries(ch).forEach(([f, v]) => ups.push({ cell: COLL[f] + m.row, values: [f === 'f' ? 'Yes' : f === 'r' && ch.st === 'DNF' ? 'DNF' : v] })));
+      for (let i = 0; i < ups.length; i += 400) { say('Filling in… ' + Math.round(i / ups.length * 100) + '%'); await D.saveCells(SITE.id, ups.slice(i, i + 400)); }
+      plan.fill.forEach(([m, ch]) => Object.assign(m, ch)); plan.filled = true;
+    }
+    plan.added = plan.added || 0;
+    while (add.length) {
+      say('Adding books… ' + fmt(plan.added) + ' of ' + fmt(plan.added + add.length));
+      const chunk = add.slice(0, 400).map(b => ({ ...b, added: b.added || today() })), row = await D.addBooks(SITE.id, chunk);
+      chunk.forEach((b, j) => { b.row = row + j; b.i = ALL.length; ALL.push(b); });
+      add.splice(0, chunk.length); plan.added += chunk.length;
+    }
+    PICKS = null; store.set('sl_picks', null); rebuild();
+    $('dbody').innerHTML = '<p class="ok"><b>Done.</b> Added ' + fmt(plan.added) + ' book' + (plan.added === 1 ? '' : 's') + ' and filled in ' + fmt(plan.fill.length) + '. They’re in your spreadsheet now.</p>'
+      + (plan.added ? '<p class="small">New books need their covers and descriptions: Settings → “Fill in my books” looks them all up at once.</p>' : '') + '<div class="acts"><button class="pill hot" data-close>See my shelf</button></div>';
+  } catch (er) {
+    if (plan.added) rebuild();
+    btn.disabled = false; $('impback').disabled = false; say('Try again');
+    $('imperr').className = 'err'; $('imperr').textContent = 'Something went wrong: ' + er.message + ' Anything already saved stays saved; trying again picks up where it stopped, without doubles.';
+  }
 }
 
 /* ---------- stats ---------- */
@@ -608,12 +920,13 @@ function yearHtml(Y, years){
 }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '8';
+const VERSION = '9';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
-const needsFill = () => BOOKS.filter(b => !b.k && !b.img);
+const live = () => ALL.filter(b => !b.gone);
+const needsFill = () => live().filter(b => !b.k && !b.img);
 function fillHtml(){
-  const need = needsFill().length, have = BOOKS.length - need;
-  return '<div class="set" style="display:block"><b>Book details</b><span>' + fmt(have) + ' of ' + fmt(BOOKS.length) + ' books have their cover, description and subjects saved in your spreadsheet. '
+  const total = live().length, need = needsFill().length, have = total - need;
+  return '<div class="set" style="display:block"><b>Book details</b><span>' + fmt(have) + ' of ' + fmt(total) + ' books have their cover, description and subjects saved in your spreadsheet. '
     + (need ? '“Fill in my books” looks up the other ' + fmt(need) + ' once, so books open instantly and subject buttons work across your whole shelf. It takes a while for a big shelf; keep this page open, or stop and come back later.' : 'All done.') + '</span>'
     + (FILL.on || FILL.done ? '<div class="fillbar"><i id="fillbar" style="width:' + (FILL.total ? FILL.done / FILL.total * 100 : 0) + '%"></i></div><span id="filltxt">' + fillText() + '</span>' : '')
     + (need || FILL.on ? '<p style="margin:10px 0 0"><button class="pill hot" id="fillbtn">' + (FILL.on ? 'Stop' : FILL.done ? 'Keep going' : 'Fill in my books') + '</button></p>' : '') + '</div>';
@@ -656,7 +969,9 @@ function look(){
     ['Where are my books kept?', 'In a Google Sheet in your own Google Drive, called “' + SITE.title + '”. Tap “My spreadsheet” above to open it. Edit it any time: fix a date, change a rating, add a row. Your site shows the change next time it loads.'],
     ['Can people see my spreadsheet?', 'Your site reads the sheet through Google’s “anyone with the link can view” setting, so anyone who has the sheet’s own address could view it. Nobody can edit it but you. Keep anything private out of it.'],
     ['What can Shelf Life see in my Google Drive?', 'Only the files it made for you. Google’s permission screen calls this “only the specific Google Drive files you use with this app.” It can’t see or change anything else.'],
-    ['How do I add a book?', 'For now, add a row to your spreadsheet: date read, title and author are enough. Adding books right from the site is coming next.'],
+    ['How do I add a book?', 'To Up Next: open the Up Next tab and tap “Add a book”, or tap “+ Up Next” on any suggestion. A book you’ve read: add a row to your spreadsheet for now (date read, title and author are enough). Adding read books from the site is coming.'],
+    ['What is Up Next?', 'Your want-to-read list, sorted by how much you’ll probably like each book. Shelf Life guesses from how you rated the same author, the same series, and books on similar subjects; open a book to see why. When you start or finish one, change its Status in your spreadsheet to Reading or Read and add the date.'],
+    ['Can I bring in books from somewhere else later?', 'Yes. “Import more books” above takes a Goodreads, StoryGraph or spreadsheet file, or a pasted list. It adds the books you don’t have and fills in blanks on the ones you do. It never changes a rating, date or review you already have.'],
     ['A book has the wrong cover, or none.', 'Open the book and tap “Wrong book or no cover? Fix it” at the bottom, then pick the right one from Open Library or Google Books. If neither has it, add your own cover image link and description. The fix is saved to your spreadsheet.'],
     ['Why is opening a book slow sometimes?', 'The first time, Shelf Life looks the book up online, which can take a few seconds. “Fill in my books” (above) looks up your whole shelf once and saves the details to your spreadsheet, so books open instantly after that, on every device.'],
     ['Where do covers and descriptions come from?', 'Open Library (openlibrary.org), a free, non-profit book catalog, with Google Books as a backup. Your ratings, dates and reviews come from you.'],
@@ -668,13 +983,14 @@ function look(){
       + '<div class="set"><div><b>Your link</b><span>Share it with anyone, or send it to yourself. They can look, not change.</span><code id="mylink">' + esc(SITE.link || '') + '</code></div><button class="pill hot" id="copylink">' + (navigator.share ? 'Share' : 'Copy') + '</button></div>'
       + '<div class="set"><div><b>Your spreadsheet</b><span>Opens the Google Sheet your books live in, to fix or add things by hand.</span></div><a class="pill" href="' + esc(SITE.sheetUrl || '#') + '" target="_blank" rel="noopener">Open</a></div>'
       + fillHtml()
-      + (WANT.length ? '<div class="set"><div><b>Want to read</b><span>' + fmt(WANT.length) + ' saved for Up Next, coming soon.</span></div></div>' : '')
+      + '<div class="set"><div><b>Import more books</b><span>Add books from Goodreads, StoryGraph, another spreadsheet or a pasted list. Books you already have only get blanks filled in.</span></div><button class="pill" id="impbtn">Import</button></div>'
       + '</div>' : '')
     + '<div class="h3"' + (mine ? '' : ' style="margin-top:0"') + '>Look</div><p class="small" style="margin:0 0 10px">' + (mine ? 'Changes how the site looks on this device. To change it for everyone, edit the Settings tab of your spreadsheet.' : 'Try a different look on this device.') + '</p>'
     + grp('Theme', LOOKS, SITE.look, 'look') + grp('Title font', FONTS, SITE.font, 'font') + grp('Ratings show as', RATES, SITE.rating, 'rating')
     + (mine ? '<div class="h3">Questions</div><div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>').join('') + '</div>' : '')
     + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
   bindFill();
+  if ($('impbtn')) $('impbtn').onclick = importPanel;
   if ($('copylink')) $('copylink').onclick = () => { const t = SITE.link;
     if (navigator.share) { navigator.share({ title: SITE.title, text: (SITE.name ? SITE.name + '’s' : 'My') + ' books on Shelf Life', url: t }).catch(() => {}); return; }
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('copylink').textContent = 'Copied'; }, () => {
@@ -693,7 +1009,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
 function setBarH(){ document.documentElement.style.setProperty('--barh', document.querySelector('.bar').offsetHeight + 'px'); }
 function setView(l){ LIST = l; store.set('sl_view', l); document.body.classList.toggle('list', l); $('viewbtn').textContent = l ? 'Gallery' : 'List Mode'; listLimit = 200; render(); setBarH(); }
 
-$('sort').innerHTML = SORTS.map(s => '<option value="' + s[0] + '|' + s[1] + '">' + s[2] + '</option>').join('');
+setSorts();
 $('sort').onchange = e => { const p = e.target.value.split('|'); sortKey = p[0]; sortDir = Number(p[1]); render(); };
 let qT = 0; $('q').oninput = e => { $('qx').hidden = !e.target.value; clearTimeout(qT); qT = setTimeout(() => { query = e.target.value; listLimit = 200; render(); }, 150); };
 $('qx').onclick = () => { $('q').value = ''; $('qx').hidden = true; query = ''; listLimit = 200; render(); $('q').focus(); };
@@ -704,32 +1020,40 @@ $('gamesbtn').onclick = () => show('gov');
 $('more').onclick = () => { listLimit += 300; render(); };
 $('sbody').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m){ SM = m.dataset.m; stats(); return; }
   const y = e.target.closest('[data-y]'); if (y){ YR = y.dataset.y; stats(); return; }
-  const ob = e.target.closest('[data-open]'); if (ob){ detail(BOOKS[ob.dataset.open]); return; }
-  const au = e.target.closest('[data-author]'); if (au){ show('dov'); people('a', au.dataset.author); return; } const t = e.target.closest('.tile'); if (t) detail(BOOKS[t.dataset.b]); });
+  const ob = e.target.closest('[data-open]'); if (ob){ detail(ALL[ob.dataset.open]); return; }
+  const au = e.target.closest('[data-author]'); if (au){ show('dov'); people('a', au.dataset.author); return; } const t = e.target.closest('.tile'); if (t) detail(ALL[t.dataset.b]); });
 $('lbody').addEventListener('click', e => { const o = e.target.closest('.opt'); if (!o) return; SITE[o.dataset.k] = o.dataset.v; if (SITE.mine) store.set('sl_site', { look: SITE.look, font: SITE.font, rating: SITE.rating }); applyLook(); look(); render(); });
-$('grid').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) detail(BOOKS[t.dataset.b]); });
-$('tbody').addEventListener('click', e => { const t = e.target.closest('tr'); if (t) detail(BOOKS[t.dataset.b]); });
+$('grid').addEventListener('click', e => { if (e.target.closest('#addtile')) { addPanel(); return; } const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
+  const t = e.target.closest('.tile[data-b]'); if (t) detail(ALL[t.dataset.b]); });
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === TAB) return; TAB = b.dataset.tab;
+  [...$('tabs').children].forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); sortKey = TAB === 'next' ? 'match' : 'date'; sortDir = -1; setSorts(); listLimit = 200; render(); scrollTo(0, Math.min(scrollY, document.querySelector('header').offsetHeight)); });
+$('tbody').addEventListener('click', e => { const t = e.target.closest('tr'); if (t) detail(ALL[t.dataset.b]); });
 $('thead').addEventListener('click', e => { const t = e.target.closest('th'); if (!t) return; const k = t.dataset.k;
   if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === 'title' || k === 'author') ? 1 : -1; } render(); });
 $('dbody').addEventListener('click', e => {
   const a = e.target.closest('[data-author]'), s = e.target.closest('[data-series]'), t = e.target.closest('.tile');
   if (e.target.id === 'fixbtn' && OPEN) { fix(OPEN); return; }
+  if (e.target.id === 'rmnext' && OPEN) { rmClick(e.target, OPEN); return; }
+  const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
+  if (e.target.closest('[data-addhand]')) { const u = UNREAD_FOR || {}, n = parseFloat(u.n); addPanel({ hand: 1, s: u.s, a: u.a }); return; }
   const sj = e.target.closest('[data-subj]'); if (sj) { people('subj', sj.dataset.subj); return; }
-  if (a) people('a', a.dataset.author); else if (s) people('s', s.dataset.series); else if (t) detail(BOOKS[t.dataset.b], false);
+  if (a) people('a', a.dataset.author); else if (s) people('s', s.dataset.series); else if (t) detail(ALL[t.dataset.b], false);
 });
 addEventListener('resize', setBarH);
-document.addEventListener('error', e => { const im = e.target; if (im.tagName === 'IMG' && im.dataset.isbn){ const b = BOOKS[im.dataset.isbn]; if (b && !b.isbnBad){ b.isbnBad = 1; paint(b); want(b); } } }, true);
+document.addEventListener('error', e => { const im = e.target; if (im.tagName === 'IMG' && im.dataset.isbn){ const b = ALL[im.dataset.isbn]; if (b && !b.isbnBad){ b.isbnBad = 1; paint(b); want(b); } } }, true);
 
 let WANT = [];
 function start(list, site){
   site = site || {};
   LIST = store.get('sl_view', false);
-  WANT = list.filter(b => b.st === 'Want to read');
-  BOOKS = list.filter(b => b.st !== 'Want to read').map((b, i) => (b.i = i, b));
+  ALL = list.map((b, i) => (b.i = i, b));
+  WANT = ALL.filter(b => b.st === 'Want to read');
+  BOOKS = ALL.filter(b => b.st !== 'Want to read');
+  TAB = 'read'; sortKey = 'date'; sortDir = -1; setSorts();
   for (const k of ['title', 'name', 'look', 'font', 'rating']) if (site[k]) SITE[k] = site[k];
   if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
   if (site.demo) Object.assign(SITE, store.get('sl_site', {}));
-  SITE.mine = !!site.mine && !site.demo; SITE.id = site.id || '';
+  SITE.mine = !!site.mine && !site.demo; SITE.id = site.id || ''; SITE.demo = !!site.demo;
   document.body.className = 'mode-shelf' + (LIST ? ' list' : '');
   applyLook();
   const note = [];
@@ -737,22 +1061,27 @@ function start(list, site){
   if (!site.mine && !site.demo) note.push('<a href="' + esc(location.pathname) + '" style="color:var(--brass);font-weight:700">Make your own Shelf Life</a>');
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || '';
-  BOOKS.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
+  ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
   $('ver').textContent = 'v' + VERSION; $('ver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
-  if (!BOOKS.length){ $('sub').textContent = 'No books yet'; $('by').textContent = SITE.name ? 'read by ' + SITE.name : ''; $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (site.mine ? 'Your shelf is empty. Add books in your spreadsheet for now; adding from the site comes next.' : 'This shelf is empty so far.') + '</p>'; return; }
-  const read = BOOKS.filter(b => b.st !== 'DNF' && b.st !== 'Reading');
-  $('sub').textContent = fmt(read.length) + (read.length === 1 ? ' book · ' : ' books · ') + fmt(read.reduce((a, b) => a + (b.p || 0), 0)) + ' pages';
-  $('by').textContent = SITE.name ? 'read by ' + SITE.name : '';
+  header();
+  if (!BOOKS.length && !WANT.length){ setBarH(); $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (site.mine ? 'Your shelf is empty. Add books you’ve read in your spreadsheet, or start an Up Next list with the tab above.' : 'This shelf is empty so far.') + '</p>'; return; }
   document.body.classList.toggle('list', LIST); $('viewbtn').textContent = LIST ? 'Gallery' : 'List Mode';
   render(); setBarH();
   if (innerWidth < 600) $('q').placeholder = 'Search books…';
 }
+function header(){
+  const read = BOOKS.filter(b => b.st !== 'DNF' && b.st !== 'Reading');
+  $('sub').textContent = BOOKS.length ? fmt(read.length) + (read.length === 1 ? ' book · ' : ' books · ') + fmt(read.reduce((a, b) => a + (b.p || 0), 0)) + ' pages' : 'No books yet';
+  $('by').textContent = SITE.name ? 'read by ' + SITE.name : '';
+  $('tabs').hidden = !(WANT.length || SITE.mine); $('nread').textContent = fmt(BOOKS.length); $('nnext').textContent = fmt(WANT.length);
+}
+function rebuild(){ BOOKS = ALL.filter(b => !b.gone && b.st !== 'Want to read'); WANT = ALL.filter(b => !b.gone && b.st === 'Want to read'); header(); render(); setBarH(); }
 window.Shelf = { start };
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=8"></script>
-<script src="js/data.js?v=8"></script>
-<script src="js/setup.js?v=8"></script>
+<script src="js/import.js?v=9"></script>
+<script src="js/data.js?v=9"></script>
+<script src="js/setup.js?v=9"></script>
 </body></html>
