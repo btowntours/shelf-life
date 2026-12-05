@@ -15,12 +15,14 @@
       signIn: () => new Promise(r => setTimeout(r, 300)), signedIn: () => true, findShelf: async () => null,
       createShelf: async (site, books, step) => { for (const s of ['Making your spreadsheet', 'Adding your books', 'Tidying it up', 'Opening it to people with your link']) { step(s); await new Promise(r => setTimeout(r, 350)); }
         store.set('sl_mock', { site, books }); return 'MOCK'; },
-      loadShelf: async () => { const m = store.get('sl_mock', { site: {}, books: [] }); return { site: m.site, books: m.books.map((b, i) => ({ ...b, row: i + 2 })) }; },
+      loadShelf: async () => { const m = store.get('sl_mock', { site: {}, books: [] }); return { site: m.site, books: m.books.map((b, i) => ({ ...b, row: i + 2 })).filter(b => b.t) }; },
+      addBooks: async (id, books) => { await new Promise(r => setTimeout(r, 250)); const m = store.get('sl_mock', { site: {}, books: [] }); const start = m.books.length + 2; m.books.push(...books.map(b => ({ ...b, row: undefined }))); store.set('sl_mock', m); return start; },
+      clearRow: async (id, row) => { const m = store.get('sl_mock', { site: {}, books: [] }); m.books[row - 2] = { t: '' }; store.set('sl_mock', m); },
       sheetUrl: () => '#',
       saveCells: async (id, ups) => { await new Promise(r => setTimeout(r, 200)); const m = store.get('sl_mock', { site: {}, books: [] });
-        const F = { M: 'c', N: 'k', P: 'subj', Q: 'pl', R: 'desc', S: 'fs', T: 'img' };
+        const F = { A: 'd', B: 't', C: 'a', D: 's', E: 'n', F: 'r', G: 'st', H: 'v', I: 'p', J: 'y', K: 'f', L: 'isbn', M: 'c', N: 'k', O: 'added', P: 'subj', Q: 'pl', R: 'desc', S: 'fs', T: 'img' };
         ups.forEach(u => { const mm = u.cell.match(/^([A-Z])(\d+)/), r = +mm[2] - 2, b = m.books[r]; if (!b) return;
-          let col = mm[1].charCodeAt(0); u.values.forEach(v => { const f = F[String.fromCharCode(col++)]; if (f) b[f] = (f === 'subj' || f === 'pl') ? String(v).split(' | ').filter(Boolean) : v; }); });
+          let col = mm[1].charCodeAt(0); u.values.forEach(v => { const f = F[String.fromCharCode(col++)]; if (f) b[f] = (f === 'subj' || f === 'pl') ? String(v).split(' | ').filter(Boolean) : f === 'f' ? (v ? 1 : 0) : f === 'r' ? (v === 'DNF' ? 0 : v === '' ? undefined : +v) : v; }); });
         store.set('sl_mock', m); },
       upgradeSheet: async () => {}, whoAmI: () => 'test@example.com'
     };
@@ -220,5 +222,5 @@
   else if (want) openShelf(want);
   else if (mine) openShelf(mine);
   else landing();
-  window.ShelfSetup = { landing, startOver: () => { store.set('sl_mine', null); landing(); } };
+  window.ShelfSetup = { landing, SOURCES, startOver: () => { store.set('sl_mine', null); landing(); } };
 })();

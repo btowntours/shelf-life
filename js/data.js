@@ -63,7 +63,7 @@
     const n = parseFloat(rating); if (b.st === 'DNF') b.r = 0; else if (isFinite(n)) b.r = n;
     if (g(7)) b.v = g(7); if (parseFloat(g(8))) b.p = parseInt(g(8)); if (parseFloat(g(9))) b.y = parseInt(g(9));
     if (/^(y|yes|true|1|x|★)/i.test(g(10))) b.f = 1; if (g(11)) b.isbn = g(11).replace(/[^0-9X]/gi, '');
-    if (g(12)) b.c = parseInt(g(12)) || 0; if (g(13)) b.k = g(13);
+    if (g(12)) b.c = parseInt(g(12)) || 0; if (g(13)) b.k = g(13); if (g(14)) b.added = normDate(g(14));
     if (g(15)) b.subj = g(15).split(' | ').filter(Boolean); if (g(16)) b.pl = g(16).split(' | ').filter(Boolean);
     if (g(17)) b.desc = g(17); if (g(18)) b.fs = g(18); if (/^https:\/\//.test(g(19))) b.img = g(19);
     return b;
@@ -155,7 +155,26 @@
     ] }) });
     upgraded[id] = true;
   }
+  /* Add books at the end of the Books tab (after the last row with anything in it). Returns the first row number. */
+  async function addBooks(id, books) {
+    if (!books.length) return 0;
+    await upgradeSheet(id);
+    const meta = await api(SHEETS + '/' + id + '?fields=sheets(properties(sheetId,title,gridProperties))');
+    const tab = (meta.sheets || []).find(x => x.properties.title === 'Books') || meta.sheets[0];
+    const used = await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Books!A:C'));
+    const start = Math.max(2, (used.values || []).length + 1), end = start + books.length - 1;
+    const rows = (tab.properties.gridProperties || {}).rowCount || 0;
+    if (end > rows) await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
+      { appendDimension: { sheetId: tab.properties.sheetId, dimension: 'ROWS', length: end - rows + 100 } }] }) });
+    await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Books!A' + start + ':T' + end) + '?valueInputOption=RAW', { method: 'PUT',
+      body: JSON.stringify({ values: books.map(rowOf) }) });
+    return start;
+  }
+  /* Empty one book's row (rows below don't move, so every other book keeps its row number) */
+  async function clearRow(id, row) {
+    await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Books!A' + row + ':T' + row) + ':clear', { method: 'POST', body: '{}' });
+  }
   const whoAmI = () => email;
 
-  root.ShelfData = { signIn, signedIn, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, whoAmI, rowOf, bookOf, BOOK_COLS };
+  root.ShelfData = { signIn, signedIn, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, whoAmI, rowOf, bookOf, BOOK_COLS };
 })(this);
