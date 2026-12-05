@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shelf Life</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23120D0A'/%3E%3Crect x='12' y='16' width='9' height='34' rx='1.5' fill='%237FD3D0'/%3E%3Crect x='23' y='11' width='9' height='39' rx='1.5' fill='%23D9A84E'/%3E%3Crect x='34' y='19' width='8' height='31' rx='1.5' fill='%23C98BE0'/%3E%3Crect x='41' y='17' width='9' height='34' rx='1.5' fill='%23E57373' transform='rotate(12 45 50)'/%3E%3Crect x='9' y='50' width='46' height='4' rx='1' fill='%23D9A84E'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&family=Limelight&family=Playfair+Display:wght@700&family=Special+Elite&family=Libre+Baskerville:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
 <style>
@@ -96,6 +97,7 @@ header{display:grid;grid-template-columns:1fr auto 1fr;grid-template-areas:"l t 
 .plate::before,.plate::after{content:"";position:absolute;inset:7px;pointer-events:none;
   background:radial-gradient(circle,var(--brass) 0 2.6px,transparent 3.2px) left top/14px 14px no-repeat,radial-gradient(circle,var(--brass) 0 2.6px,transparent 3.2px) right top/14px 14px no-repeat}
 .plate::after{background:radial-gradient(circle,var(--brass) 0 2.6px,transparent 3.2px) left bottom/14px 14px no-repeat,radial-gradient(circle,var(--brass) 0 2.6px,transparent 3.2px) right bottom/14px 14px no-repeat}
+.ver{position:absolute;right:12px;bottom:6px;font-size:10px;font-weight:600;color:color-mix(in srgb,var(--muted) 55%,transparent);letter-spacing:.02em}
 h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;line-height:1;margin:0;color:var(--ink)}
 .sub{color:var(--muted);font-size:14px;margin-top:8px}
 .by{color:var(--brass);font-size:13px;font-weight:600;margin-top:2px}
@@ -109,7 +111,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;
 </style>
 <header>
   <div class="side l"><button class="pill" id="statsbtn">Stats</button><button class="pill hot" id="viewbtn">List Mode</button></div>
-  <div class="plate"><h1 id="title">Shelf Life</h1><div class="sub" id="sub">&nbsp;</div><div class="by" id="by"></div></div>
+  <div class="plate"><span class="ver" id="ver" hidden></span><h1 id="title">Shelf Life</h1><div class="sub" id="sub">&nbsp;</div><div class="by" id="by"></div></div>
   <div class="side r"><button class="pill" id="gamesbtn">Games</button><button class="pill" id="lookbtn">Look</button></div>
 </header>
 
@@ -205,6 +207,12 @@ body[data-look=paperback] .ov{background:rgba(60,40,30,.45)}
 .ext{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .ext a{font-weight:700;font-size:13px;padding:8px 12px;border-radius:999px;text-decoration:none;border:1px solid var(--brass);color:var(--brass)}
 .fixrow{margin:18px 0 0;font-size:14px}
+.chip.tap{cursor:pointer;font:inherit;font-size:13px}.chip.tap:hover,.chip.tap:focus-visible{border-color:var(--brass);outline:none}
+.hint{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+.own{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.own summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+.own .fld{margin-top:12px}.ownprev img{max-height:150px;border-radius:4px;margin:0 0 12px}
+.fillbar{height:10px;border-radius:5px;background:var(--panel2);overflow:hidden;margin:10px 0 6px}.fillbar i{display:block;height:100%;background:var(--brass);width:0}
 .fixf{display:flex;gap:8px;margin:0 0 12px}.fixf .q{max-width:none}
 .fixres{display:grid;gap:8px}
 .fixit{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-size:14px;line-height:1.35;min-height:72px}
@@ -320,35 +328,71 @@ const rateText = s => s === null ? '' : s === 0 ? 'DNF' : SITE.rating === 'thumb
 const OL = store.get('sl_ol', {});
 const key = b => (b.t + '|' + (b.a || '')).toLowerCase();
 const queue = []; let busy = 0, saveT = 0;
-function want(b, info){ if (!info && (b.c || (b.isbn && !b.isbnBad))) return; if (OL[key(b)] === undefined && !b.q){ b.q = 1; queue.push(b); pump(); } }
+const GBKEY = 'AIzaSyBSNMgIOHKApZfpgaqPIEMMi0HfMX14VBQ';   // Google Books, limited to this site's address
+const cleanDesc = d => String(typeof d === 'string' ? d : d && d.value || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/\(\[source\].*$/s, '').replace(/-{3,}[\s\S]*$/, '').trim();
+const getJ = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status));
+function gbEntry(v){
+  const i = v.volumeInfo || {}, img = ((i.imageLinks || {}).thumbnail || (i.imageLinks || {}).smallThumbnail || '').replace(/^http:/, 'https:').replace(/&edge=curl/, '');
+  return { c: 0, k: 'gb:' + v.id, img, y: parseInt(i.publishedDate) || 0, p: i.pageCount || 0, s: (i.categories || []).slice(0, 8), pl: [], fs: '', desc: cleanDesc(i.description || ''),
+    t: i.title || '', a: (i.authors || []).join(', ') };
+}
+/* Look a book up: Open Library first (by ISBN, then title and author), Google Books if Open Library has nothing.
+   full = also fetch the description (one more request). */
+async function lookup(b, full){
+  const F = 'key,cover_i,first_publish_year,number_of_pages_median,subject,subject_places,first_sentence';
+  const base = 'https://openlibrary.org/search.json?limit=1&fields=' + F;
+  const byName = base + '&title=' + encodeURIComponent(b.t.replace(/\s*\(.*?\)\s*/g, ' ')) + (b.a ? '&author=' + encodeURIComponent(b.a) : '');
+  const work = async k => { const w = await getJ('https://openlibrary.org' + k + '.json'); const fs = w.first_sentence;
+    return { covers: (w.covers || []).find(x => x > 0) || 0, s: (w.subjects || []).slice(0, 8), pl: (w.subject_places || []).slice(0, 6), fs: typeof fs === 'string' ? fs : fs && fs.value || '', desc: cleanDesc(w.description) }; };
+  if (b.k && /^\/works\/OL\w+$/.test(b.k)) { const w = await work(b.k); return { c: b.c || w.covers, k: b.k, s: w.s, pl: w.pl, fs: w.fs, desc: w.desc }; }
+  let j = b.isbn ? await getJ(base + '&q=isbn:' + encodeURIComponent(b.isbn)) : { docs: [] };
+  if (!(j.docs || []).length) j = await getJ(byName);
+  const d = (j.docs || [])[0];
+  if (d) {
+    const e = { c: d.cover_i || 0, k: d.key || '', y: d.first_publish_year || 0, p: d.number_of_pages_median || 0, s: (d.subject || []).slice(0, 8), pl: (d.subject_places || []).slice(0, 6), fs: (d.first_sentence || [])[0] || '' };
+    if (full && e.k) { try { const w = await work(e.k); e.desc = w.desc; if (!e.c) e.c = w.covers; if (!e.s.length) e.s = w.s; if (!e.pl.length) e.pl = w.pl; } catch (er) { e.desc = ''; } }
+    return e;
+  }
+  // Google Books, matched on title and author
+  try {
+    const q = 'intitle:' + b.t.replace(/\s*\(.*?\)\s*/g, ' ').replace(/[:"]/g, ' ').trim() + (b.a ? ' inauthor:' + b.a.split(/[ ,]/).pop() : '');
+    const g = await getJ('https://www.googleapis.com/books/v1/volumes?maxResults=1&key=' + GBKEY + '&q=' + encodeURIComponent(q));
+    if ((g.items || []).length) return gbEntry(g.items[0]);
+  } catch (er) { if (er === 429) GBFULL = true; }
+  return { c: 0, k: '-', s: [], pl: [], fs: '', desc: '' };
+}
+let GBFULL = false;
+function want(b, info){ if (!info && (b.c || b.img || (b.isbn && !b.isbnBad))) return; if (OL[key(b)] === undefined && !b.q){ b.q = 1; queue.push(b); pump(); } }
 function pump(){
   while (busy < 5 && queue.length){
     const b = queue.shift(); busy++;
-    const base = 'https://openlibrary.org/search.json?limit=1&fields=key,cover_i,first_publish_year,number_of_pages_median,subject,subject_places,first_sentence';
-    const byName = base + '&title=' + encodeURIComponent(b.t.replace(/\s*\(.*?\)\s*/g,' ')) + (b.a ? '&author=' + encodeURIComponent(b.a) : '');
-    const get = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject());
-    if (b.k && /^\/works\/OL\w+$/.test(b.k)) {
-      get('https://openlibrary.org' + b.k + '.json').then(w => {
-        const d = w.description, fs = w.first_sentence;
-        OL[key(b)] = { c: b.c || (w.covers || []).find(x => x > 0) || 0, k: b.k, s: (w.subjects || []).slice(0, 8), pl: (w.subject_places || []).slice(0, 6),
-          fs: typeof fs === 'string' ? fs : fs && fs.value || '', desc: (typeof d === 'string' ? d : d && d.value || '').replace(/\(\[source\].*$/s, '').replace(/-{3,}[\s\S]*$/, '').trim() };
-        paint(b); store.set('sl_ol', OL);
-      }).catch(() => { b.q = 0; }).finally(() => { busy--; pump(); });
-      continue;
-    }
-    (b.isbn ? get(base + '&q=isbn:' + encodeURIComponent(b.isbn)).then(j => (j.docs || []).length ? j : get(byName)) : get(byName)).then(j => {
-      const d = (j.docs || [])[0];
-      OL[key(b)] = d ? { c: d.cover_i || 0, k: d.key || '', y: d.first_publish_year || 0, p: d.number_of_pages_median || 0,
-        s: (d.subject || []).slice(0, 8), pl: (d.subject_places || []).slice(0, 6), fs: (d.first_sentence || [])[0] || '' } : { c: 0 };
-      paint(b); clearTimeout(saveT); saveT = setTimeout(() => store.set('sl_ol', OL), 800);
-    }).catch(() => { b.q = 0; b.fail = (b.fail || 0) + 1; if (b.fail >= 2){ OL[key(b)] = { c: 0 }; paint(b); } else setTimeout(() => want(b, true), 3000); }).finally(() => { busy--; pump(); });
+    lookup(b, false).then(e => { OL[key(b)] = e; paint(b); keep(b, e); clearTimeout(saveT); saveT = setTimeout(() => store.set('sl_ol', OL), 800); })
+      .catch(() => { b.q = 0; b.fail = (b.fail || 0) + 1; if (b.fail >= 2){ OL[key(b)] = { c: 0 }; paint(b); } else setTimeout(() => want(b, true), 3000); })
+      .finally(() => { busy--; pump(); });
   }
+}
+/* Owner, signed in: save what was looked up into the spreadsheet, so it's instant next time on every device */
+const SAVEQ = new Map(); let saveTimer = 0;
+function apply(b, e){ if (e.c) b.c = e.c; if (e.k) b.k = e.k; if (e.s) b.subj = e.s; if (e.pl) b.pl = e.pl; if (e.desc !== undefined) b.desc = e.desc; if (e.fs) b.fs = e.fs; if (e.img) b.img = e.img; if (!b.p && e.p) b.p = e.p; if (!b.y && e.y) b.y = e.y; }
+function keep(b, e, force){
+  const D = window.ShelfDataActive;
+  if (!SITE.mine || !SITE.id || !D || !D.signedIn() || (!force && e.desc === undefined && !b.desc)) return;
+  apply(b, e); SAVEQ.set(b.row, b);
+  clearTimeout(saveTimer); saveTimer = setTimeout(flushSaves, 2500);
+}
+async function flushSaves(){
+  const D = window.ShelfDataActive; if (!SAVEQ.size || !D || !D.signedIn()) return;
+  const ups = []; SAVEQ.forEach(b => { ups.push({ cell: 'M' + b.row + ':N' + b.row, values: [b.c || '', b.k || ''] }, { cell: 'P' + b.row + ':T' + b.row, values: [(b.subj || []).join(' | '), (b.pl || []).join(' | '), b.desc || '', b.fs || '', b.img || ''] }); });
+  SAVEQ.clear();
+  try { await D.saveCells(SITE.id, ups); } catch (er) { FILL.err = er.message; }
 }
 function coverHtml(b, size){
   const o = OL[key(b)], s = score(b);
   const rib = b.st === 'Reading' ? '<span class="rib">READING</span>' : '';
+  if (b.img) return '<img src="' + esc(b.img) + '" alt="" loading="lazy">' + rib;
   if (b.c) return '<img src="https://covers.openlibrary.org/b/id/' + b.c + '-' + (size || 'M') + '.jpg" alt="" loading="lazy">' + rib;
   if (b.isbn && !b.isbnBad) return '<img src="https://covers.openlibrary.org/b/isbn/' + esc(b.isbn) + '-' + (size || 'M') + '.jpg?default=false" alt="" loading="lazy" data-isbn="' + b.i + '">' + rib;
+  if (o && o.img) return '<img src="' + esc(o.img) + '" alt="" loading="lazy">' + rib;
   if (o && o.c) return '<img src="https://covers.openlibrary.org/b/id/' + o.c + '-' + (size || 'M') + '.jpg" alt="" loading="lazy">' + rib;
   const bg = s ? color(s) : '#D9CBB5';
   return '<div class="blank' + (o === undefined ? ' wait' : '') + '" style="background:linear-gradient(160deg,' + bg + ',color-mix(in srgb,' + bg + ' 70%,#000))"><b>' + esc(b.t) + '</b><i>' + esc(b.a) + '</i></div>' + rib;
@@ -416,76 +460,95 @@ function detail(b, refresh){
     + (b.s ? '<p class="by2">Book ' + esc(b.n || '?') + ' of <button class="link" data-series="' + esc(b.s) + '">' + esc(b.s) + '</button></p>' : '')
     + '<div class="facts">' + facts.map(f => '<span>' + f + '</span>').join('') + '</div></div></div>';
   if (b.v) h += '<div class="take">' + esc(b.v) + '</div>';
-  h += '<div class="desc' + (o.desc === undefined ? ' wait' : '') + '" id="desc">' + (o.desc === undefined ? (o.k ? 'Loading the description…' : (OL[key(b)] ? '' : 'Looking up this book…')) : esc(o.desc)) + '</div>';
+  h += '<div class="desc' + (o.desc === undefined ? ' wait' : '') + '" id="desc">' + (o.k === '-' ? 'Open Library and Google Books don’t have details for this book yet.' + (SITE.mine ? ' Use “Fix it” below to add your own cover and description.' : '') : o.desc === undefined ? (o.k && !/^gb:|^own|^-/.test(o.k) ? 'Loading the description…' : (OL[key(b)] ? '' : 'Looking up this book…')) : esc(o.desc)) + '</div>';
   if (o.fs) h += '<div class="h3">First line</div><div class="take" style="font-style:italic;border-left-color:var(--muted)">' + esc(o.fs) + '</div>';
   if (o.pl && o.pl.length) h += '<div class="h3">Set in</div><div class="chips">' + o.pl.map(p => '<span class="chip">📍 ' + esc(p) + '</span>').join('') + '</div>';
-  if (o.s && o.s.length) h += '<div class="h3">Subjects</div><div class="chips">' + o.s.map(p => '<span class="chip">' + esc(p) + '</span>').join('') + '</div>';
+  if (o.s && o.s.length) h += '<div class="h3">Subjects <small class="hint">tap one to see your books like it</small></div><div class="chips">' + o.s.map(p => '<button class="chip tap" data-subj="' + esc(p) + '">' + esc(p) + '</button>').join('') + '</div>';
   if (sub.length > 1) h += '<div class="h3">In this series on your shelf</div><div class="mini">' + sub.sort((x, y) => parseFloat(x.n) - parseFloat(y.n)).map(tile).join('') + '</div>';
-  h += '<div class="ext">' + (o.k ? '<a href="https://openlibrary.org' + esc(o.k) + '" target="_blank" rel="noopener">Open Library</a>' : '')
+  h += '<div class="ext">' + (o.k && /^\/works\//.test(o.k) ? '<a href="https://openlibrary.org' + esc(o.k) + '" target="_blank" rel="noopener">Open Library</a>' : '')
+    + (o.k && /^gb:/.test(o.k) ? '<a href="https://books.google.com/books?id=' + esc(o.k.slice(3)) + '" target="_blank" rel="noopener">Google Books</a>' : '')
     + '<a href="https://www.goodreads.com/search?q=' + encodeURIComponent(b.t + ' ' + b.a) + '" target="_blank" rel="noopener">Goodreads</a></div>';
   if (SITE.mine && SITE.id) h += '<p class="fixrow"><button class="link" id="fixbtn">Wrong book or no cover? Fix it</button></p>';
   $('dbody').innerHTML = h;
   if (!refresh){ $('dbody').scrollTop = 0; show('dov'); }
   want(b, true);
-  if (o.k && o.desc === undefined && !o.dq){
+  if (o.k && /^\/works\//.test(o.k) && o.desc === undefined && !o.dq){
     o.dq = 1;
     fetch('https://openlibrary.org' + o.k + '.json').then(r => r.json()).then(w => {
-      const d = w.description; o.desc = (typeof d === 'string' ? d : d && d.value || '').replace(/\(\[source\].*$/s, '').replace(/-{3,}[\s\S]*$/, '').trim();
-      store.set('sl_ol', OL); if (OPEN === b) detail(b, true);
+      o.desc = cleanDesc(w.description); if (!o.s || !o.s.length) o.s = (w.subjects || []).slice(0, 8);
+      store.set('sl_ol', OL); keep(b, o); if (OPEN === b) detail(b, true);
     }).catch(() => { o.desc = ''; if (OPEN === b) detail(b, true); });
   }
 }
 function fix(b, q){
   OPEN = null;
   $('dtitle').textContent = 'Find the right book';
-  $('dbody').innerHTML = '<p class="small" style="margin-top:0">Search Open Library, then tap the right book. Its cover and details are saved to your spreadsheet.</p>'
+  $('dbody').innerHTML = '<p class="small" style="margin-top:0">Search Open Library and Google Books, then tap the right book. Its cover and details are saved to your spreadsheet.</p>'
     + '<form class="fixf" id="fixf"><input class="q" id="fixq" type="search" value="' + esc(q || (b.t + ' ' + (b.a || '')).trim()) + '" aria-label="Search for the book"><button class="pill hot">Search</button></form>'
     + '<div id="fixres" class="fixres"><p class="small">Searching…</p></div>'
+    + '<details class="own" id="own"><summary>Can’t find it? Add your own cover and description</summary>'
+    + '<label class="fld">Cover image link<input id="ownimg" type="url" inputmode="url" placeholder="https://…" value="' + esc(b.img || '') + '"><small>Find the cover anywhere (a publisher, Google Images, Audible), long-press the picture and choose “Copy image address”, then paste it here. It must start with https://</small></label>'
+    + '<div id="ownprev" class="ownprev"></div>'
+    + '<label class="fld">Description<textarea id="owndesc" rows="5" placeholder="Paste or type a short description">' + esc(b.desc || '') + '</textarea></label>'
+    + '<button class="pill hot" id="ownsave">Save to my book</button></details>'
     + '<p class="small"><button class="link" id="fixback">Back to ' + esc(b.t) + '</button></p>';
   $('dbody').scrollTop = 0;
   $('fixback').onclick = () => detail(b, true);
   $('fixf').onsubmit = e => { e.preventDefault(); run(); };
+  const card = (d, i) => '<button class="fixit" data-i="' + i + '">' + (d.img ? '<img src="' + esc(d.img) + '" alt="" loading="lazy">' : '<span class="nocov">No cover</span>')
+    + '<span><b>' + esc(d.t) + '</b><br>' + esc(d.a) + (d.y ? ' · ' + d.y : '') + (d.n ? ' · ' + d.n + ' editions' : '') + '</span></button>';
   const run = () => {
     const qq = $('fixq').value.trim(); if (!qq) return;
     $('fixres').innerHTML = '<p class="small">Searching…</p>';
-    fetch('https://openlibrary.org/search.json?limit=12&fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject,subject_places,first_sentence,edition_count&q=' + encodeURIComponent(qq))
-      .then(r => r.json()).then(j => {
-        const D = (j.docs || []).filter(d => d.key);
-        FIXDOCS = D;
-        $('fixres').innerHTML = D.length ? D.map((d, i) => '<button class="fixit" data-i="' + i + '">'
-          + (d.cover_i ? '<img src="https://covers.openlibrary.org/b/id/' + d.cover_i + '-S.jpg" alt="" loading="lazy">' : '<span class="nocov">No cover</span>')
-          + '<span><b>' + esc(d.title) + '</b><br>' + esc((d.author_name || []).slice(0, 2).join(', ')) + (d.first_publish_year ? ' · ' + d.first_publish_year : '') + (d.edition_count ? ' · ' + d.edition_count + ' editions' : '') + '</span></button>').join('')
-          : '<p class="small">Nothing found. Try fewer words, or just the title.</p>';
-      }).catch(() => { $('fixres').innerHTML = '<p class="small">Couldn’t reach Open Library. Check your connection and try again.</p>'; });
+    const ol = getJ('https://openlibrary.org/search.json?limit=10&fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject,subject_places,first_sentence,edition_count&q=' + encodeURIComponent(qq))
+      .then(j => (j.docs || []).filter(d => d.key).map(d => ({ src: 'ol', t: d.title, a: (d.author_name || []).slice(0, 2).join(', '), y: d.first_publish_year, n: d.edition_count,
+        img: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-S.jpg' : '', e: { c: d.cover_i || 0, k: d.key, y: d.first_publish_year || 0, p: d.number_of_pages_median || 0, s: (d.subject || []).slice(0, 8), pl: (d.subject_places || []).slice(0, 6), fs: (d.first_sentence || [])[0] || '' } }))).catch(() => null);
+    const gb = getJ('https://www.googleapis.com/books/v1/volumes?maxResults=8&key=' + GBKEY + '&q=' + encodeURIComponent(qq))
+      .then(j => (j.items || []).map(v => { const e = gbEntry(v); return { src: 'gb', t: e.t, a: e.a, y: e.y, img: e.img, e }; })).catch(() => null);
+    Promise.all([ol, gb]).then(([A, B]) => {
+      FIXDOCS = (A || []).concat(B || []);
+      let i = 0, out = '';
+      if (A && A.length) out += '<div class="h3">Open Library</div>' + A.map(d => card(d, i++)).join('');
+      if (B && B.length) out += '<div class="h3">Google Books</div>' + B.map(d => card(d, i++)).join('');
+      if (!out) out = '<p class="small">' + (A === null && B === null ? 'Couldn’t reach Open Library or Google Books. Check your connection and try again.' : 'Nothing found. Try fewer words, or just the title. Or add your own cover and description below.') + '</p>';
+      $('fixres').innerHTML = out;
+    });
   };
-  $('fixres').onclick = async e => {
-    const btn = e.target.closest('.fixit'); if (!btn) return;
-    const d = FIXDOCS[btn.dataset.i];
-    OL[key(b)] = { c: d.cover_i || 0, k: d.key, y: d.first_publish_year || 0, p: d.number_of_pages_median || 0,
-      s: (d.subject || []).slice(0, 8), pl: (d.subject_places || []).slice(0, 6), fs: (d.first_sentence || [])[0] || '' };
-    b.c = d.cover_i || 0; b.k = d.key; b.isbnBad = 1;
-    store.set('sl_ol', OL);
+  const save = async (e, label) => {
+    OL[key(b)] = e; b.isbnBad = 1; b.c = e.c || 0; b.img = e.img || ''; b.k = e.k; apply(b, e); store.set('sl_ol', OL);
     $('fixres').innerHTML = '<p class="small">Saving to your spreadsheet…</p>';
     let saved = false;
     try {
-      const D = window.ShelfDataActive;
-      if (!D.signedIn()) await D.signIn();
-      await D.saveCells(SITE.id, [{ cell: 'M' + b.row + ':N' + b.row, values: [b.c || '', b.k], book: b.i }]);
-      saved = true;
+      const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn();
+      if (/^\/works\//.test(e.k) && e.desc === undefined) { try { const w = await getJ('https://openlibrary.org' + e.k + '.json'); e.desc = cleanDesc(w.description); b.desc = e.desc; if (!b.subj || !b.subj.length) b.subj = (w.subjects || []).slice(0, 8); } catch (er) {} }
+      SAVEQ.set(b.row, b); await flushSaves(); saved = !FILL.err; if (FILL.err) FIXERR = FILL.err; FILL.err = '';
     } catch (err) { FIXERR = err.message; }
     document.querySelectorAll('[data-b="' + b.i + '"] .cov').forEach(el => { el.innerHTML = coverHtml(b); });
     detail(b, true);
     if (!saved) $('dbody').insertAdjacentHTML('afterbegin', '<p class="err">Fixed on this device, but it couldn’t be saved to your spreadsheet: ' + esc(FIXERR) + '</p>');
+  };
+  $('fixres').onclick = e => { const btn = e.target.closest('.fixit'); if (btn) save({ ...FIXDOCS[btn.dataset.i].e }); };
+  $('ownimg').oninput = () => { const u = $('ownimg').value.trim(); $('ownprev').innerHTML = /^https:\/\//.test(u) ? '<img src="' + esc(u) + '" alt="Cover preview">' : (u ? '<span class="small">The link must start with https://</span>' : ''); };
+  $('ownimg').oninput();
+  $('ownsave').onclick = () => {
+    const u = $('ownimg').value.trim(), d = $('owndesc').value.trim();
+    if (u && !/^https:\/\//.test(u)) { $('ownprev').innerHTML = '<span class="small">The link must start with https://</span>'; return; }
+    save({ c: 0, k: 'own', img: u, desc: d, s: b.subj || [], pl: b.pl || [], fs: b.fs || '' });
   };
   run();
 }
 let FIXDOCS = [], FIXERR = '';
 function people(kind, name){
   OPEN = null;
-  const L = BOOKS.filter(x => kind === 'a' ? x.a === name : x.s === name).sort((x, y) => kind === 's' ? parseFloat(x.n) - parseFloat(y.n) : (y.d || '').localeCompare(x.d || ''));
+  const subjOf = x => (x.subj && x.subj.length ? x.subj : ((OL[key(x)] || {}).s || [])).map(v => v.toLowerCase());
+  const L = BOOKS.filter(x => kind === 'a' ? x.a === name : kind === 's' ? x.s === name : subjOf(x).includes(name.toLowerCase()))
+    .sort((x, y) => kind === 's' ? parseFloat(x.n) - parseFloat(y.n) : kind === 'subj' ? (score(y) || 0) - (score(x) || 0) : (y.d || '').localeCompare(x.d || ''));
+  const unknown = kind === 'subj' ? BOOKS.filter(x => !subjOf(x).length).length : 0;
   const rated = L.map(score).filter(v => v), avg = rated.length ? rated.reduce((a, c) => a + c, 0) / rated.length : 0;
   $('dtitle').textContent = name;
-  $('dbody').innerHTML = '<div class="facts"><span><b>' + L.length + '</b> book' + (L.length === 1 ? '' : 's') + ' on your shelf</span>' + (avg ? '<span>Average <b>' + rateText(avg) + '</b></span>' : '') + '</div><div class="mini">' + L.map(tile).join('') + '</div>';
+  $('dbody').innerHTML = '<div class="facts"><span><b>' + L.length + '</b> book' + (L.length === 1 ? '' : 's') + ' on your shelf</span>' + (avg ? '<span>Average <b>' + rateText(avg) + '</b></span>' : '') + '</div>'
+    + (unknown ? '<p class="small" style="margin:0 0 12px">' + fmt(unknown) + ' of your books don’t have their subjects yet' + (SITE.mine ? ', so they can’t show here. Settings → “Fill in my books” fixes that.' : '.') + '</p>' : '')
+    + '<div class="mini">' + L.map(tile).join('') + '</div>';
   $('dbody').querySelectorAll('.tile').forEach(t => io.observe(t));
   $('dbody').scrollTop = 0;
 }
@@ -544,6 +607,39 @@ function yearHtml(Y, years){
       : '<p class="small">No finished books with a date in ' + Y + ' yet.</p>') + '</div>';
 }
 
+/* ---------- fill in my books ---------- */
+const VERSION = '7';
+const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
+const needsFill = () => BOOKS.filter(b => !b.k && !b.img);
+function fillHtml(){
+  const need = needsFill().length, have = BOOKS.length - need;
+  return '<div class="set" style="display:block"><b>Book details</b><span>' + fmt(have) + ' of ' + fmt(BOOKS.length) + ' books have their cover, description and subjects saved in your spreadsheet. '
+    + (need ? '“Fill in my books” looks up the other ' + fmt(need) + ' once, so books open instantly and subject buttons work across your whole shelf. It takes a while for a big shelf; keep this page open, or stop and come back later.' : 'All done.') + '</span>'
+    + (FILL.on || FILL.done ? '<div class="fillbar"><i id="fillbar" style="width:' + (FILL.total ? FILL.done / FILL.total * 100 : 0) + '%"></i></div><span id="filltxt">' + fillText() + '</span>' : '')
+    + (need || FILL.on ? '<p style="margin:10px 0 0"><button class="pill hot" id="fillbtn">' + (FILL.on ? 'Stop' : FILL.done ? 'Keep going' : 'Fill in my books') + '</button></p>' : '') + '</div>';
+}
+const fillText = () => FILL.on ? 'Looking up ' + fmt(FILL.done) + ' of ' + fmt(FILL.total) + '… (' + fmt(FILL.found) + ' found)' + (FILL.err ? ' · ' + FILL.err : '') : FILL.done ? (FILL.done >= FILL.total ? 'Done. Looked up ' + fmt(FILL.done) + ', found ' + fmt(FILL.found) + '. Books nobody had can be fixed one at a time with “Fix it”.' : 'Stopped at ' + fmt(FILL.done) + ' of ' + fmt(FILL.total) + '. ' + fmt(FILL.found) + ' found and saved.') : '';
+function bindFill(){ if ($('fillbtn')) $('fillbtn').onclick = () => { if (FILL.on) { FILL.on = false; look(); } else fillAll(); }; }
+async function fillAll(){
+  const D = window.ShelfDataActive;
+  try { if (!D.signedIn()) await D.signIn(); await D.upgradeSheet(SITE.id); SITE.sheetUrl = D.sheetUrl(SITE.id, D.whoAmI()); } catch (er) { FILL.err = er.message; look(); return; }
+  const todo = needsFill(); FILL.on = true; FILL.total = todo.length; FILL.done = 0; FILL.found = 0; FILL.err = ''; look();
+  let idx = 0;
+  const worker = async () => {
+    while (FILL.on && idx < todo.length) {
+      const b = todo[idx++];
+      try { const e = await lookup(b, true); OL[key(b)] = e; apply(b, e); if (e.k !== '-') FILL.found++; SAVEQ.set(b.row, b); paint(b); }
+      catch (er) { await new Promise(r => setTimeout(r, 4000)); }
+      FILL.done++;
+      if (SAVEQ.size >= 25) await flushSaves();
+      if ($('fillbar')) { $('fillbar').style.width = (FILL.done / FILL.total * 100) + '%'; $('filltxt').textContent = fillText(); }
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  await flushSaves(); store.set('sl_ol', OL);
+  FILL.on = false; if ($('lov').classList.contains('open')) look();
+}
+
 /* ---------- look ---------- */
 function applyLook(){
   document.body.dataset.look = SITE.look;
@@ -561,8 +657,9 @@ function look(){
     ['Can people see my spreadsheet?', 'Your site reads the sheet through Google’s “anyone with the link can view” setting, so anyone who has the sheet’s own address could view it. Nobody can edit it but you. Keep anything private out of it.'],
     ['What can Shelf Life see in my Google Drive?', 'Only the files it made for you. Google’s permission screen calls this “only the specific Google Drive files you use with this app.” It can’t see or change anything else.'],
     ['How do I add a book?', 'For now, add a row to your spreadsheet: date read, title and author are enough. Adding books right from the site is coming next.'],
-    ['A book has the wrong cover, or none.', 'Open the book and tap “Wrong book or no cover? Fix it” at the bottom, then pick the right one. The fix is saved to your spreadsheet.'],
-    ['Where do covers and descriptions come from?', 'Open Library (openlibrary.org), a free, non-profit book catalog. Your ratings, dates and reviews come from you.'],
+    ['A book has the wrong cover, or none.', 'Open the book and tap “Wrong book or no cover? Fix it” at the bottom, then pick the right one from Open Library or Google Books. If neither has it, add your own cover image link and description. The fix is saved to your spreadsheet.'],
+    ['Why is opening a book slow sometimes?', 'The first time, Shelf Life looks the book up online, which can take a few seconds. “Fill in my books” (above) looks up your whole shelf once and saves the details to your spreadsheet, so books open instantly after that, on every device.'],
+    ['Where do covers and descriptions come from?', 'Open Library (openlibrary.org), a free, non-profit book catalog, with Google Books as a backup. Your ratings, dates and reviews come from you.'],
     ['How do I change the look for everyone?', 'The choices here change how the site looks on this device. To change it for every visitor, edit the Settings tab in your spreadsheet (Theme, Title font, Rating style).'],
     ['What does DNF mean?', 'Did Not Finish. Type DNF in the rating column for a book you gave up on.'],
     ['Does it cost anything?', 'No. Shelf Life is free, with no ads. Your books stay in your own Google account.']
@@ -570,11 +667,14 @@ function look(){
   $('lbody').innerHTML = (mine ? '<div class="h3" style="margin-top:0">Your shelf</div><div class="sets">'
       + '<div class="set"><div><b>Your link</b><span>Share it with anyone. They can look, not change.</span><code id="mylink">' + esc(SITE.link || '') + '</code></div><button class="pill hot" id="copylink">Copy</button></div>'
       + '<div class="set"><div><b>Your spreadsheet</b><span>Opens the Google Sheet your books live in, to fix or add things by hand.</span></div><a class="pill" href="' + esc(SITE.sheetUrl || '#') + '" target="_blank" rel="noopener">Open</a></div>'
+      + fillHtml()
       + (WANT.length ? '<div class="set"><div><b>Want to read</b><span>' + fmt(WANT.length) + ' saved for Up Next, coming soon.</span></div></div>' : '')
       + '</div>' : '')
     + '<div class="h3"' + (mine ? '' : ' style="margin-top:0"') + '>Look</div><p class="small" style="margin:0 0 10px">' + (mine ? 'Changes how the site looks on this device. To change it for everyone, edit the Settings tab of your spreadsheet.' : 'Try a different look on this device.') + '</p>'
     + grp('Theme', LOOKS, SITE.look, 'look') + grp('Title font', FONTS, SITE.font, 'font') + grp('Ratings show as', RATES, SITE.rating, 'rating')
-    + (mine ? '<div class="h3">Questions</div><div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>').join('') + '</div>' : '');
+    + (mine ? '<div class="h3">Questions</div><div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>').join('') + '</div>' : '')
+    + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
+  bindFill();
   if ($('copylink')) $('copylink').onclick = () => { const t = SITE.link; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('copylink').textContent = 'Copied'; }, () => {
     const r = document.createRange(); r.selectNodeContents($('mylink')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('copylink').textContent = 'Selected'; }); };
 }
@@ -612,6 +712,7 @@ $('thead').addEventListener('click', e => { const t = e.target.closest('th'); if
 $('dbody').addEventListener('click', e => {
   const a = e.target.closest('[data-author]'), s = e.target.closest('[data-series]'), t = e.target.closest('.tile');
   if (e.target.id === 'fixbtn' && OPEN) { fix(OPEN); return; }
+  const sj = e.target.closest('[data-subj]'); if (sj) { people('subj', sj.dataset.subj); return; }
   if (a) people('a', a.dataset.author); else if (s) people('s', s.dataset.series); else if (t) detail(BOOKS[t.dataset.b], false);
 });
 addEventListener('resize', setBarH);
@@ -634,6 +735,8 @@ function start(list, site){
   if (!site.mine && !site.demo) note.push('<a href="' + esc(location.pathname) + '" style="color:var(--brass);font-weight:700">Make your own Shelf Life</a>');
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || '';
+  BOOKS.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
+  $('ver').textContent = 'v' + VERSION; $('ver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   if (!BOOKS.length){ $('sub').textContent = 'No books yet'; $('by').textContent = SITE.name ? 'read by ' + SITE.name : ''; $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (site.mine ? 'Your shelf is empty. Add books in your spreadsheet for now; adding from the site comes next.' : 'This shelf is empty so far.') + '</p>'; return; }
   const read = BOOKS.filter(b => b.st !== 'DNF' && b.st !== 'Reading');
@@ -647,7 +750,7 @@ window.Shelf = { start };
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=6"></script>
-<script src="js/data.js?v=6"></script>
-<script src="js/setup.js?v=6"></script>
+<script src="js/import.js?v=7"></script>
+<script src="js/data.js?v=7"></script>
+<script src="js/setup.js?v=7"></script>
 </body></html>
