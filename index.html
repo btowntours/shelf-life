@@ -296,18 +296,19 @@ const rateText = s => s === null ? '' : s === 0 ? 'DNF' : SITE.rating === 'thumb
 const OL = store.get('sl_ol', {});
 const key = b => (b.t + '|' + (b.a || '')).toLowerCase();
 const queue = []; let busy = 0, saveT = 0;
-function want(b){ if (b.c || (b.isbn && !b.isbnBad)) return; if (OL[key(b)] === undefined && !b.q){ b.q = 1; queue.push(b); pump(); } }
+function want(b, info){ if (!info && (b.c || (b.isbn && !b.isbnBad))) return; if (OL[key(b)] === undefined && !b.q){ b.q = 1; queue.push(b); pump(); } }
 function pump(){
   while (busy < 5 && queue.length){
     const b = queue.shift(); busy++;
-    const u = 'https://openlibrary.org/search.json?limit=1&fields=key,cover_i,first_publish_year,number_of_pages_median,subject,subject_places,first_sentence&title='
-      + encodeURIComponent(b.t.replace(/\s*\(.*?\)\s*/g,' ')) + (b.a ? '&author=' + encodeURIComponent(b.a) : '');
-    fetch(u).then(r => r.ok ? r.json() : Promise.reject()).then(j => {
+    const base = 'https://openlibrary.org/search.json?limit=1&fields=key,cover_i,first_publish_year,number_of_pages_median,subject,subject_places,first_sentence';
+    const byName = base + '&title=' + encodeURIComponent(b.t.replace(/\s*\(.*?\)\s*/g,' ')) + (b.a ? '&author=' + encodeURIComponent(b.a) : '');
+    const get = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject());
+    (b.isbn ? get(base + '&q=isbn:' + encodeURIComponent(b.isbn)).then(j => (j.docs || []).length ? j : get(byName)) : get(byName)).then(j => {
       const d = (j.docs || [])[0];
       OL[key(b)] = d ? { c: d.cover_i || 0, k: d.key || '', y: d.first_publish_year || 0, p: d.number_of_pages_median || 0,
         s: (d.subject || []).slice(0, 8), pl: (d.subject_places || []).slice(0, 6), fs: (d.first_sentence || [])[0] || '' } : { c: 0 };
       paint(b); clearTimeout(saveT); saveT = setTimeout(() => store.set('sl_ol', OL), 800);
-    }).catch(() => { b.q = 0; }).finally(() => { busy--; pump(); });
+    }).catch(() => { b.q = 0; b.fail = (b.fail || 0) + 1; if (b.fail >= 2){ OL[key(b)] = { c: 0 }; paint(b); } else setTimeout(() => want(b, true), 3000); }).finally(() => { busy--; pump(); });
   }
 }
 function coverHtml(b, size){
@@ -391,7 +392,7 @@ function detail(b, refresh){
     + '<a href="https://www.goodreads.com/search?q=' + encodeURIComponent(b.t + ' ' + b.a) + '" target="_blank" rel="noopener">Goodreads</a></div>';
   $('dbody').innerHTML = h;
   if (!refresh){ $('dbody').scrollTop = 0; show('dov'); }
-  want(b);
+  want(b, true);
   if (o.k && o.desc === undefined && !o.dq){
     o.dq = 1;
     fetch('https://openlibrary.org' + o.k + '.json').then(r => r.json()).then(w => {
@@ -511,7 +512,7 @@ window.Shelf = { start };
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=3"></script>
-<script src="js/data.js?v=3"></script>
-<script src="js/setup.js?v=3"></script>
+<script src="js/import.js?v=4"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/setup.js?v=4"></script>
 </body></html>
