@@ -1,0 +1,217 @@
+/* Shelf Life: the welcome page, the setup wizard, and deciding which shelf to show. */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = n => Number(n).toLocaleString('en-US');
+  const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const params = new URLSearchParams(location.search);
+  let Data = window.ShelfData;
+
+  /* ?mock=1 runs the whole flow with a pretend Google, for testing on any computer */
+  if (params.has('mock')) {
+    Data = {
+      signIn: () => new Promise(r => setTimeout(r, 300)), signedIn: () => true, findShelf: async () => null,
+      createShelf: async (site, books, step) => { for (const s of ['Making your spreadsheet', 'Adding your books', 'Tidying it up', 'Opening it to people with your link']) { step(s); await new Promise(r => setTimeout(r, 350)); }
+        store.set('sl_mock', { site, books }); return 'MOCK'; },
+      loadShelf: async () => { const m = store.get('sl_mock', { site: {}, books: [] }); return { site: m.site, books: m.books.map((b, i) => ({ ...b, row: i + 2 })) }; },
+      sheetUrl: () => '#'
+    };
+  }
+
+  const W = { step: 'start', site: { name: '', title: 'Shelf Life', look: 'library', font: 'marquee', rating: 'stars10' }, source: '', books: null, kind: '', wantToo: true, err: '' };
+  const STEPS = ['signin', 'you', 'look', 'books', 'check'];
+  const LOOKS = { library: ['Library', 'Dark walnut and brass', ['#120D0A', '#2A1F19', '#D9A84E']], leather: ['Leather', 'Deep oxblood', ['#1A0709', '#3A121A', '#E9C46A']],
+    ink: ['Ink', 'Black and silver', ['#0E0E0F', '#262628', '#D9D9D9']], paperback: ['Paperback', 'Light and warm', ['#FBF6EE', '#F3EADC', '#B57A10']] };
+  const FONTS = { marquee: ['Marquee', 'Anton,Impact,sans-serif'], deco: ['Art Deco', 'Limelight,Georgia,serif'], elegant: ['Elegant', "'Playfair Display',Georgia,serif"], typewriter: ['Typewriter', "'Special Elite','Courier New',monospace"] };
+  const RATES = { stars10: ['10 stars', '★★★★★★★☆☆☆'], stars5: ['5 stars', '★★★★☆'], num: ['Number', '7.5 / 10'], thumbs: ['Thumbs', '👍 👎'] };
+  const SOURCES = {
+    goodreads: ['Goodreads', 'Your whole Goodreads library, with ratings, dates, shelves and reviews.',
+      '<ol><li>On goodreads.com, go to <b>My Books</b>.</li><li>Under <b>Tools</b> (left side, or the menu on a phone), tap <b>Import and export</b>.</li><li>Tap <b>Export Library</b>. When the link appears, tap it to save the file.</li><li>Come back here and pick that file below.</li></ol>'],
+    storygraph: ['StoryGraph', 'Your StoryGraph books, with star ratings, read status and reviews.',
+      '<ol><li>On app.thestorygraph.com, open your profile menu and tap <b>Manage Account</b>.</li><li>Scroll to <b>Manage Your Data</b> and tap <b>Export StoryGraph Library</b>.</li><li>When it’s ready, save the file, then pick it below.</li></ol>'],
+    csv: ['Another spreadsheet', 'Your own list in Google Sheets, Excel or anything that saves a CSV file.',
+      '<ol><li>In your spreadsheet, choose <b>File → Download → CSV</b> (Excel: <b>Save As → CSV</b>).</li><li>Pick the file below. Shelf Life looks for columns like Title, Author, Rating, Date read, Status, Series and Review.</li></ol>'],
+    list: ['Paste a list', 'Type or paste titles, one per line. Add “by Author” to help find covers.', ''],
+    empty: ['Start empty', 'Begin with a fresh shelf and add books as you read them.', '']
+  };
+
+  /* ---------- welcome ---------- */
+  function landing() {
+    document.body.className = 'mode-landing';
+    $('landing').innerHTML = '<div class="plate big"><h1>Shelf Life</h1></div>'
+      + '<p class="lede">Your books, on your own website.</p>'
+      + '<div class="shelfart" aria-hidden="true">' + ['#7FD3D0', '#C98BE0', '#F7E07A', '#8DB4EE', '#9FD98F', '#F6A96B', '#A59BEA', '#E57373'].map((c, i) =>
+        '<span style="--c:' + c + ';--h:' + [86, 100, 78, 94, 88, 100, 82, 92][i] + '%"></span>').join('') + '</div>'
+      + '<ul class="points"><li><b>A cover wall of everything you read,</b> with your ratings and reviews.</li><li><b>Stats and games</b> built from your own shelf.</li><li><b>Bring your history</b> from Goodreads, StoryGraph or any spreadsheet.</li><li><b>Yours to keep.</b> Your books live in a Google Sheet in your own Drive. Free, no ads.</li></ul>'
+      + '<button class="cta" id="go">Start my shelf</button>'
+      + '<p class="small">Takes about two minutes, on your phone or a computer.</p>'
+      + '<p class="small"><button class="link" id="mine">Already have a shelf? Sign in</button></p>';
+    $('go').onclick = () => wizard('signin');
+    $('mine').onclick = () => { W.returning = true; wizard('signin'); };
+  }
+
+  /* ---------- wizard ---------- */
+  function wizard(step) {
+    if (step) W.step = step;
+    document.body.className = 'mode-setup';
+    applyLook();
+    const i = STEPS.indexOf(W.step), dots = i >= 0 ? '<div class="dots" aria-label="Step ' + (i + 1) + ' of ' + STEPS.length + '">' + STEPS.map((s, j) => '<i class="' + (j < i ? 'done' : j === i ? 'on' : '') + '"></i>').join('') + '<span>Step ' + (i + 1) + ' of ' + STEPS.length + '</span></div>' : '';
+    const v = VIEWS[W.step]();
+    $('setup').innerHTML = '<div class="wcard">' + dots + '<h2>' + v.h + '</h2>' + (W.err ? '<p class="err" role="alert">' + esc(W.err) + '</p>' : '') + v.body + '</div>'
+      + '<div class="wfoot">' + (v.back ? '<button class="pill" id="back">Back</button>' : '<span></span>') + (v.next ? '<button class="pill hot" id="next"' + (v.nextOff ? ' disabled' : '') + '>' + v.next + '</button>' : '') + '</div>';
+    if ($('back')) $('back').onclick = () => { W.err = ''; wizard(v.back); };
+    if ($('next')) $('next').onclick = () => { W.err = ''; v.go(); };
+    if (v.bind) v.bind();
+    window.scrollTo(0, 0);
+    const f = $('setup').querySelector('input:not([type=file]),textarea'); if (f && innerWidth > 700) f.focus();
+  }
+  function applyLook() {
+    document.body.dataset.look = W.site.look;
+    document.documentElement.style.setProperty('--tfont', FONTS[W.site.font][1]);
+  }
+  const VIEWS = {
+    signin: () => ({
+      h: W.returning ? 'Sign in to find your shelf' : 'First, sign in with Google',
+      body: '<p>Shelf Life keeps your books in a Google Sheet in <b>your own</b> Google Drive, so they’re always yours.</p>'
+        + '<p class="small">Google will ask to let Shelf Life “see, edit, create and delete only the specific Google Drive files you use with this app.” That means only the Shelf Life spreadsheet it makes for you. It can’t see anything else in your Drive.</p>'
+        + '<button class="gbtn" id="gsign"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.6l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Sign in with Google</button>',
+      back: null,
+      bind: () => { $('gsign').onclick = async () => {
+        $('gsign').disabled = true; $('gsign').lastChild.textContent = 'Waiting for Google…';
+        try {
+          await Data.signIn();
+          const found = await Data.findShelf().catch(() => null);
+          if (found) { W.found = found; wizard('found'); }
+          else if (W.returning) { W.err = 'This Google account doesn’t have a Shelf Life yet. Let’s make one.'; W.returning = false; wizard('you'); }
+          else wizard('you');
+        } catch (e) { W.err = e.message; wizard('signin'); }
+      }; }
+    }),
+    found: () => ({
+      h: 'Welcome back',
+      body: '<p>This Google account already has a shelf: <b>' + esc(W.found.name) + '</b>.</p>',
+      back: null, next: 'Open my shelf', go: () => { store.set('sl_mine', W.found.id); openShelf(W.found.id); },
+      bind: () => { $('setup').querySelector('.wcard').insertAdjacentHTML('beforeend', '<p class="small"><button class="link" id="fresh">Make a new shelf instead</button></p>'); $('fresh').onclick = () => wizard('you'); }
+    }),
+    you: () => ({
+      h: 'About you',
+      body: '<label class="fld">Your first name<input id="nm" autocomplete="given-name" maxlength="40" value="' + esc(W.site.name) + '" placeholder="Daniel"><small>Shown on your site as “read by …”.</small></label>'
+        + '<label class="fld">Your site’s title<input id="tt" maxlength="40" value="' + esc(W.site.title) + '"><small>The big title at the top. Keep it, or make it yours, like “Daniel’s Books”.</small></label>',
+      back: 'signin', next: 'Next',
+      go: () => { W.site.name = $('nm').value.trim(); W.site.title = $('tt').value.trim() || 'Shelf Life'; wizard('look'); }
+    }),
+    look: () => ({
+      h: 'Pick a look',
+      body: '<div class="plate preview"><h1 id="pvt">' + esc(W.site.title) + '</h1><div class="sub">1,234 books</div><div class="by">read by ' + esc(W.site.name || 'you') + '</div></div>'
+        + group('Theme', LOOKS, 'look', (v) => '<span>' + v[1] + '</span><div class="sw">' + v[2].map(c => '<i style="background:' + c + '"></i>').join('') + '</div>')
+        + group('Title font', FONTS, 'font', null)
+        + group('Ratings show as', RATES, 'rating', (v) => '<span class="rs">' + v[1] + '</span>')
+        + '<p class="small">You can change all of this later.</p>',
+      back: 'you', next: 'Next', go: () => wizard('books'),
+      bind: () => $('setup').querySelectorAll('.opt').forEach(o => o.onclick = () => { W.site[o.dataset.k] = o.dataset.v; wizard('look'); })
+    }),
+    books: () => {
+      const s = SOURCES[W.source];
+      return {
+        h: 'Bring your books',
+        body: '<p>Where are the books you’ve already read?</p><div class="opts one">' + Object.entries(SOURCES).map(([k, v]) =>
+          '<button class="opt' + (W.source === k ? ' on' : '') + '" data-src="' + k + '"><b>' + v[0] + '</b><span>' + v[1] + '</span></button>').join('') + '</div>'
+          + (s && (W.source === 'goodreads' || W.source === 'storygraph' || W.source === 'csv') ? '<div class="how" id="how"><div class="h3">How to get your file</div>' + s[2]
+            + '<label class="filebtn">Choose file<input type="file" id="file" accept=".csv,text/csv,text/plain"></label><span class="small" id="fname"></span></div>' : '')
+          + (W.source === 'list' ? '<div class="how" id="how"><label class="fld">One book per line<textarea id="paste" rows="8" placeholder="Project Hail Mary by Andy Weir&#10;The Hobbit by J.R.R. Tolkien&#10;Dune">' + esc(W.paste || '') + '</textarea></label></div>' : ''),
+        back: 'look', next: W.source === 'empty' ? 'Next' : W.source === 'list' ? 'Check my list' : null,
+        go: () => {
+          if (W.source === 'empty') { W.books = []; W.kind = 'empty'; wizard('check'); return; }
+          W.paste = $('paste').value; const r = ShelfImport.importText(W.paste, 'list');
+          if (!r.books.length) { W.err = 'Type at least one title.'; wizard('books'); return; }
+          W.books = r.books; W.kind = 'list'; W.kindName = r.name; wizard('check');
+        },
+        bind: () => {
+          $('setup').querySelectorAll('[data-src]').forEach(o => o.onclick = () => { W.source = o.dataset.src; wizard('books'); setTimeout(() => { const h = $('how'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); });
+          if ($('file')) $('file').onchange = e => {
+            const f = e.target.files[0]; if (!f) return;
+            $('fname').textContent = 'Reading ' + f.name + '…';
+            const rd = new FileReader();
+            rd.onload = () => {
+              const r = ShelfImport.importText(String(rd.result));
+              if (!r.books.length) { W.err = 'Couldn’t find any books in that file. Is it the CSV export?'; wizard('books'); return; }
+              W.books = ShelfImport.dedupe(r.books); W.kind = r.kind; W.kindName = r.name; wizard('check');
+            };
+            rd.onerror = () => { W.err = 'Couldn’t read that file.'; wizard('books'); };
+            rd.readAsText(f);
+          };
+        }
+      };
+    },
+    check: () => {
+      const B = W.books || [], s = ShelfImport.summary(B);
+      const add = W.wantToo ? B : B.filter(b => b.st !== 'Want to read');
+      return {
+        h: W.kind === 'empty' ? 'Ready to build' : 'Here’s what I found',
+        body: W.kind === 'empty' ? '<p>Your shelf will start empty. You can add books from your site, or type them into your spreadsheet.</p>'
+          : '<p>From ' + esc(W.kindName) + ':</p><div class="tiles">' + [['Read', s.Read], ['Reading now', s.Reading], ['Want to read', s['Want to read']], ['Didn’t finish', s.DNF]].map(t =>
+            '<div class="st"><b>' + fmt(t[1]) + '</b><span>' + t[0] + '</span></div>').join('') + '</div>'
+            + '<p class="small">' + [fmt(s.rated) + ' with ratings', fmt(s.dated) + ' with the date you read them', fmt(s.reviews) + ' with reviews', fmt(s.series) + ' in a series'].join(' · ') + '</p>'
+            + (s['Want to read'] ? '<label class="tick"><input type="checkbox" id="want"' + (W.wantToo ? ' checked' : '') + '><span>Bring my ' + fmt(s['Want to read']) + ' “want to read” ' + (s['Want to read'] === 1 ? 'book' : 'books') + ' too<small>They’ll power Up Next, not your cover wall.</small></span></label>' : '')
+            + '<div class="h3">A few of them</div><ul class="peek">' + B.filter(b => b.st !== 'Want to read').slice(0, 6).concat(B.filter(b => b.st !== 'Want to read').length ? [] : B.slice(0, 6)).map(b =>
+              '<li><b>' + esc(b.t) + '</b>' + (b.a ? ' <span>by ' + esc(b.a) + '</span>' : '') + (b.r === 0 ? ' <em>DNF</em>' : b.r ? ' <em>' + (Math.round(b.r * 10) / 10) + '/10</em>' : '') + '</li>').join('') + '</ul>'
+            + (s.noAuthor ? '<p class="small">' + fmt(s.noAuthor) + ' have no author, so their covers may be harder to find.</p>' : ''),
+        back: 'books', next: W.kind === 'empty' ? 'Build my shelf' : 'Build my shelf with ' + fmt(add.length) + ' books',
+        go: () => build(add),
+        bind: () => { if ($('want')) $('want').onchange = e => { W.wantToo = e.target.checked; wizard('check'); }; }
+      };
+    },
+    building: () => ({ h: 'Building your shelf', body: '<ul class="prog" id="prog"></ul>', back: null }),
+    done: () => ({
+      h: 'Your shelf is ready',
+      body: '<p>Here’s your site. Bookmark it, and add it to your phone’s home screen. Share the link with anyone you like: they can browse, but only you can change your books.</p>'
+        + '<div class="linkbox"><input id="mylink" readonly value="' + esc(siteLink(W.id)) + '"><button class="pill" id="copy">Copy</button></div>'
+        + '<p class="small">Your books are in a spreadsheet called <b>' + esc(W.site.title) + '</b> in your Google Drive. <a href="' + esc(Data.sheetUrl(W.id)) + '" target="_blank" rel="noopener">Open it</a> any time to fix or add things.</p>',
+      back: null, next: 'Open my shelf', go: () => openShelf(W.id),
+      bind: () => { $('copy').onclick = () => { const i = $('mylink'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { $('copy').textContent = 'Copied'; }, () => { document.execCommand && document.execCommand('copy'); $('copy').textContent = 'Copied'; }); }; }
+    })
+  };
+  function group(name, map, k, extra) {
+    return '<div class="h3">' + name + '</div><div class="opts">' + Object.entries(map).map(([id, v]) =>
+      '<button class="opt' + (W.site[k] === id ? ' on' : '') + '" data-k="' + k + '" data-v="' + id + '"><b' + (k === 'font' ? ' style="font-family:' + v[1].replace(/"/g, "'") + ';font-weight:400;font-size:20px;letter-spacing:.04em"' : '') + '>' + esc(v[0]) + '</b>' + (extra ? extra(v) : '') + '</button>').join('') + '</div>';
+  }
+  async function build(books) {
+    wizard('building');
+    const prog = $('prog'), steps = [];
+    const step = t => { steps.forEach(li => li.className = 'ok'); const li = document.createElement('li'); li.textContent = t; li.className = 'now'; prog.appendChild(li); steps.push(li); };
+    try {
+      if (!Data.signedIn()) await Data.signIn();
+      W.id = await Data.createShelf(W.site, books, step);
+      steps.forEach(li => li.className = 'ok');
+      store.set('sl_mine', W.id);
+      wizard('done');
+    } catch (e) {
+      W.err = e.message + (/sign in/i.test(e.message) ? '' : ' Nothing was lost; try again.');
+      wizard('check');
+    }
+  }
+  const siteLink = id => location.origin + location.pathname + '?shelf=' + encodeURIComponent(id) + (params.has('mock') ? '&mock=1' : '');
+
+  /* ---------- showing a shelf ---------- */
+  async function openShelf(id) {
+    document.body.className = 'mode-shelf';
+    $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">Opening the shelf…</p>';
+    try {
+      const { books, site } = await Data.loadShelf(id);
+      const mine = store.get('sl_mine', '') === id;
+      window.Shelf.start(books, { ...site, mine, id, sheetUrl: Data.sheetUrl(id), link: siteLink(id) });
+    } catch (e) {
+      $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + esc(e.message) + '</p>';
+    }
+  }
+
+  /* ---------- start ---------- */
+  const want = params.get('shelf'), mine = store.get('sl_mine', '');
+  if (params.has('demo')) { document.body.className = 'mode-shelf'; fetch('books.json').then(r => r.json()).then(b => window.Shelf.start(b, { name: 'Daniel', demo: true })); }
+  else if (want) openShelf(want);
+  else if (mine) openShelf(mine);
+  else landing();
+  window.ShelfSetup = { landing, startOver: () => { store.set('sl_mine', null); landing(); } };
+})();

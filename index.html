@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelf Life</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&family=Limelight&family=Playfair+Display:wght@700&family=Special+Elite&family=Libre+Baskerville:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a reader's own library, warm and a little proud, like Rolling Credits' theater lobby.
+   IDEA: a private library at night: dark shelving, a brass nameplate over the door, books face-out.
+   PICTURE: the cover wall itself, with star ratings in the Rolling Credits colors.
+   COLOUR and TYPE: walnut dark, brass accent, parchment ink; Anton title, Inter body, Baskerville on blank covers.
+   LAYOUT: plate header with buttons either side, sticky search bar, cover wall; panels slide over it. */
+:root{--bg:#120D0A;--panel:#1E1612;--panel2:#2A1F19;--ink:#F3E8D8;--muted:#B5A390;--brass:#D9A84E;--line:#3A2C23;--on:#1D1206;--tfont:Anton,Impact,sans-serif;--se:#4A382C}
+body[data-look=leather]{--bg:#1A0709;--panel:#2C0D12;--panel2:#3A121A;--ink:#F6E7D8;--muted:#C9A8A0;--brass:#E9C46A;--line:#4A1A22;--se:#5A2A30}
+body[data-look=ink]{--bg:#0E0E0F;--panel:#1B1B1D;--panel2:#262628;--ink:#EDEDED;--muted:#A3A3A3;--brass:#D9D9D9;--line:#2E2E31;--on:#111;--se:#3A3A3E}
+body[data-look=paperback]{--bg:#FBF6EE;--panel:#FFFFFF;--panel2:#F3EADC;--ink:#2A1B20;--muted:#7A6658;--brass:#B57A10;--line:#E6D8C6;--on:#fff;--se:#E3D5C3}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
+body[data-look=leather]{background:radial-gradient(ellipse at top,#3A0D14 0,#1A0709 60%) fixed}
+button,select,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-look="library" class="mode-loading">
+
+<style>
+body.mode-landing>header,body.mode-landing .bar,body.mode-landing .note,body.mode-landing #grid,body.mode-landing #list,
+body.mode-setup>header,body.mode-setup .bar,body.mode-setup .note,body.mode-setup #grid,body.mode-setup #list,body.mode-loading .note{display:none!important}
+#landing,#setup{display:none}
+body.mode-landing #landing{display:flex}body.mode-setup #setup{display:block}
+#landing{flex-direction:column;align-items:center;text-align:center;padding:48px 20px 56px;max-width:640px;margin:0 auto}
+.plate.big{padding:22px 44px 18px}.plate.big h1{font-size:clamp(44px,12vw,64px)}
+.lede{font-size:clamp(20px,5vw,24px);margin:26px 0 8px;font-weight:600}
+.shelfart{display:flex;align-items:flex-end;justify-content:center;gap:6px;height:120px;width:min(100%,420px);margin:18px 0 6px;padding:0 12px;border-bottom:6px solid var(--brass)}
+.shelfart span{flex:1;height:var(--h);border-radius:3px 3px 0 0;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 70%,#000),var(--c) 30%,color-mix(in srgb,var(--c) 80%,#000));box-shadow:inset 0 10px 0 rgba(255,255,255,.12),inset 0 -14px 0 rgba(0,0,0,.18)}
+.points{list-style:none;padding:0;margin:22px 0 26px;text-align:left;display:grid;gap:10px}
+.points li{padding-left:22px;position:relative;color:var(--muted)}.points li b{color:var(--ink)}
+.points li::before{content:"";position:absolute;left:4px;top:.6em;width:8px;height:8px;border-radius:50%;background:var(--brass)}
+.cta{background:var(--brass);color:var(--on);border:0;border-radius:999px;padding:16px 34px;font-size:18px;font-weight:800;cursor:pointer;min-height:54px}
+.cta:focus-visible,.gbtn:focus-visible,.opt:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.small{font-size:14px;color:var(--muted);margin:10px 0 0}
+#setup{max-width:600px;margin:0 auto;padding:28px 16px 110px}
+.wcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 20px}
+.wcard h2{font-family:var(--tfont);font-weight:400;letter-spacing:.03em;font-size:28px;line-height:1.1;margin:6px 0 14px;color:var(--brass)}
+.wcard p{margin:0 0 12px}
+.dots{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}.dots i.done{background:color-mix(in srgb,var(--brass) 55%,transparent)}.dots i.on{background:var(--brass)}
+.dots span{margin-left:8px}
+.err{background:#5a1a1a;color:#ffdede;border-radius:8px;padding:10px 12px}
+body[data-look=paperback] .err{background:#fde8e8;color:#7a1414}
+.wfoot{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;justify-content:space-between;gap:10px;padding:12px max(16px,calc(50vw - 284px));background:var(--bg);border-top:1px solid var(--line)}
+.wfoot .pill{min-width:110px;min-height:48px;font-size:16px}.pill:disabled{opacity:.45;cursor:default}
+.fld{display:block;font-weight:700;font-size:15px;margin:0 0 16px}
+.fld input,.fld textarea{display:block;width:100%;margin-top:6px;padding:12px 14px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:400}
+.fld textarea{line-height:1.5;resize:vertical}
+.fld small{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:6px}
+.fld input:focus,.fld textarea:focus{outline:2px solid var(--brass);outline-offset:1px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:16px;padding:14px 18px;border-radius:999px;border:1px solid #dadce0;background:#fff;color:#1f1f1f;font-weight:600;font-size:16px;cursor:pointer;min-height:52px}
+.gbtn:disabled{opacity:.7}
+.plate.preview{margin:8px auto 18px;max-width:100%;width:fit-content}.plate.preview h1{font-size:clamp(26px,7vw,38px);overflow-wrap:anywhere}
+.opts.one{grid-template-columns:1fr}
+.rs{letter-spacing:1px}
+.how{margin-top:16px;padding:14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.how ol{margin:0 0 14px;padding-left:20px}.how li{margin-bottom:6px}
+.filebtn{display:inline-flex;align-items:center;justify-content:center;background:var(--brass);color:var(--on);border-radius:999px;padding:12px 22px;font-weight:800;cursor:pointer;min-height:48px;margin-right:10px}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn:focus-within{outline:2px solid var(--ink);outline-offset:3px}
+.tick{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-weight:600;cursor:pointer}.tick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--brass);flex:none}
+.tick small{display:block;font-weight:400;color:var(--muted)}
+.peek{list-style:none;padding:0;margin:0}.peek li{padding:8px 0;border-bottom:1px solid var(--line)}.peek span{color:var(--muted)}.peek em{font-style:normal;color:var(--brass);font-weight:700;white-space:nowrap}
+.prog{list-style:none;padding:0;margin:6px 0 0}.prog li{padding:10px 0 10px 32px;position:relative;font-weight:600}
+.prog li::before{content:"";position:absolute;left:4px;top:13px;width:16px;height:16px;border-radius:50%;border:2px solid var(--brass)}
+.prog li.now::before{border-right-color:transparent;animation:spin .8s linear infinite}.prog li.ok::before{background:var(--brass)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.linkbox{display:flex;gap:8px;margin:12px 0}.linkbox input{flex:1;padding:12px 14px;font-size:15px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.wcard a{color:var(--brass);font-weight:700}
+.owner{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.owner .pill{min-height:36px;padding:6px 14px;font-size:13px}
+@media (max-width:600px){.wcard{padding:18px 16px}.wcard h2{font-size:25px}}
+</style>
+<main id="landing"></main>
+<main id="setup"></main>
+
+<style>
+header{display:grid;grid-template-columns:1fr auto 1fr;grid-template-areas:"l t r";align-items:center;gap:16px;padding:28px 16px;border-bottom:1px solid var(--line)}
+.side{display:flex;flex-direction:column;gap:8px}
+.side.l{grid-area:l;justify-self:start;width:140px}.side.r{grid-area:r;justify-self:end;width:140px}
+.pill{border-radius:999px;padding:10px 16px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;min-height:42px;white-space:nowrap}
+.pill.hot{background:var(--brass);border-color:var(--brass);color:var(--on)}
+.pill:hover{border-color:var(--brass)}
+.pill:focus-visible,.tile:focus-visible,.x:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.plate{grid-area:t;position:relative;text-align:center;padding:16px 34px 14px;border:2px solid var(--brass);border-radius:6px;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.12));box-shadow:0 0 0 5px var(--bg),0 0 0 7px color-mix(in srgb,var(--brass) 35%,transparent),0 0 30px color-mix(in srgb,var(--brass) 18%,transparent)}
+.plate::before,.plate::after{content:"";position:absolute;inset:7px;pointer-events:none;
+  background:radial-gradient(circle,var(--brass) 0 2.6px,transparent 3.2px) left top/14px 14px no-repeat,radial-gradient(circle,var(--brass) 0 2.6px,transparent 3.2px) right top/14px 14px no-repeat}
+.plate::after{background:radial-gradient(circle,var(--brass) 0 2.6px,transparent 3.2px) left bottom/14px 14px no-repeat,radial-gradient(circle,var(--brass) 0 2.6px,transparent 3.2px) right bottom/14px 14px no-repeat}
+h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;line-height:1;margin:0;color:var(--ink)}
+.sub{color:var(--muted);font-size:14px;margin-top:8px}
+.by{color:var(--brass);font-size:13px;font-weight:600;margin-top:2px}
+@media (max-width:700px){
+  header{grid-template-columns:1fr 1fr;grid-template-areas:"t t" "l r";padding:22px 12px 14px;gap:14px}
+  .side{flex-direction:row;width:auto!important}.side.l{justify-self:stretch}.side.r{justify-self:stretch;justify-content:flex-end}
+  .side .pill{flex:1;padding:9px 10px;font-size:13px}
+  .plate{justify-self:center;padding:14px 26px 12px;margin:6px 8px 0}
+  h1{font-size:34px}
+}
+</style>
+<header>
+  <div class="side l"><button class="pill" id="statsbtn">Stats</button><button class="pill hot" id="viewbtn">List Mode</button></div>
+  <div class="plate"><h1 id="title">Shelf Life</h1><div class="sub" id="sub">&nbsp;</div><div class="by" id="by"></div></div>
+  <div class="side r"><button class="pill" id="gamesbtn">Games</button><button class="pill" id="lookbtn">Look</button></div>
+</header>
+
+<style>
+.bar{position:sticky;top:0;z-index:3;display:flex;gap:10px;align-items:center;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.q{flex:1;max-width:460px;padding:11px 16px;font-size:16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.q::placeholder{color:var(--muted)}
+.sel{font-size:15px;padding:10px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:170px}
+.q:focus,.sel:focus{outline:2px solid var(--brass);outline-offset:1px}
+.count{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
+.note{padding:8px 16px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+@media (max-width:700px){.bar{padding:10px 12px;gap:8px}.count{display:none}.sel{max-width:132px;font-size:14px}}
+</style>
+<div class="bar">
+  <input class="q" id="q" type="search" placeholder="Search titles, authors, series…" aria-label="Search your books">
+  <select class="sel" id="sort" aria-label="Sort"></select>
+  <span class="count" id="count"></span>
+</div>
+<div class="note" id="note"></div>
+
+<style>
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:20px 14px;padding:18px 16px 40px}
+body.list #grid{display:none}
+.tile{cursor:pointer;text-align:center;border-radius:10px;padding:6px 6px 8px;background:none;border:0;color:inherit}
+.cov{position:relative;aspect-ratio:2/3;border-radius:3px 6px 6px 3px;overflow:hidden;background:var(--panel2);box-shadow:0 10px 22px rgba(0,0,0,.5);transition:transform .15s}
+body[data-look=paperback] .cov{box-shadow:0 8px 18px rgba(80,50,20,.25)}
+.cov::after{content:"";position:absolute;inset:0 auto 0 0;width:7px;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(255,255,255,.08),transparent)}
+.tile:hover .cov{transform:translateY(-3px)}
+.cov img{width:100%;height:100%;object-fit:cover;display:block}
+.blank{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:14px 12px 12px 16px;text-align:left;color:#21160F}
+.blank b{padding-right:14px;font-family:'Libre Baskerville',Georgia,serif;font-size:15px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical}
+.blank i{font-family:'Libre Baskerville',Georgia,serif;font-size:12px;opacity:.75}
+.blank.wait{opacity:.55}
+.rib{position:absolute;top:8px;right:-30px;transform:rotate(45deg);background:var(--brass);color:var(--on);font-size:10px;font-weight:800;padding:3px 34px;letter-spacing:.04em}
+.stars{display:flex;justify-content:center;margin-top:8px;font-size:15px;line-height:1;min-height:15px}
+.stars span{-webkit-background-clip:text;background-clip:text;color:transparent}
+.dnf{color:#fff!important;background:#8a8a8a!important;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+.stars.num{font-weight:800;font-size:15px}
+.gdate{font-size:11px;color:var(--muted);margin-top:5px}
+.tile.fav{background:#FFD64D;--se:rgba(0,0,0,.18)}.tile.fav .gdate{color:#664000}
+@media (max-width:700px){#grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 10px 32px;gap:16px 8px}.stars{font-size:14px}}
+@media (min-width:701px) and (max-width:1000px){#grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+</style>
+<main id="grid" aria-label="Your books"></main>
+
+<style>
+#list{display:none;padding:0 0 40px}
+body.list #list{display:block}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:var(--barh,63px);z-index:2;text-align:left;font-size:13px;font-weight:700;background:var(--panel);color:var(--ink);padding:10px 8px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
+td{padding:9px 8px;font-size:14px;color:#1B1216;vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:nth-child(odd) td{background:#EFE6DA}tbody tr:nth-child(even) td{background:#E4D8CA}
+body[data-look=paperback] tbody tr:nth-child(odd) td{background:#fff}body[data-look=paperback] tbody tr:nth-child(even) td{background:#F6EFE4}
+td.t{font-weight:700}td.r{text-align:center;font-weight:800}td.n{text-align:right;white-space:nowrap}
+td.d{white-space:nowrap;font-size:13px}
+tr.fav td{background:#FFD64D!important;color:#664000}
+.more{display:block;margin:14px auto;padding:10px 18px}
+@media (max-width:700px){.hm{display:none}td{padding:8px 5px;font-size:13px}th{padding:9px 5px;font-size:12px}}
+</style>
+<section id="list" aria-label="Your books as a list"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table><button class="pill more" id="more" hidden>Show more</button></section>
+
+<style>
+.ov{position:fixed;inset:0;z-index:10;display:none;background:rgba(8,4,2,.72)}
+body[data-look=paperback] .ov{background:rgba(60,40,30,.45)}
+.ov.open{display:block}
+.panel{background:var(--bg);color:var(--ink);border:1px solid var(--line);max-width:760px;margin:4vh auto;max-height:92vh;border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.phead h2{font-family:var(--tfont);font-weight:400;letter-spacing:.04em;font-size:21px;margin:0;color:var(--brass);line-height:1.15}
+.x{background:none;border:0;color:var(--ink);font-size:28px;line-height:1;cursor:pointer;min-width:44px;min-height:44px}
+.pbody{overflow-y:auto;padding:16px}
+@media (max-width:700px){.panel{margin:0;max-height:100vh;height:100%;border-radius:0;border:0}}
+.dwrap{display:flex;gap:16px;align-items:flex-start}
+.dcov{width:140px;flex:none}
+.dtext{flex:1}
+.drate{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.drate .stars{margin:0;font-size:22px;justify-content:flex-start}
+.big{font-family:var(--tfont);font-size:24px;color:var(--brass)}.big small{font-size:14px;color:var(--muted);font-family:Inter,sans-serif}
+.by2{font-size:16px;margin:0 0 6px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--muted);margin:8px 0}
+.facts b{color:var(--ink);font-weight:700}
+.link{background:none;border:0;padding:0;color:var(--brass);font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.take{margin-top:12px;padding:10px 12px;background:var(--panel2);border-left:4px solid var(--brass);border-radius:6px;white-space:pre-wrap}
+.desc{margin-top:14px;font-size:15px;line-height:1.55;color:var(--ink);white-space:pre-line}
+.desc.wait{color:var(--muted)}
+.h3{font-size:13px;font-weight:700;color:var(--muted);margin:16px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:13px}
+.ext{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.ext a{font-weight:700;font-size:13px;padding:8px 12px;border-radius:999px;text-decoration:none;border:1px solid var(--brass);color:var(--brass)}
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px}
+.mini .tile{padding:0}.mini .stars{font-size:11px}
+@media (max-width:520px){.dcov{width:104px}.dwrap{gap:12px}.drate .stars{font-size:17px}}
+</style>
+<div class="ov" id="dov" role="dialog" aria-modal="true" aria-labelledby="dtitle"><div class="panel">
+  <div class="phead"><h2 id="dtitle"></h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="pbody" id="dbody"></div>
+</div></div>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 8px;text-align:center}
+.st b{display:block;font-family:var(--tfont);font-weight:400;font-size:clamp(22px,5vw,30px);color:var(--brass);line-height:1.15;white-space:nowrap}
+.st span{font-size:13px;font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 2px;font-size:18px}
+.cdesc{font-size:13px;color:var(--muted);margin-bottom:12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.seg button{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;min-height:34px}
+.seg button.on{background:var(--brass);border-color:var(--brass);color:var(--on)}
+.cols{display:flex;align-items:flex-end;gap:3px;height:170px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.cv{font-size:10px;font-weight:700;margin-bottom:3px;white-space:nowrap}
+.cb{width:100%;max-width:40px;border-radius:3px 3px 0 0;background:var(--brass);min-height:2px}
+.cx{font-size:10px;color:var(--muted);margin-top:4px;white-space:nowrap;height:13px}
+.row{display:grid;grid-template-columns:minmax(0,40%) 1fr 44px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.rn{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rbar{height:14px;background:var(--brass);border-radius:0 4px 4px 0;min-width:3px}
+.rv{font-size:13px;font-weight:700;text-align:right}
+@media (max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{height:140px}.cv{font-size:8.5px}.cx{font-size:9px}}
+</style>
+<div class="ov" id="sov" role="dialog" aria-modal="true" aria-label="Stats"><div class="panel">
+  <div class="phead"><h2>Stats</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="pbody" id="sbody"></div>
+</div></div>
+
+<style>
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.opt{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel);color:var(--ink);cursor:pointer;text-align:left;min-height:64px}
+.opt.on{border-color:var(--brass);box-shadow:inset 0 0 0 1px var(--brass)}
+.opt b{display:block;font-size:15px}.opt span{font-size:13px;color:var(--muted)}
+.sw{display:flex;gap:4px;margin-top:8px}.sw i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(255,255,255,.2)}
+.soon{color:var(--muted);font-size:15px;line-height:1.6}
+</style>
+<div class="ov" id="lov" role="dialog" aria-modal="true" aria-label="Look"><div class="panel">
+  <div class="phead"><h2>Look</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="pbody" id="lbody"></div>
+</div></div>
+<div class="ov" id="gov" role="dialog" aria-modal="true" aria-label="Games"><div class="panel">
+  <div class="phead"><h2>Games</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="pbody"><p class="soon">Coming in the next version: Name That Book, Which Is Longer?, Timeline, Cover Reveal, First Line and a Crossword, all built from your own shelf.</p></div>
+</div></div>
+
+<script>
+{
+const SITE = { title: 'Shelf Life', name: '', look: 'library', font: 'marquee', rating: 'stars10' };
+let BOOKS = [];
+const STOPS = [[0,'#E57373'],[4.5,'#F6A96B'],[5.5,'#F7E07A'],[6.25,'#9FD98F'],[7,'#7FD3D0'],[8,'#8DB4EE'],[9,'#A59BEA'],[10,'#C98BE0']];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const FONTS = { marquee:['Marquee',"Anton,Impact,sans-serif"], deco:['Art Deco',"Limelight,Georgia,serif"], elegant:['Elegant',"'Playfair Display',Georgia,serif"], typewriter:['Typewriter',"'Special Elite','Courier New',monospace"] };
+const LOOKS = { library:['Library','Dark walnut and brass',['#120D0A','#2A1F19','#D9A84E']], leather:['Leather','Deep oxblood',['#1A0709','#3A121A','#E9C46A']], ink:['Ink','Black and silver',['#0E0E0F','#262628','#D9D9D9']], paperback:['Paperback','Light and warm',['#FBF6EE','#F3EADC','#B57A10']] };
+const RATES = { stars10:'10 stars', stars5:'5 stars', num:'Number', thumbs:'Thumbs' };
+const SORTS = [['date',-1,'Newest read'],['date',1,'Oldest read'],['score',-1,'Top rated'],['score',1,'Lowest rated'],['title',1,'Title A–Z'],['author',1,'Author A–Z'],['year',-1,'Published: new'],['year',1,'Published: old'],['pages',-1,'Longest'],['pages',1,'Shortest']];
+let sortKey = 'date', sortDir = -1, query = '', LIST = false, shown = [], listLimit = 200;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n).toLocaleString('en-US');
+const store = { get(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
+
+/* ---------- ratings ---------- */
+function hex(h){ const n = parseInt(h.slice(1),16); return [n>>16&255,n>>8&255,n&255]; }
+function color(s){
+  s = Math.min(10, Math.max(0, s));
+  for (let i = 0; i < STOPS.length-1; i++){ const [a,ca] = STOPS[i], [b,cb] = STOPS[i+1];
+    if (s >= a && s <= b){ const t = (s-a)/(b-a), x = hex(ca), y = hex(cb); return 'rgb(' + [0,1,2].map(j => Math.round(x[j]+(y[j]-x[j])*t)).join(',') + ')'; } }
+  return STOPS[STOPS.length-1][1];
+}
+const score = b => b.st === 'DNF' ? 0 : (b.r ?? (b.g ? b.g * 2 : null));
+const rmax = () => SITE.rating === 'stars5' ? 5 : 10;
+const rnum = s => Math.round(s * rmax() / 10 * 10) / 10;
+function stars(s){
+  if (s === null) return '<div class="stars"></div>';
+  if (s === 0) return '<div class="stars"><span class="dnf">DNF</span></div>';
+  if (SITE.rating === 'thumbs') return '<div class="stars">' + (s >= 6 ? '👍' : '👎') + '</div>';
+  if (SITE.rating === 'num') return '<div class="stars num" style="color:' + color(s) + '">' + rnum(s) + '</div>';
+  const n = rmax(), r = Math.round(s * n / 10 * 2) / 2, c = color(s);
+  let h = '';
+  for (let i = 1; i <= n; i++){ const f = r >= i ? 100 : r >= i - .5 ? 50 : 0; h += '<span style="background-image:linear-gradient(90deg,' + c + ' ' + f + '%,var(--se) ' + f + '%)">★</span>'; }
+  return '<div class="stars" title="' + rnum(s) + ' out of ' + n + '">' + h + '</div>';
+}
+const rateText = s => s === null ? '' : s === 0 ? 'DNF' : SITE.rating === 'thumbs' ? (s >= 6 ? '👍' : '👎') : String(rnum(s));
+
+/* ---------- covers and book facts from Open Library (saved on this device) ---------- */
+const OL = store.get('sl_ol', {});
+const key = b => (b.t + '|' + (b.a || '')).toLowerCase();
+const queue = []; let busy = 0, saveT = 0;
+function want(b){ if (b.c || (b.isbn && !b.isbnBad)) return; if (OL[key(b)] === undefined && !b.q){ b.q = 1; queue.push(b); pump(); } }
+function pump(){
+  while (busy < 5 && queue.length){
+    const b = queue.shift(); busy++;
+    const u = 'https://openlibrary.org/search.json?limit=1&fields=key,cover_i,first_publish_year,number_of_pages_median,subject,subject_places,first_sentence&title='
+      + encodeURIComponent(b.t.replace(/\s*\(.*?\)\s*/g,' ')) + (b.a ? '&author=' + encodeURIComponent(b.a) : '');
+    fetch(u).then(r => r.ok ? r.json() : Promise.reject()).then(j => {
+      const d = (j.docs || [])[0];
+      OL[key(b)] = d ? { c: d.cover_i || 0, k: d.key || '', y: d.first_publish_year || 0, p: d.number_of_pages_median || 0,
+        s: (d.subject || []).slice(0, 8), pl: (d.subject_places || []).slice(0, 6), fs: (d.first_sentence || [])[0] || '' } : { c: 0 };
+      paint(b); clearTimeout(saveT); saveT = setTimeout(() => store.set('sl_ol', OL), 800);
+    }).catch(() => { b.q = 0; }).finally(() => { busy--; pump(); });
+  }
+}
+function coverHtml(b, size){
+  const o = OL[key(b)], s = score(b);
+  const rib = b.st === 'Reading' ? '<span class="rib">READING</span>' : '';
+  if (b.c) return '<img src="https://covers.openlibrary.org/b/id/' + b.c + '-' + (size || 'M') + '.jpg" alt="" loading="lazy">' + rib;
+  if (b.isbn && !b.isbnBad) return '<img src="https://covers.openlibrary.org/b/isbn/' + esc(b.isbn) + '-' + (size || 'M') + '.jpg?default=false" alt="" loading="lazy" data-isbn="' + b.i + '">' + rib;
+  if (o && o.c) return '<img src="https://covers.openlibrary.org/b/id/' + o.c + '-' + (size || 'M') + '.jpg" alt="" loading="lazy">' + rib;
+  const bg = s ? color(s) : '#D9CBB5';
+  return '<div class="blank' + (o === undefined ? ' wait' : '') + '" style="background:linear-gradient(160deg,' + bg + ',color-mix(in srgb,' + bg + ' 70%,#000))"><b>' + esc(b.t) + '</b><i>' + esc(b.a) + '</i></div>' + rib;
+}
+function paint(b){
+  document.querySelectorAll('[data-b="' + b.i + '"] .cov').forEach(el => { el.innerHTML = coverHtml(b); });
+  if (OPEN === b) detail(b, true);
+}
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ io.unobserve(e.target); want(BOOKS[e.target.dataset.b]); } }), { rootMargin: '600px' });
+
+/* ---------- gallery and list ---------- */
+const dShort = b => { if (!b.d) return b.y ? 'Pub. ' + b.y : '—'; const p = b.d.split('-'); return MON[p[1]-1] + ' ' + Number(p[2]) + ', ' + p[0]; };
+function tile(b){
+  return '<button class="tile' + (b.f ? ' fav' : '') + '" data-b="' + b.i + '" aria-label="' + esc(b.t + ' by ' + b.a) + '"><div class="cov">' + coverHtml(b) + '</div>'
+    + stars(score(b)) + '<div class="gdate">' + esc(dShort(b)) + '</div></button>';
+}
+function val(b, k){
+  if (k === 'date') return b.d || '';
+  if (k === 'score') return score(b) ?? -1;
+  if (k === 'title') return b.t.replace(/^(the|a|an) /i, '').toLowerCase();
+  if (k === 'author') { const a = (b.a || '').trim().split(' '); return (a.pop() + ' ' + a.join(' ')).toLowerCase(); }
+  if (k === 'year') return b.y || 0;
+  if (k === 'pages') return b.p || 0;
+}
+function filtered(){
+  const q = query.trim().toLowerCase();
+  let L = BOOKS.filter(b => !q || (b.t + ' ' + b.a + ' ' + (b.s || '') + ' ' + ((OL[key(b)] || {}).s || []).join(' ')).toLowerCase().includes(q));
+  const empty = b => { const v = val(b, sortKey); return v === '' || v === 0 || v === -1; };
+  L.sort((x, y) => { const ex = empty(x), ey = empty(y); if (ex !== ey) return ex ? 1 : -1;
+    const a = val(x, sortKey), c = val(y, sortKey); return (a < c ? -1 : a > c ? 1 : 0) * sortDir || x.i - y.i; });
+  return L;
+}
+const COLS = [['date','Read'],['title','Title'],['author','Author'],['score','Rating'],['pages','Pages',1],['year','Published',1]];
+function render(){
+  shown = filtered();
+  $('count').textContent = fmt(shown.length) + (shown.length === 1 ? ' book' : ' books');
+  $('sort').value = sortKey + '|' + sortDir;
+  if (!LIST){
+    $('grid').innerHTML = shown.length ? shown.map(tile).join('') : '<p class="soon" style="grid-column:1/-1;text-align:center">No books match that search.</p>';
+    $('grid').querySelectorAll('.tile').forEach(t => io.observe(t));
+  } else {
+    $('thead').innerHTML = COLS.map(c => '<th data-k="' + c[0] + '"' + (c[2] ? ' class="hm"' : '') + '>' + c[1] + (sortKey === c[0] ? (sortDir < 0 ? ' ▾' : ' ▴') : '') + '</th>').join('');
+    $('tbody').innerHTML = shown.slice(0, listLimit).map(b => { const s = score(b);
+      return '<tr data-b="' + b.i + '"' + (b.f ? ' class="fav"' : '') + '><td class="d">' + esc(b.d ? dShort(b) : '') + '</td><td class="t">' + esc(b.t) + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + '</td><td>' + esc(b.a)
+        + '</td><td class="r"' + (s ? ' style="background:' + color(s) + '"' : '') + '>' + rateText(s) + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>'; }).join('');
+    $('more').hidden = shown.length <= listLimit;
+  }
+}
+
+/* ---------- book details ---------- */
+let OPEN = null;
+function detail(b, refresh){
+  OPEN = b;
+  const o = OL[key(b)] || {}, s = score(b), sub = b.s ? BOOKS.filter(x => x.s === b.s && x.a === b.a) : [];
+  $('dtitle').textContent = b.t;
+  const facts = [];
+  if (b.d) facts.push('Read <b>' + esc(dShort(b)) + '</b>');
+  if (b.p || o.p) facts.push('<b>' + fmt(b.p || o.p) + '</b> pages');
+  if (b.y || o.y) facts.push('Published <b>' + (b.y || o.y) + '</b>');
+  if (b.g) facts.push('Goodreads <b>' + b.g + '★</b>');
+  let h = '<div class="dwrap"><div class="dcov"><div class="cov">' + coverHtml(b, 'L') + '</div></div><div class="dtext">'
+    + '<div class="drate">' + stars(s) + (s ? '<span class="big">' + rateText(s) + (SITE.rating === 'thumbs' ? '' : '<small> / ' + rmax() + '</small>') + '</span>' : '')
+    + (b.st === 'Reading' ? '<span class="chip">Reading now</span>' : '') + (b.f ? '<span class="chip">★ Favorite</span>' : '') + '</div>'
+    + '<p class="by2">by <button class="link" data-author="' + esc(b.a) + '">' + esc(b.a) + '</button></p>'
+    + (b.s ? '<p class="by2">Book ' + esc(b.n || '?') + ' of <button class="link" data-series="' + esc(b.s) + '">' + esc(b.s) + '</button></p>' : '')
+    + '<div class="facts">' + facts.map(f => '<span>' + f + '</span>').join('') + '</div></div></div>';
+  if (b.v) h += '<div class="take">' + esc(b.v) + '</div>';
+  h += '<div class="desc' + (o.desc === undefined ? ' wait' : '') + '" id="desc">' + (o.desc === undefined ? (o.k ? 'Loading the description…' : (OL[key(b)] ? '' : 'Looking up this book…')) : esc(o.desc)) + '</div>';
+  if (o.fs) h += '<div class="h3">First line</div><div class="take" style="font-style:italic;border-left-color:var(--muted)">' + esc(o.fs) + '</div>';
+  if (o.pl && o.pl.length) h += '<div class="h3">Set in</div><div class="chips">' + o.pl.map(p => '<span class="chip">📍 ' + esc(p) + '</span>').join('') + '</div>';
+  if (o.s && o.s.length) h += '<div class="h3">Subjects</div><div class="chips">' + o.s.map(p => '<span class="chip">' + esc(p) + '</span>').join('') + '</div>';
+  if (sub.length > 1) h += '<div class="h3">In this series on your shelf</div><div class="mini">' + sub.sort((x, y) => parseFloat(x.n) - parseFloat(y.n)).map(tile).join('') + '</div>';
+  h += '<div class="ext">' + (o.k ? '<a href="https://openlibrary.org' + esc(o.k) + '" target="_blank" rel="noopener">Open Library</a>' : '')
+    + '<a href="https://www.goodreads.com/search?q=' + encodeURIComponent(b.t + ' ' + b.a) + '" target="_blank" rel="noopener">Goodreads</a></div>';
+  $('dbody').innerHTML = h;
+  if (!refresh){ $('dbody').scrollTop = 0; show('dov'); }
+  want(b);
+  if (o.k && o.desc === undefined && !o.dq){
+    o.dq = 1;
+    fetch('https://openlibrary.org' + o.k + '.json').then(r => r.json()).then(w => {
+      const d = w.description; o.desc = (typeof d === 'string' ? d : d && d.value || '').replace(/\(\[source\].*$/s, '').replace(/-{3,}[\s\S]*$/, '').trim();
+      store.set('sl_ol', OL); if (OPEN === b) detail(b, true);
+    }).catch(() => { o.desc = ''; if (OPEN === b) detail(b, true); });
+  }
+}
+function people(kind, name){
+  OPEN = null;
+  const L = BOOKS.filter(x => kind === 'a' ? x.a === name : x.s === name).sort((x, y) => kind === 's' ? parseFloat(x.n) - parseFloat(y.n) : (y.d || '').localeCompare(x.d || ''));
+  const rated = L.map(score).filter(v => v), avg = rated.length ? rated.reduce((a, c) => a + c, 0) / rated.length : 0;
+  $('dtitle').textContent = name;
+  $('dbody').innerHTML = '<div class="facts"><span><b>' + L.length + '</b> book' + (L.length === 1 ? '' : 's') + ' on your shelf</span>' + (avg ? '<span>Average <b>' + rateText(avg) + '</b></span>' : '') + '</div><div class="mini">' + L.map(tile).join('') + '</div>';
+  $('dbody').querySelectorAll('.tile').forEach(t => io.observe(t));
+  $('dbody').scrollTop = 0;
+}
+
+/* ---------- stats ---------- */
+let SM = 'books';
+function stats(){
+  const read = BOOKS.filter(b => b.st !== 'DNF' && b.st !== 'Reading'), dated = read.filter(b => b.d);
+  const pages = read.reduce((a, b) => a + (b.p || 0), 0), rated = read.map(score).filter(v => v);
+  const avg = rated.length ? rated.reduce((a, c) => a + c, 0) / rated.length : 0;
+  const by = {}; dated.forEach(b => { const y = b.d.slice(0, 4); by[y] = (by[y] || 0) + (SM === 'books' ? 1 : (b.p || 0)); });
+  let ys = Object.keys(by).sort(); const first = ys.find(y => (SM === 'books' ? by[y] : by[y] / 300) >= 3) || ys[0];
+  const early = ys.filter(y => y < first).reduce((a, y) => a + by[y], 0), last = ys[ys.length - 1] || first; ys = []; for (let y = +first; y <= +last; y++) { ys.push(String(y)); by[y] = by[y] || 0; }
+  const top = Math.max(1, ...Object.values(by));
+  const counts = (f) => { const m = {}; read.forEach(b => { const k = f(b); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  const bars = (rows, n) => { const mx = Math.max(1, ...rows.slice(0, n).map(r => r[1])); return rows.slice(0, n).map(r => '<div class="row"><span class="rn">' + esc(r[0]) + '</span><span><div class="rbar" style="width:' + (r[1] / mx * 100) + '%"></div></span><span class="rv">' + fmt(r[1]) + '</span></div>').join(''); };
+  const dec = counts(b => b.y ? (b.y < 1900 ? 'Before 1900' : Math.floor(b.y / 10) * 10 + 's') : '').sort((a, b) => a[0].localeCompare(b[0]));
+  const lens = read.filter(b => b.p).sort((a, b) => b.p - a.p);
+  const reading = BOOKS.filter(b => b.st === 'Reading');
+  $('sbody').innerHTML = '<div class="tiles"><div class="st"><b>' + fmt(read.length) + '</b><span>books read</span></div><div class="st"><b>' + (pages >= 100000 ? Math.round(pages / 1000) + 'k' : fmt(pages)) + '</b><span>pages</span></div>'
+    + '<div class="st"><b>' + (avg ? rateText(avg) : '–') + '</b><span>average rating</span></div><div class="st"><b>' + BOOKS.filter(b => b.st === 'DNF').length + '</b><span>didn’t finish</span></div></div>'
+    + (reading.length ? '<div class="card"><h3>Reading now</h3><div class="mini" style="margin-top:10px">' + reading.map(tile).join('') + '</div></div>' : '')
+    + '<div class="card"><h3>' + (SM === 'books' ? 'Books' : 'Pages') + ' read each year</h3><div class="cdesc">Only books with a date read. ' + fmt(read.length - dated.length) + ' books have no date' + (early ? ', and ' + fmt(early) + (SM === 'books' ? ' books' : ' pages') + ' from before ' + first + ' aren’t shown' : '') + '.</div>'
+    + '<div class="seg" id="smode"><button data-m="books" class="' + (SM === 'books' ? 'on' : '') + '">Books</button><button data-m="pages" class="' + (SM === 'pages' ? 'on' : '') + '">Pages</button></div>'
+    + '<div class="cols">' + ys.map(y => '<div class="col"><div class="cv">' + (by[y] >= 10000 ? Math.round(by[y] / 1000) + 'k' : fmt(by[y])) + '</div><div class="cb" style="height:' + (by[y] / top * 100) + '%"></div><div class="cx">’' + y.slice(2) + '</div></div>').join('') + '</div></div>'
+    + '<div class="card"><h3>Favorite authors</h3><div class="cdesc">Most books read.</div>' + bars(counts(b => b.a), 10) + '</div>'
+    + '<div class="card"><h3>Series you’ve read most</h3><div class="cdesc">Books read in each series.</div>' + bars(counts(b => b.s), 8) + '</div>'
+    + '<div class="card"><h3>When your books came out</h3><div class="cdesc">Books by the decade they were published.</div>' + bars(dec, 30) + '</div>'
+    + '<div class="card"><h3>Longest and shortest</h3><div class="cdesc">By page count.</div>' + bars(lens.slice(0, 5).map(b => [b.t, b.p]), 5) + '<div style="height:10px"></div>' + bars(lens.slice(-5).reverse().map(b => [b.t, b.p]), 5) + '</div>';
+}
+
+/* ---------- look ---------- */
+function applyLook(){
+  document.body.dataset.look = SITE.look;
+  document.documentElement.style.setProperty('--tfont', FONTS[SITE.font][1]);
+  $('title').textContent = SITE.title;
+}
+function look(){
+  const grp = (name, map, cur, k) => '<div class="h3">' + name + '</div><div class="opts">' + Object.entries(map).map(([id, v]) =>
+    '<button class="opt' + (cur === id ? ' on' : '') + '" data-k="' + k + '" data-v="' + id + '"><b' + (k === 'font' ? ' style="font-family:' + v[1].replace(/"/g, "'") + ';font-weight:400;font-size:19px;letter-spacing:.04em"' : '') + '>' + esc(Array.isArray(v) ? v[0] : v) + '</b>'
+    + (k === 'look' ? '<span>' + v[1] + '</span><div class="sw">' + v[2].map(c => '<i style="background:' + c + '"></i>').join('') + '</div>' : '') + '</button>').join('') + '</div>';
+  $('lbody').innerHTML = '<p class="soon" style="margin-top:0">Pick how the site looks. ' + (SITE.mine && !SITE.demo ? 'This changes how it looks on this device. To change it for everyone, edit the Settings tab of your spreadsheet.' : 'Try a look on this device.') + '</p>'
+    + grp('Theme', LOOKS, SITE.look, 'look') + grp('Title font', FONTS, SITE.font, 'font') + grp('Ratings show as', RATES, SITE.rating, 'rating');
+}
+
+/* ---------- panels and events ---------- */
+function show(id){ $(id).classList.add('open'); document.body.style.overflow = 'hidden'; }
+function hide(){ document.querySelectorAll('.ov.open').forEach(o => o.classList.remove('open')); document.body.style.overflow = ''; OPEN = null; }
+document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-close]')) hide(); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+function setBarH(){ document.documentElement.style.setProperty('--barh', document.querySelector('.bar').offsetHeight + 'px'); }
+function setView(l){ LIST = l; store.set('sl_view', l); document.body.classList.toggle('list', l); $('viewbtn').textContent = l ? 'Gallery' : 'List Mode'; listLimit = 200; render(); setBarH(); }
+
+$('sort').innerHTML = SORTS.map(s => '<option value="' + s[0] + '|' + s[1] + '">' + s[2] + '</option>').join('');
+$('sort').onchange = e => { const p = e.target.value.split('|'); sortKey = p[0]; sortDir = Number(p[1]); render(); };
+let qT = 0; $('q').oninput = e => { clearTimeout(qT); qT = setTimeout(() => { query = e.target.value; listLimit = 200; render(); }, 150); };
+$('viewbtn').onclick = () => setView(!LIST);
+$('statsbtn').onclick = () => { stats(); $('sbody').scrollTop = 0; show('sov'); };
+$('lookbtn').onclick = () => { look(); show('lov'); };
+$('gamesbtn').onclick = () => show('gov');
+$('more').onclick = () => { listLimit += 300; render(); };
+$('sbody').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m){ SM = m.dataset.m; stats(); return; } const t = e.target.closest('.tile'); if (t){ hide(); detail(BOOKS[t.dataset.b]); } });
+$('lbody').addEventListener('click', e => { const o = e.target.closest('.opt'); if (!o) return; SITE[o.dataset.k] = o.dataset.v; if (SITE.mine) store.set('sl_site', { look: SITE.look, font: SITE.font, rating: SITE.rating }); applyLook(); look(); render(); });
+$('grid').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) detail(BOOKS[t.dataset.b]); });
+$('tbody').addEventListener('click', e => { const t = e.target.closest('tr'); if (t) detail(BOOKS[t.dataset.b]); });
+$('thead').addEventListener('click', e => { const t = e.target.closest('th'); if (!t) return; const k = t.dataset.k;
+  if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === 'title' || k === 'author') ? 1 : -1; } render(); });
+$('dbody').addEventListener('click', e => {
+  const a = e.target.closest('[data-author]'), s = e.target.closest('[data-series]'), t = e.target.closest('.tile');
+  if (a) people('a', a.dataset.author); else if (s) people('s', s.dataset.series); else if (t) detail(BOOKS[t.dataset.b], false);
+});
+addEventListener('resize', setBarH);
+document.addEventListener('error', e => { const im = e.target; if (im.tagName === 'IMG' && im.dataset.isbn){ const b = BOOKS[im.dataset.isbn]; if (b && !b.isbnBad){ b.isbnBad = 1; paint(b); want(b); } } }, true);
+
+let WANT = [];
+function start(list, site){
+  site = site || {};
+  LIST = store.get('sl_view', false);
+  WANT = list.filter(b => b.st === 'Want to read');
+  BOOKS = list.filter(b => b.st !== 'Want to read').map((b, i) => (b.i = i, b));
+  for (const k of ['title', 'name', 'look', 'font', 'rating']) if (site[k]) SITE[k] = site[k];
+  if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
+  if (site.demo) Object.assign(SITE, store.get('sl_site', {}));
+  SITE.mine = !!site.mine || !!site.demo;
+  document.body.className = 'mode-shelf' + (LIST ? ' list' : '');
+  applyLook();
+  const note = [];
+  if (site.demo) note.push('Preview with sample data: Daniel’s Book Diary.');
+  if (site.mine && !site.demo) note.push('<span class="owner">This is your shelf. <button class="pill" id="copylink">Copy my link</button><a class="pill" href="' + esc(site.sheetUrl) + '" target="_blank" rel="noopener" style="text-decoration:none">My spreadsheet</a></span>');
+  if (!site.mine && !site.demo) note.push('<a href="' + esc(location.pathname) + '" style="color:var(--brass);font-weight:700">Make your own Shelf Life</a>');
+  if (WANT.length && site.mine) note.push(fmt(WANT.length) + (WANT.length === 1 ? ' want-to-read book is' : ' want-to-read books are') + ' saved for Up Next.');
+  $('note').innerHTML = note.join(' ');
+  if ($('copylink')) $('copylink').onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(site.link) : Promise.reject()).then(() => { $('copylink').textContent = 'Copied'; }, () => { $('copylink').textContent = site.link; }); };
+  if (!BOOKS.length){ $('sub').textContent = 'No books yet'; $('by').textContent = SITE.name ? 'read by ' + SITE.name : ''; $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (site.mine ? 'Your shelf is empty. Add books in your spreadsheet for now; adding from the site comes next.' : 'This shelf is empty so far.') + '</p>'; return; }
+  const read = BOOKS.filter(b => b.st !== 'DNF' && b.st !== 'Reading');
+  $('sub').textContent = fmt(read.length) + (read.length === 1 ? ' book · ' : ' books · ') + fmt(read.reduce((a, b) => a + (b.p || 0), 0)) + ' pages';
+  $('by').textContent = SITE.name ? 'read by ' + SITE.name : '';
+  document.body.classList.toggle('list', LIST); $('viewbtn').textContent = LIST ? 'Gallery' : 'List Mode';
+  render(); setBarH();
+  if (innerWidth < 600) $('q').placeholder = 'Search books…';
+}
+window.Shelf = { start };
+if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
+}
+</script>
+<script src="js/import.js"></script>
+<script src="js/data.js"></script>
+<script src="js/setup.js"></script>
+</body></html>

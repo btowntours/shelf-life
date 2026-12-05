@@ -1,0 +1,135 @@
+/* Shelf Life data: Google sign-in and the reader's own "Shelf Life" spreadsheet in their Drive.
+   Only the drive.file permission is used, so Shelf Life can see the files it creates and nothing else.
+   Visitors (and the owner, for viewing) read the shelf through the sheet's public "anyone with the
+   link can view" setting, so looking at a shelf never needs a sign-in. */
+(function (root) {
+  'use strict';
+  const CLIENT_ID = '165991326842-tmsru09mi79i7s0vf18mfur9vmrteoj2.apps.googleusercontent.com';
+  const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+  const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets', DRIVE = 'https://www.googleapis.com/drive/v3/files';
+  const BOOK_COLS = ['Date read', 'Title', 'Author', 'Series', '#', 'Rating (0-10 or DNF)', 'Status', 'Review', 'Pages', 'Published',
+    'Favorite', 'ISBN', 'Cover', 'Open Library', 'Added'];
+  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating']];
+  let token = null, tokenExp = 0, tokenClient = null, gisReady = null;
+
+  function loadGIS() {
+    if (gisReady) return gisReady;
+    gisReady = new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = () => res(); s.onerror = () => { gisReady = null; rej(new Error('Couldn’t reach Google. Check your connection and try again.')); };
+      document.head.appendChild(s);
+    });
+    return gisReady;
+  }
+  /* Must be called from a tap or click, or the browser blocks Google's sign-in window */
+  function signIn(hint) {
+    return loadGIS().then(() => new Promise((res, rej) => {
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID, scope: SCOPE, login_hint: hint || undefined,
+        callback: r => {
+          if (r.error) return rej(new Error(r.error === 'access_denied' ? 'Sign-in was cancelled.' : 'Google sign-in didn’t work (' + r.error + ').'));
+          if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return rej(new Error('Shelf Life needs the Google Drive permission to make your spreadsheet. Please tick the box and try again.'));
+          token = r.access_token; tokenExp = Date.now() + (r.expires_in - 60) * 1000; res(token);
+        },
+        error_callback: e => rej(new Error(e && e.type === 'popup_closed' ? 'The Google window was closed before signing in.' : 'Google sign-in was blocked. If your browser blocks pop-ups, allow them for this site.'))
+      });
+      tokenClient.requestAccessToken({ prompt: '' });
+    }));
+  }
+  const signedIn = () => !!token && Date.now() < tokenExp;
+  async function api(url, opt) {
+    if (!signedIn()) throw new Error('Please sign in again.');
+    opt = opt || {};
+    const r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+    if (!r.ok) {
+      let m = ''; try { m = (await r.json()).error.message; } catch (e) {}
+      throw new Error('Google said: ' + (m || r.status));
+    }
+    return r.status === 204 ? null : r.json();
+  }
+
+  const rowOf = b => [b.d || '', b.t, b.a || '', b.s || '', b.n || '', b.st === 'DNF' ? 'DNF' : (b.r ?? ''), b.st || 'Read', b.v || '',
+    b.p || '', b.y || '', b.f ? 'Yes' : '', b.isbn || '', b.c || '', b.k || '', b.added || ''];
+  function bookOf(r, i) {
+    const g = k => (r[k] == null ? '' : String(r[k]).trim());
+    const rating = g(5), st = g(6) || 'Read';
+    const b = { row: i + 2, d: normDate(g(0)), t: g(1), a: g(2), st: /^dnf$/i.test(rating) ? 'DNF' : st };
+    if (g(3)) b.s = g(3); if (g(4)) b.n = g(4);
+    const n = parseFloat(rating); if (b.st === 'DNF') b.r = 0; else if (isFinite(n)) b.r = n;
+    if (g(7)) b.v = g(7); if (parseFloat(g(8))) b.p = parseInt(g(8)); if (parseFloat(g(9))) b.y = parseInt(g(9));
+    if (/^(y|yes|true|1|x|★)/i.test(g(10))) b.f = 1; if (g(11)) b.isbn = g(11).replace(/[^0-9X]/gi, '');
+    if (g(12)) b.c = parseInt(g(12)) || 0; if (g(13)) b.k = g(13);
+    return b;
+  }
+  function normDate(v) {
+    if (!v) return '';
+    if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
+    const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return m[3] + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0');
+    const d = new Date(v); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  /* Make the reader's spreadsheet, fill it, and open it for viewing by link */
+  async function createShelf(site, books, step) {
+    step = step || (() => {});
+    step('Making your spreadsheet');
+    const ss = await api(SHEETS, { method: 'POST', body: JSON.stringify({
+      properties: { title: (site.title || 'Shelf Life') + (site.name ? ' (' + site.name + ')' : '') },
+      sheets: [{ properties: { sheetId: 0, title: 'Books', gridProperties: { frozenRowCount: 1, rowCount: Math.max(1000, books.length + 200), columnCount: BOOK_COLS.length } } },
+               { properties: { sheetId: 1, title: 'Settings', gridProperties: { frozenRowCount: 1, rowCount: 50, columnCount: 3 } } }]
+    }) });
+    const id = ss.spreadsheetId, booksId = ss.sheets[0].properties.sheetId, setId = ss.sheets[1].properties.sheetId;
+    step('Adding your books');
+    const data = [{ range: 'Books!A1', values: [BOOK_COLS].concat(books.map(rowOf)) },
+                  { range: 'Settings!A1', values: [['Setting', 'Value', 'What it’s for']].concat(settingsRows(site)) }];
+    await api(SHEETS + '/' + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data }) });
+    step('Tidying it up');
+    await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
+      { repeatCell: { range: { sheetId: booksId, startRowIndex: 0, endRowIndex: 1 }, cell: { userEnteredFormat: { textFormat: { bold: true }, backgroundColor: { red: .85, green: .66, blue: .31 } } }, fields: 'userEnteredFormat(textFormat,backgroundColor)' } },
+      { repeatCell: { range: { sheetId: setId, startRowIndex: 0, endRowIndex: 1 }, cell: { userEnteredFormat: { textFormat: { bold: true } } }, fields: 'userEnteredFormat.textFormat' } },
+      { updateDimensionProperties: { range: { sheetId: booksId, dimension: 'COLUMNS', startIndex: 1, endIndex: 3 }, properties: { pixelSize: 240 }, fields: 'pixelSize' } },
+      { updateDimensionProperties: { range: { sheetId: booksId, dimension: 'COLUMNS', startIndex: 7, endIndex: 8 }, properties: { pixelSize: 320 }, fields: 'pixelSize' } },
+      { updateDimensionProperties: { range: { sheetId: setId, dimension: 'COLUMNS', startIndex: 0, endIndex: 3 }, properties: { pixelSize: 200 }, fields: 'pixelSize' } }
+    ] }) });
+    step('Opening it to people with your link');
+    await api(DRIVE + '/' + id + '?fields=id', { method: 'PATCH', body: JSON.stringify({ appProperties: { shelflife: 'shelf' }, description: 'Your Shelf Life books. Edit freely; your site reads this sheet.' }) });
+    await api(DRIVE + '/' + id + '/permissions', { method: 'POST', body: JSON.stringify({ role: 'reader', type: 'anyone' }) });
+    return id;
+  }
+  function settingsRows(site) {
+    const help = { name: 'Shown on your site ("read by …").', title: 'The big title at the top of your site.', look: 'Library, Leather, Ink or Paperback.',
+      font: 'Marquee, Art Deco, Elegant or Typewriter.', rating: '10 stars, 5 stars, Number or Thumbs. Your sheet always keeps 0 to 10.' };
+    return SETTING_ROWS.map(([label, k]) => [label, site[k] || '', help[k]]);
+  }
+  /* A shelf this Google account already made (for a new phone or computer) */
+  async function findShelf() {
+    const q = encodeURIComponent("appProperties has { key='shelflife' and value='shelf' } and trashed=false");
+    const r = await api(DRIVE + '?q=' + q + '&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=5');
+    return (r.files || [])[0] || null;
+  }
+
+  /* Read a shelf without signing in: the sheet's plain CSV export (Books is tab 0, Settings is tab 1).
+     Works for anyone once the sheet is shared as "anyone with the link can view". */
+  async function csvTab(id, gid) {
+    const r = await fetch('https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/export?format=csv&gid=' + gid + '&t=' + Date.now());
+    const type = r.headers.get('content-type') || '';
+    if (!r.ok || !/csv/.test(type)) throw new Error('This shelf isn’t shared, or the link is wrong.');
+    return root.ShelfImport.parseCSV(await r.text());
+  }
+  async function loadShelf(id) {
+    const [bt, st] = await Promise.all([csvTab(id, 0), csvTab(id, 1).catch(() => [])]);
+    const books = bt.slice(1).map(bookOf).filter(b => b.t);
+    const site = {};
+    st.slice(1).forEach(r => { const k = String(r[0] || '').trim().toLowerCase(), v = String(r[1] || '').trim();
+      const m = SETTING_ROWS.find(x => x[0].toLowerCase() === k); if (m && v) site[m[1]] = v; });
+    return { books, site };
+  }
+  /* Save looked-up covers back into the sheet (owner only, when signed in) */
+  async function saveCells(id, updates) {
+    if (!signedIn() || !updates.length) return;
+    await api(SHEETS + '/' + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW',
+      data: updates.map(u => ({ range: 'Books!' + u.cell, values: [u.values] })) }) });
+  }
+  const sheetUrl = id => 'https://docs.google.com/spreadsheets/d/' + id + '/edit';
+
+  root.ShelfData = { signIn, signedIn, createShelf, findShelf, loadShelf, saveCells, sheetUrl, rowOf, bookOf, BOOK_COLS };
+})(this);
