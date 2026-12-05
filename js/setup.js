@@ -203,17 +203,42 @@
   }
   const siteLink = id => location.origin + location.pathname + '?shelf=' + encodeURIComponent(id) + (params.has('mock') ? '&mock=1' : '');
 
+  /* ---------- a copy of each shelf on this device, for browsing offline ---------- */
+  const COPIES = 'shelf-copies', copyUrl = id => 'shelf-copy/' + encodeURIComponent(id);
+  async function saveCopy(id, data) {
+    try {
+      const c = await caches.open(COPIES);
+      await c.put(copyUrl(id), new Response(JSON.stringify({ at: Date.now(), books: data.books, site: data.site }), { headers: { 'Content-Type': 'application/json' } }));
+      const ids = [id].concat(store.get('sl_copies', []).filter(x => x !== id));   // keep the last 3 shelves looked at
+      for (const old of ids.slice(3)) await c.delete(copyUrl(old));
+      store.set('sl_copies', ids.slice(0, 3));
+    } catch (e) {}
+  }
+  async function getCopy(id) {
+    try { const r = await (await caches.open(COPIES)).match(copyUrl(id)); return r ? await r.json() : null; } catch (e) { return null; }
+  }
+  const slow = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('Google took too long to answer.')), ms))]);
+
   /* ---------- showing a shelf ---------- */
   async function openShelf(id) {
     document.body.className = 'mode-shelf';
     $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">Opening the shelf…</p>';
-    try {
-      const { books, site } = await Data.loadShelf(id);
+    store.set('sl_last', id);
+    const go = (books, site, copyAt) => {
       const mine = store.get('sl_mine', '') === id;
-      window.Shelf.start(books, { ...site, mine, id, sheetUrl: Data.sheetUrl(id, site.email), link: siteLink(id) });
-    } catch (e) {
-      $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + esc(e.message) + '</p>';
+      window.Shelf.start(books, { ...site, mine, id, sheetUrl: Data.sheetUrl(id, site.email), link: siteLink(id), copyAt });
+    };
+    let err = null;
+    if (navigator.onLine !== false) {
+      try { const got = await slow(Data.loadShelf(id), 12000); go(got.books, got.site); saveCopy(id, got); return; }
+      catch (e) { err = e; }
+      if (/isn’t shared/.test(err.message) && navigator.onLine) { $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + esc(err.message) + '</p>'; return; }
     }
+    const copy = await getCopy(id);
+    if (copy) { go(copy.books, copy.site, copy.at); return; }
+    $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (navigator.onLine === false
+      ? 'You’re offline, and this shelf hasn’t been saved on this device yet. Open it once with a connection and it will work offline after that.'
+      : esc(err ? err.message : 'Couldn’t open this shelf.')) + '</p>';
   }
 
   /* ---------- start ---------- */
@@ -221,6 +246,9 @@
   if (params.has('demo')) { document.body.className = 'mode-shelf'; fetch('books.json').then(r => r.json()).then(b => window.Shelf.start(b, { name: 'Daniel', demo: true })); }
   else if (want) openShelf(want);
   else if (mine) openShelf(mine);
+  else if (params.has('app') && store.get('sl_last', '')) openShelf(store.get('sl_last', ''));   // opened from the home screen
   else landing();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'))
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   window.ShelfSetup = { landing, SOURCES, startOver: () => { store.set('sl_mine', null); landing(); } };
 })();
