@@ -140,12 +140,20 @@
   }
   const sheetUrl = (id, who) => 'https://docs.google.com/spreadsheets/d/' + id + '/edit' + ((who || email) ? '?authuser=' + encodeURIComponent(who || email) : '');
   /* Older shelves have fewer columns: add the new headings (and the Google account setting) once */
+  const upgraded = {};
   async function upgradeSheet(id) {
-    if (!signedIn()) return;
+    if (!signedIn() || upgraded[id]) return;
+    // widen the Books tab if it was made before the newer columns existed
+    const meta = await api(SHEETS + '/' + id + '?fields=sheets(properties(sheetId,title,gridProperties))');
+    const tab = (meta.sheets || []).find(x => x.properties.title === 'Books') || meta.sheets[0];
+    const need = BOOK_COLS.length - ((tab.properties.gridProperties || {}).columnCount || 0);
+    if (need > 0) await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
+      { appendDimension: { sheetId: tab.properties.sheetId, dimension: 'COLUMNS', length: need } }] }) });
     await api(SHEETS + '/' + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: [
       { range: 'Books!A1', values: [BOOK_COLS] },
       ...(email ? [{ range: 'Settings!A7', values: [['Google account', email, 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.']] }] : [])
     ] }) });
+    upgraded[id] = true;
   }
   const whoAmI = () => email;
 
