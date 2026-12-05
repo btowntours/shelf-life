@@ -97,7 +97,7 @@ header{display:grid;grid-template-columns:1fr auto 1fr;grid-template-areas:"l t 
 .plate::before,.plate::after{content:"";position:absolute;inset:7px;pointer-events:none;
   background:radial-gradient(circle,var(--brass) 0 2.6px,transparent 3.2px) left top/14px 14px no-repeat,radial-gradient(circle,var(--brass) 0 2.6px,transparent 3.2px) right top/14px 14px no-repeat}
 .plate::after{background:radial-gradient(circle,var(--brass) 0 2.6px,transparent 3.2px) left bottom/14px 14px no-repeat,radial-gradient(circle,var(--brass) 0 2.6px,transparent 3.2px) right bottom/14px 14px no-repeat}
-.ver{position:absolute;right:12px;bottom:6px;font-size:10px;font-weight:600;color:color-mix(in srgb,var(--muted) 55%,transparent);letter-spacing:.02em}
+.ver{position:absolute;right:28px;bottom:5px;font-size:10px;font-weight:600;color:color-mix(in srgb,var(--muted) 55%,transparent);letter-spacing:.02em}
 h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;line-height:1;margin:0;color:var(--ink)}
 .sub{color:var(--muted);font-size:14px;margin-top:8px}
 .by{color:var(--brass);font-size:13px;font-weight:600;margin-top:2px}
@@ -384,7 +384,7 @@ async function flushSaves(){
   const D = window.ShelfDataActive; if (!SAVEQ.size || !D || !D.signedIn()) return;
   const ups = []; SAVEQ.forEach(b => { ups.push({ cell: 'M' + b.row + ':N' + b.row, values: [b.c || '', b.k || ''] }, { cell: 'P' + b.row + ':T' + b.row, values: [(b.subj || []).join(' | '), (b.pl || []).join(' | '), b.desc || '', b.fs || '', b.img || ''] }); });
   SAVEQ.clear();
-  try { await D.saveCells(SITE.id, ups); } catch (er) { FILL.err = er.message; }
+  try { await D.upgradeSheet(SITE.id); await D.saveCells(SITE.id, ups); } catch (er) { FILL.err = er.message; }
 }
 function coverHtml(b, size){
   const o = OL[key(b)], s = score(b);
@@ -608,7 +608,7 @@ function yearHtml(Y, years){
 }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '7';
+const VERSION = '8';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const needsFill = () => BOOKS.filter(b => !b.k && !b.img);
 function fillHtml(){
@@ -665,7 +665,7 @@ function look(){
     ['Does it cost anything?', 'No. Shelf Life is free, with no ads. Your books stay in your own Google account.']
   ];
   $('lbody').innerHTML = (mine ? '<div class="h3" style="margin-top:0">Your shelf</div><div class="sets">'
-      + '<div class="set"><div><b>Your link</b><span>Share it with anyone. They can look, not change.</span><code id="mylink">' + esc(SITE.link || '') + '</code></div><button class="pill hot" id="copylink">Copy</button></div>'
+      + '<div class="set"><div><b>Your link</b><span>Share it with anyone, or send it to yourself. They can look, not change.</span><code id="mylink">' + esc(SITE.link || '') + '</code></div><button class="pill hot" id="copylink">' + (navigator.share ? 'Share' : 'Copy') + '</button></div>'
       + '<div class="set"><div><b>Your spreadsheet</b><span>Opens the Google Sheet your books live in, to fix or add things by hand.</span></div><a class="pill" href="' + esc(SITE.sheetUrl || '#') + '" target="_blank" rel="noopener">Open</a></div>'
       + fillHtml()
       + (WANT.length ? '<div class="set"><div><b>Want to read</b><span>' + fmt(WANT.length) + ' saved for Up Next, coming soon.</span></div></div>' : '')
@@ -675,7 +675,9 @@ function look(){
     + (mine ? '<div class="h3">Questions</div><div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>').join('') + '</div>' : '')
     + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
   bindFill();
-  if ($('copylink')) $('copylink').onclick = () => { const t = SITE.link; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('copylink').textContent = 'Copied'; }, () => {
+  if ($('copylink')) $('copylink').onclick = () => { const t = SITE.link;
+    if (navigator.share) { navigator.share({ title: SITE.title, text: (SITE.name ? SITE.name + '’s' : 'My') + ' books on Shelf Life', url: t }).catch(() => {}); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('copylink').textContent = 'Copied'; }, () => {
     const r = document.createRange(); r.selectNodeContents($('mylink')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $('copylink').textContent = 'Selected'; }); };
 }
 
@@ -750,7 +752,7 @@ window.Shelf = { start };
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=7"></script>
-<script src="js/data.js?v=7"></script>
-<script src="js/setup.js?v=7"></script>
+<script src="js/import.js?v=8"></script>
+<script src="js/data.js?v=8"></script>
+<script src="js/setup.js?v=8"></script>
 </body></html>
