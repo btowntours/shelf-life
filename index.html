@@ -4,6 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shelf Life</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23120D0A'/%3E%3Crect x='12' y='16' width='9' height='34' rx='1.5' fill='%237FD3D0'/%3E%3Crect x='23' y='11' width='9' height='39' rx='1.5' fill='%23D9A84E'/%3E%3Crect x='34' y='19' width='8' height='31' rx='1.5' fill='%23C98BE0'/%3E%3Crect x='41' y='17' width='9' height='34' rx='1.5' fill='%23E57373' transform='rotate(12 45 50)'/%3E%3Crect x='9' y='50' width='46' height='4' rx='1' fill='%23D9A84E'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#120D0A">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&family=Limelight&family=Playfair+Display:wght@700&family=Special+Elite&family=Libre+Baskerville:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
 <style>
@@ -27,7 +30,7 @@ button,select,input{font:inherit}
 <body data-look="library" class="mode-loading">
 
 <style>
-body.mode-landing>header,body.mode-landing .bar,body.mode-landing .note,body.mode-landing #grid,body.mode-landing #list,
+body.mode-landing>header,body.mode-landing .bar,body.mode-landing .note,body.mode-loading #offnote,body.mode-landing #grid,body.mode-landing #list,
 body.mode-setup>header,body.mode-setup .bar,body.mode-setup .note,body.mode-setup #grid,body.mode-setup #list,body.mode-loading .note{display:none!important}
 #landing,#setup{display:none}
 body.mode-landing #landing{display:flex}body.mode-setup #setup{display:block}
@@ -127,6 +130,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;
 .q:focus,.sel:focus{outline:2px solid var(--brass);outline-offset:1px}
 .count{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
 .note[hidden]{display:none}.note{padding:8px 16px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+.note.off{background:color-mix(in srgb,var(--brass) 14%,transparent);color:var(--ink);font-weight:600}.note.off::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brass);margin-right:8px;vertical-align:1px}
 @media (max-width:700px){.bar{padding:10px 12px;gap:8px}.count{display:none}.sel{max-width:132px;font-size:14px}}
 .tabs{display:flex;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
 .tabs[hidden]{display:none}
@@ -142,6 +146,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;
   <span class="count" id="count"></span>
 </div>
 <div class="note" id="note"></div>
+<div class="note off" id="offnote" role="status" hidden></div>
 
 <style>
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:20px 14px;padding:18px 16px 40px}
@@ -310,9 +315,64 @@ body[data-look=paperback] .ov{background:rgba(60,40,30,.45)}
   <div class="phead"><h2 id="ltitle">Look</h2><button class="x" data-close aria-label="Close">×</button></div>
   <div class="pbody" id="lbody"></div>
 </div></div>
+<style>
+/* games */
+.gintro{margin:0 0 12px;color:var(--muted);font-size:14px}
+.gmenu,.gmodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.gcard{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel);color:var(--ink);cursor:pointer;min-height:88px}
+.gcard:hover:not(:disabled),.gcard:focus-visible{border-color:var(--brass);outline:none}.gcard:disabled{opacity:.5;cursor:default}
+.gico{font-size:26px;line-height:1;width:34px;flex:none;text-align:center;font-family:'Libre Baskerville',Georgia,serif;color:var(--brass)}
+.gtx{display:flex;flex-direction:column;gap:2px;min-width:0}.gtx b{font-size:16px}.gtx span{font-size:13px;color:var(--muted);line-height:1.4}.gtx small{color:var(--brass);font-weight:700;font-size:12.5px;margin-top:4px}
+.gtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 14px;font-size:14px;flex-wrap:wrap}.gtop>b{font-family:var(--tfont);font-weight:400;letter-spacing:.03em;font-size:19px;color:var(--brass)}
+.gtop #gstat{color:var(--muted);font-weight:600;font-size:13px;white-space:nowrap}
+.gq{font-weight:800;font-size:18px;margin:0 0 12px;text-align:center}
+.gyes{color:#7FD38A}.gno{color:#F08A8A}body[data-look=paperback] .gyes{color:#2E7D32}body[data-look=paperback] .gno{color:#C62828}
+.gclue{background:var(--panel2);border-left:4px solid var(--brass);border-radius:6px;padding:12px 14px;font-size:15px;line-height:1.55;margin-bottom:10px}
+.gred{background:var(--ink);color:transparent;border-radius:2px;letter-spacing:-1px;user-select:none}
+.gfacts{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:14px}.gfacts span{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600}
+.gopts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gopt{display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:left;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel);color:var(--ink);cursor:pointer;min-height:60px;line-height:1.3}
+.gopt small{color:var(--muted);font-size:12.5px}.gopt:hover:not(:disabled),.gopt:focus-visible{border-color:var(--brass);outline:none}
+.gopt:disabled{cursor:default;opacity:.55}.gopt.right,.gside.right,.grow.right{border-color:#5FBF6A;box-shadow:inset 0 0 0 2px #5FBF6A;opacity:1}.gopt.wrong,.gside.wrong,.grow.wrong{border-color:#E06666;box-shadow:inset 0 0 0 2px #E06666;opacity:1}
+.grev{display:flex;gap:14px;align-items:center;margin-top:14px;padding:12px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}.grev p{margin:4px 0 10px}
+.gmini{width:64px;flex:none;box-shadow:0 4px 10px rgba(0,0,0,.4)}.gmini .blank{padding:6px}.gmini .blank b{font-size:9px;-webkit-line-clamp:4;padding:0}.gmini .blank i{font-size:7px}.gmini .rib{display:none}
+.gcover{width:min(200px,56vw);aspect-ratio:2/3;margin:0 auto 8px;border-radius:4px 8px 8px 4px;overflow:hidden;background:var(--panel2);box-shadow:0 10px 22px rgba(0,0,0,.5)}
+.gcover img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.12);transition:filter .6s}
+.gpts{text-align:center;color:var(--muted);font-size:13px;font-weight:600;margin:0 0 12px}
+.gline{margin:0 0 16px;padding:16px 18px;background:var(--panel2);border-radius:10px;font-family:'Libre Baskerville',Georgia,serif;font-style:italic;font-size:18px;line-height:1.55;text-align:center}
+.gline::before{content:"“";color:var(--brass)}.gline::after{content:"”";color:var(--brass)}
+.gduel{display:flex;gap:10px;align-items:center;justify-content:center}
+.gside{flex:1;max-width:220px;display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid var(--line);border-radius:12px;padding:12px 10px;background:var(--panel);color:var(--ink);cursor:pointer;line-height:1.3;text-align:center}
+.gside .cov{width:100%;max-width:150px;margin-bottom:6px}.gside small{color:var(--muted);font-size:12.5px}.gside:hover:not(:disabled){border-color:var(--brass)}.gside:disabled{cursor:default}.gside.other{opacity:.6}
+.gval{font-family:var(--tfont);color:var(--brass);font-size:20px;min-height:24px;margin-top:4px}
+.gvs{font-weight:800;color:var(--muted);font-size:14px}
+.gtl{display:grid;gap:8px;max-width:520px;margin:0 auto}
+.grow{display:flex;gap:12px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel);color:var(--ink);cursor:pointer;line-height:1.3;width:100%}
+.grow .gmini{width:38px;box-shadow:none}.grow .gmini .blank b,.grow .gmini .blank i{display:none}.grow.on{border-color:var(--brass)}.grow .gtx{flex:1}
+.gnum{width:30px;height:30px;flex:none;border-radius:50%;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-weight:800}
+.grow.on .gnum,div.grow .gnum{background:var(--brass);border:0;color:var(--on)}
+.gmark{font-size:20px;font-weight:800}.grow.right .gmark{color:#5FBF6A}.grow.wrong .gmark{color:#E06666}
+.gend{text-align:center;padding:16px 0}.gbig{font-family:var(--tfont);font-size:64px;color:var(--brass);line-height:1}.gbig small{font-size:24px;color:var(--muted)}
+.gnew{color:var(--brass);font-weight:800;font-size:18px}
+.xbar{position:sticky;top:-16px;z-index:1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:15px;min-height:46px}
+.xbar b{color:var(--brass);margin-right:4px}.xbar span,.xlists li span{color:var(--muted);font-size:12px}
+.xgrid{display:grid;justify-content:center;gap:2px;margin:0 auto}
+.xe{width:var(--xs);height:var(--xs)}
+.xc{position:relative;width:var(--xs);height:var(--xs);background:#F3E8D8;border-radius:3px}
+.xc i{position:absolute;left:2px;top:0;font-size:calc(var(--xs) * .27);font-style:normal;font-weight:700;color:#5A4632;line-height:1.1;pointer-events:none}
+.xc input{width:100%;height:100%;border:0;background:transparent;text-align:center;font:800 calc(var(--xs) * .55)/1 Inter,sans-serif;color:#1B1216;text-transform:uppercase;padding:calc(var(--xs) * .12) 0 0;caret-color:transparent;border-radius:3px}
+.xc input:focus{outline:none}.xc.xw{background:#F5D98F}.xc.xcur{background:var(--brass)}.xc.xcur input{box-shadow:inset 0 0 0 2px #1B1216}
+.xc.xbad input{color:#C62828}.xc.xrev input{color:#3B5BA9}.xc.xok{background:#BFE3B4}
+body[data-look=paperback] .xc{background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.xbtns{justify-content:center}
+.xlists{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}.xlists h4{margin:0 0 6px;color:var(--brass);font-size:15px}
+.xlists ol{list-style:none;margin:0;padding:0}.xlists li{padding:7px 8px;border-radius:8px;font-size:14px;line-height:1.35;cursor:pointer}.xlists li b{margin-right:6px}
+.xlists li:hover{background:var(--panel)}.xlists li.on{background:var(--panel2);box-shadow:inset 3px 0 0 var(--brass)}
+@media (max-width:600px){.gmenu,.gmodes{grid-template-columns:1fr}.gcard{min-height:0;padding:12px}.gopts{grid-template-columns:1fr}.gopt{min-height:52px}.xlists{grid-template-columns:1fr}.gq{font-size:17px}.gline{font-size:16px;padding:14px}.gbig{font-size:54px}.gside{padding:10px 6px}}
+</style>
 <div class="ov" id="gov" role="dialog" aria-modal="true" aria-label="Games"><div class="panel">
   <div class="phead"><h2>Games</h2><button class="x" data-close aria-label="Close">×</button></div>
-  <div class="pbody"><p class="soon">Coming in the next version: Name That Book, Which Is Longer?, Timeline, Cover Reveal, First Line and a Crossword, all built from your own shelf.</p></div>
+  <div class="pbody" id="gbody"></div>
 </div></div>
 
 <script>
@@ -393,12 +453,12 @@ async function lookup(b, full){
   return { c: 0, k: '-', s: [], pl: [], fs: '', desc: '' };
 }
 let GBFULL = false;
-function want(b, info){ if (!info && (b.c || b.img || (b.isbn && !b.isbnBad))) return; if (OL[key(b)] === undefined && !b.q){ b.q = 1; queue.push(b); pump(); } }
+function want(b, info){ if (!navigator.onLine) return; if (!info && (b.c || b.img || (b.isbn && !b.isbnBad))) return; if (OL[key(b)] === undefined && !b.q){ b.q = 1; queue.push(b); pump(); } }
 function pump(){
   while (busy < 5 && queue.length){
     const b = queue.shift(); busy++;
     lookup(b, false).then(e => { OL[key(b)] = e; paint(b); keep(b, e); clearTimeout(saveT); saveT = setTimeout(() => store.set('sl_ol', OL), 800); })
-      .catch(() => { b.q = 0; b.fail = (b.fail || 0) + 1; if (b.fail >= 2){ OL[key(b)] = { c: 0 }; paint(b); } else setTimeout(() => want(b, true), 3000); })
+      .catch(() => { b.q = 0; b.fail = (b.fail || 0) + 1; if (!navigator.onLine) b.fail = 0; else if (b.fail >= 2){ OL[key(b)] = { c: 0 }; paint(b); } else setTimeout(() => want(b, true), 3000); })
       .finally(() => { busy--; pump(); });
   }
 }
@@ -425,8 +485,11 @@ function coverHtml(b, size){
   if (b.isbn && !b.isbnBad) return '<img src="https://covers.openlibrary.org/b/isbn/' + esc(b.isbn) + '-' + (size || 'M') + '.jpg?default=false" alt="" loading="lazy" data-isbn="' + b.i + '">' + rib;
   if (o && o.img) return '<img src="' + esc(o.img) + '" alt="" loading="lazy">' + rib;
   if (o && o.c) return '<img src="https://covers.openlibrary.org/b/id/' + o.c + '-' + (size || 'M') + '.jpg" alt="" loading="lazy">' + rib;
-  const bg = s ? color(s) : '#D9CBB5';
-  return '<div class="blank' + (o === undefined ? ' wait' : '') + '" style="background:linear-gradient(160deg,' + bg + ',color-mix(in srgb,' + bg + ' 70%,#000))"><b>' + esc(b.t) + '</b><i>' + esc(b.a) + '</i></div>' + rib;
+  return blankCov(b, o === undefined) + rib;
+}
+function blankCov(b, wait){
+  const s = score(b), bg = s ? color(s) : '#D9CBB5';
+  return '<div class="blank' + (wait ? ' wait' : '') + '" style="background:linear-gradient(160deg,' + bg + ',color-mix(in srgb,' + bg + ' 70%,#000))"><b>' + esc(b.t) + '</b><i>' + esc(b.a) + '</i></div>';
 }
 function paint(b){
   document.querySelectorAll('[data-b="' + b.i + '"] .cov').forEach(el => { el.innerHTML = coverHtml(b); });
@@ -712,6 +775,7 @@ async function loadPicks(){
 }
 
 /* ---------- adding and removing Up Next books ---------- */
+const noNet = () => { if (navigator.onLine) return false; toast('You’re offline. Changes need a connection.'); return true; };
 function toast(m){ let el = $('toast'); if (!el){ el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = m; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -724,12 +788,13 @@ async function addWant(list){
   rebuild(); return books;
 }
 async function sugAdd(btn){
-  const s = SUG[btn.dataset.sug]; if (!s || btn.disabled) return;
+  const s = SUG[btn.dataset.sug]; if (!s || btn.disabled || noNet()) return;
   btn.disabled = true; btn.textContent = 'Adding…';
   try { await addWant([s]); btn.textContent = 'On Up Next'; toast('Added “' + s.t + '” to Up Next'); }
   catch (er) { btn.disabled = false; btn.textContent = '+ Up Next'; toast('Couldn’t add it: ' + er.message); }
 }
 async function rmClick(btn, b){
+  if (noNet()) return;
   if (!btn.dataset.sure){ btn.dataset.sure = 1; btn.textContent = 'Tap again to remove'; btn.classList.add('hot'); return; }
   btn.disabled = true; btn.textContent = 'Removing…';
   try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.clearRow(SITE.id, b.row); b.gone = 1; rebuild(); hide(); toast('Removed “' + b.t + '” from Up Next'); }
@@ -920,7 +985,7 @@ function yearHtml(Y, years){
 }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '9';
+const VERSION = '10';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -932,7 +997,7 @@ function fillHtml(){
     + (need || FILL.on ? '<p style="margin:10px 0 0"><button class="pill hot" id="fillbtn">' + (FILL.on ? 'Stop' : FILL.done ? 'Keep going' : 'Fill in my books') + '</button></p>' : '') + '</div>';
 }
 const fillText = () => FILL.on ? 'Looking up ' + fmt(FILL.done) + ' of ' + fmt(FILL.total) + '… (' + fmt(FILL.found) + ' found)' + (FILL.err ? ' · ' + FILL.err : '') : FILL.done ? (FILL.done >= FILL.total ? 'Done. Looked up ' + fmt(FILL.done) + ', found ' + fmt(FILL.found) + '. Books nobody had can be fixed one at a time with “Fix it”.' : 'Stopped at ' + fmt(FILL.done) + ' of ' + fmt(FILL.total) + '. ' + fmt(FILL.found) + ' found and saved.') : '';
-function bindFill(){ if ($('fillbtn')) $('fillbtn').onclick = () => { if (FILL.on) { FILL.on = false; look(); } else fillAll(); }; }
+function bindFill(){ if ($('fillbtn')) $('fillbtn').onclick = () => { if (!FILL.on && noNet()) return; if (FILL.on) { FILL.on = false; look(); } else fillAll(); }; }
 async function fillAll(){
   const D = window.ShelfDataActive;
   try { if (!D.signedIn()) await D.signIn(); await D.upgradeSheet(SITE.id); SITE.sheetUrl = D.sheetUrl(SITE.id, D.whoAmI()); } catch (er) { FILL.err = er.message; look(); return; }
@@ -977,6 +1042,8 @@ function look(){
     ['Where do covers and descriptions come from?', 'Open Library (openlibrary.org), a free, non-profit book catalog, with Google Books as a backup. Your ratings, dates and reviews come from you.'],
     ['How do I change the look for everyone?', 'The choices here change how the site looks on this device. To change it for every visitor, edit the Settings tab in your spreadsheet (Theme, Title font, Rating style).'],
     ['What does DNF mean?', 'Did Not Finish. Type DNF in the rating column for a book you gave up on.'],
+    ['Does it work without a signal?', 'Yes, once you’ve opened your shelf on that phone or computer. Shelf Life saves itself and the last shelf you looked at, so you can browse, search, see stats and play games offline. Covers you’ve already seen are saved too. Adding or fixing books needs a connection. Tip: add the site to your home screen (browser menu → Add to Home screen) and it opens like an app.'],
+    ['How do the games work?', 'Tap Games at the top. They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.'],
     ['Does it cost anything?', 'No. Shelf Life is free, with no ads. Your books stay in your own Google account.']
   ];
   $('lbody').innerHTML = (mine ? '<div class="h3" style="margin-top:0">Your shelf</div><div class="sets">'
@@ -990,7 +1057,7 @@ function look(){
     + (mine ? '<div class="h3">Questions</div><div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>').join('') + '</div>' : '')
     + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
   bindFill();
-  if ($('impbtn')) $('impbtn').onclick = importPanel;
+  if ($('impbtn')) $('impbtn').onclick = () => { if (!noNet()) importPanel(); };
   if ($('copylink')) $('copylink').onclick = () => { const t = SITE.link;
     if (navigator.share) { navigator.share({ title: SITE.title, text: (SITE.name ? SITE.name + '’s' : 'My') + ' books on Shelf Life', url: t }).catch(() => {}); return; }
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('copylink').textContent = 'Copied'; }, () => {
@@ -1016,14 +1083,14 @@ $('qx').onclick = () => { $('q').value = ''; $('qx').hidden = true; query = ''; 
 $('viewbtn').onclick = () => setView(!LIST);
 $('statsbtn').onclick = () => { stats(); $('sbody').scrollTop = 0; show('sov'); };
 $('lookbtn').onclick = () => { look(); show('lov'); };
-$('gamesbtn').onclick = () => show('gov');
+$('gamesbtn').onclick = () => { if (window.ShelfGames) window.ShelfGames.open(); show('gov'); };
 $('more').onclick = () => { listLimit += 300; render(); };
 $('sbody').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m){ SM = m.dataset.m; stats(); return; }
   const y = e.target.closest('[data-y]'); if (y){ YR = y.dataset.y; stats(); return; }
   const ob = e.target.closest('[data-open]'); if (ob){ detail(ALL[ob.dataset.open]); return; }
   const au = e.target.closest('[data-author]'); if (au){ show('dov'); people('a', au.dataset.author); return; } const t = e.target.closest('.tile'); if (t) detail(ALL[t.dataset.b]); });
 $('lbody').addEventListener('click', e => { const o = e.target.closest('.opt'); if (!o) return; SITE[o.dataset.k] = o.dataset.v; if (SITE.mine) store.set('sl_site', { look: SITE.look, font: SITE.font, rating: SITE.rating }); applyLook(); look(); render(); });
-$('grid').addEventListener('click', e => { if (e.target.closest('#addtile')) { addPanel(); return; } const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
+$('grid').addEventListener('click', e => { if (e.target.closest('#addtile')) { if (!noNet()) addPanel(); return; } const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
   const t = e.target.closest('.tile[data-b]'); if (t) detail(ALL[t.dataset.b]); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === TAB) return; TAB = b.dataset.tab;
   [...$('tabs').children].forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); sortKey = TAB === 'next' ? 'match' : 'date'; sortDir = -1; setSorts(); listLimit = 200; render(); scrollTo(0, Math.min(scrollY, document.querySelector('header').offsetHeight)); });
@@ -1032,15 +1099,17 @@ $('thead').addEventListener('click', e => { const t = e.target.closest('th'); if
   if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === 'title' || k === 'author') ? 1 : -1; } render(); });
 $('dbody').addEventListener('click', e => {
   const a = e.target.closest('[data-author]'), s = e.target.closest('[data-series]'), t = e.target.closest('.tile');
-  if (e.target.id === 'fixbtn' && OPEN) { fix(OPEN); return; }
+  if (e.target.id === 'fixbtn' && OPEN) { if (!noNet()) fix(OPEN); return; }
   if (e.target.id === 'rmnext' && OPEN) { rmClick(e.target, OPEN); return; }
   const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
-  if (e.target.closest('[data-addhand]')) { const u = UNREAD_FOR || {}, n = parseFloat(u.n); addPanel({ hand: 1, s: u.s, a: u.a }); return; }
+  if (e.target.closest('[data-addhand]')) { if (noNet()) return; const u = UNREAD_FOR || {}, n = parseFloat(u.n); addPanel({ hand: 1, s: u.s, a: u.a }); return; }
   const sj = e.target.closest('[data-subj]'); if (sj) { people('subj', sj.dataset.subj); return; }
   if (a) people('a', a.dataset.author); else if (s) people('s', s.dataset.series); else if (t) detail(ALL[t.dataset.b], false);
 });
 addEventListener('resize', setBarH);
-document.addEventListener('error', e => { const im = e.target; if (im.tagName === 'IMG' && im.dataset.isbn){ const b = ALL[im.dataset.isbn]; if (b && !b.isbnBad){ b.isbnBad = 1; paint(b); want(b); } } }, true);
+document.addEventListener('error', e => { const im = e.target; if (im.tagName !== 'IMG') return;
+  if (!navigator.onLine){ const t = im.closest('[data-b]'), cv = im.closest('.cov'), b = t && ALL[t.dataset.b]; if (b && cv) cv.innerHTML = blankCov(b) + (b.st === 'Reading' ? '<span class="rib">READING</span>' : ''); return; }   // offline and this cover wasn't saved yet
+  if (im.dataset.isbn){ const b = ALL[im.dataset.isbn]; if (b && !b.isbnBad){ b.isbnBad = 1; paint(b); want(b); } } }, true);
 
 let WANT = [];
 function start(list, site){
@@ -1060,7 +1129,7 @@ function start(list, site){
   if (site.demo) note.push('Preview with sample data: Daniel’s Book Diary.');
   if (!site.mine && !site.demo) note.push('<a href="' + esc(location.pathname) + '" style="color:var(--brass);font-weight:700">Make your own Shelf Life</a>');
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
-  SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || '';
+  SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote();
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
   $('ver').textContent = 'v' + VERSION; $('ver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
@@ -1076,12 +1145,26 @@ function header(){
   $('by').textContent = SITE.name ? 'read by ' + SITE.name : '';
   $('tabs').hidden = !(WANT.length || SITE.mine); $('nread').textContent = fmt(BOOKS.length); $('nnext').textContent = fmt(WANT.length);
 }
+/* ---------- offline ---------- */
+let COPYAT = 0;
+function offNote(){
+  const off = !navigator.onLine, when = COPYAT ? new Date(COPYAT) : null;
+  const saved = when ? MON[when.getMonth()] + ' ' + when.getDate() + ', ' + when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
+  $('offnote').textContent = off ? 'You’re offline. ' + (saved ? 'Showing this shelf as saved on ' + saved + '. ' : 'Browsing still works. ') + (SITE.mine ? 'Changes need a connection.' : '')
+    : COPYAT ? 'This is the copy saved on this device on ' + saved + '. Reload to get the latest.' : '';
+  $('offnote').hidden = !$('offnote').textContent;
+  setBarH();
+}
+addEventListener('offline', offNote);
+addEventListener('online', () => { offNote(); if (document.body.classList.contains('mode-shelf')) render(); });
 function rebuild(){ BOOKS = ALL.filter(b => !b.gone && b.st !== 'Want to read'); WANT = ALL.filter(b => !b.gone && b.st === 'Want to read'); header(); render(); setBarH(); }
-window.Shelf = { start };
+window.Shelf = { start,
+  ctx: () => ({ BOOKS, ALL, OL, SITE, key, esc, fmt, score, stars, rateText, color, coverHtml, blankCov, norm, lastName, store, show, hide, MON }) };
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=9"></script>
-<script src="js/data.js?v=9"></script>
-<script src="js/setup.js?v=9"></script>
+<script src="js/import.js?v=10"></script>
+<script src="js/data.js?v=10"></script>
+<script src="js/games.js?v=10"></script>
+<script src="js/setup.js?v=10"></script>
 </body></html>
