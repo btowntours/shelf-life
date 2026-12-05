@@ -8,9 +8,10 @@
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
   const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets', DRIVE = 'https://www.googleapis.com/drive/v3/files';
   const BOOK_COLS = ['Date read', 'Title', 'Author', 'Series', '#', 'Rating (0-10 or DNF)', 'Status', 'Review', 'Pages', 'Published',
-    'Favorite', 'ISBN', 'Cover', 'Open Library', 'Added'];
-  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating']];
-  let token = null, tokenExp = 0, tokenClient = null, gisReady = null;
+    'Favorite', 'ISBN', 'Cover', 'Open Library', 'Added', 'Subjects', 'Set in', 'Description', 'First line', 'Cover image'];
+  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating'], ['Google account', 'email']];
+  let token = null, tokenExp = 0, tokenClient = null, gisReady = null, email = '';
+  try { email = JSON.parse(localStorage.getItem('sl_email') || '""'); } catch (e) {}
 
   function loadGIS() {
     if (gisReady) return gisReady;
@@ -29,7 +30,10 @@
         callback: r => {
           if (r.error) return rej(new Error(r.error === 'access_denied' ? 'Sign-in was cancelled.' : 'Google sign-in didn’t work (' + r.error + ').'));
           if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return rej(new Error('Shelf Life needs the Google Drive permission to make your spreadsheet. Please tick the box and try again.'));
-          token = r.access_token; tokenExp = Date.now() + (r.expires_in - 60) * 1000; res(token);
+          token = r.access_token; tokenExp = Date.now() + (r.expires_in - 60) * 1000;
+          fetch(DRIVE.replace('/files', '/about') + '?fields=user(emailAddress)', { headers: { Authorization: 'Bearer ' + token } })
+            .then(x => x.ok ? x.json() : null).then(j => { const e = j && j.user && j.user.emailAddress; if (e) { email = e; try { localStorage.setItem('sl_email', JSON.stringify(e)); } catch (er) {} } })
+            .catch(() => {}).finally(() => res(token));
         },
         error_callback: e => rej(new Error(e && e.type === 'popup_closed' ? 'The Google window was closed before signing in.' : 'Google sign-in was blocked. If your browser blocks pop-ups, allow them for this site.'))
       });
@@ -49,7 +53,8 @@
   }
 
   const rowOf = b => [b.d || '', b.t, b.a || '', b.s || '', b.n || '', b.st === 'DNF' ? 'DNF' : (b.r ?? ''), b.st || 'Read', b.v || '',
-    b.p || '', b.y || '', b.f ? 'Yes' : '', b.isbn || '', b.c || '', b.k || '', b.added || ''];
+    b.p || '', b.y || '', b.f ? 'Yes' : '', b.isbn || '', b.c || '', b.k || '', b.added || '',
+    (b.subj || []).join(' | '), (b.pl || []).join(' | '), b.desc || '', b.fs || '', b.img || ''];
   function bookOf(r, i) {
     const g = k => (r[k] == null ? '' : String(r[k]).trim());
     const rating = g(5), st = g(6) || 'Read';
@@ -59,6 +64,8 @@
     if (g(7)) b.v = g(7); if (parseFloat(g(8))) b.p = parseInt(g(8)); if (parseFloat(g(9))) b.y = parseInt(g(9));
     if (/^(y|yes|true|1|x|★)/i.test(g(10))) b.f = 1; if (g(11)) b.isbn = g(11).replace(/[^0-9X]/gi, '');
     if (g(12)) b.c = parseInt(g(12)) || 0; if (g(13)) b.k = g(13);
+    if (g(15)) b.subj = g(15).split(' | ').filter(Boolean); if (g(16)) b.pl = g(16).split(' | ').filter(Boolean);
+    if (g(17)) b.desc = g(17); if (g(18)) b.fs = g(18); if (/^https:\/\//.test(g(19))) b.img = g(19);
     return b;
   }
   function normDate(v) {
@@ -74,7 +81,7 @@
     step('Making your spreadsheet');
     const ss = await api(SHEETS, { method: 'POST', body: JSON.stringify({
       properties: { title: (site.title || 'Shelf Life') + (site.name ? ' (' + site.name + ')' : '') },
-      sheets: [{ properties: { sheetId: 0, title: 'Books', gridProperties: { frozenRowCount: 1, rowCount: Math.max(1000, books.length + 200), columnCount: BOOK_COLS.length } } },
+      sheets: [{ properties: { sheetId: 0, title: 'Books', gridProperties: { frozenRowCount: 1, rowCount: Math.max(1000, books.length + 200), columnCount: BOOK_COLS.length + 2 } } },
                { properties: { sheetId: 1, title: 'Settings', gridProperties: { frozenRowCount: 1, rowCount: 50, columnCount: 3 } } }]
     }) });
     const id = ss.spreadsheetId, booksId = ss.sheets[0].properties.sheetId, setId = ss.sheets[1].properties.sheetId;
@@ -98,6 +105,8 @@
   function settingsRows(site) {
     const help = { name: 'Shown on your site ("read by …").', title: 'The big title at the top of your site.', look: 'Library, Leather, Ink or Paperback.',
       font: 'Marquee, Art Deco, Elegant or Typewriter.', rating: '10 stars, 5 stars, Number or Thumbs. Your sheet always keeps 0 to 10.' };
+    help.email = 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.';
+    site = { ...site, email: site.email || email };
     return SETTING_ROWS.map(([label, k]) => [label, site[k] || '', help[k]]);
   }
   /* A shelf this Google account already made (for a new phone or computer) */
@@ -129,7 +138,16 @@
     await api(SHEETS + '/' + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW',
       data: updates.map(u => ({ range: 'Books!' + u.cell, values: [u.values] })) }) });
   }
-  const sheetUrl = id => 'https://docs.google.com/spreadsheets/d/' + id + '/edit';
+  const sheetUrl = (id, who) => 'https://docs.google.com/spreadsheets/d/' + id + '/edit' + ((who || email) ? '?authuser=' + encodeURIComponent(who || email) : '');
+  /* Older shelves have fewer columns: add the new headings (and the Google account setting) once */
+  async function upgradeSheet(id) {
+    if (!signedIn()) return;
+    await api(SHEETS + '/' + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: [
+      { range: 'Books!A1', values: [BOOK_COLS] },
+      ...(email ? [{ range: 'Settings!A7', values: [['Google account', email, 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.']] }] : [])
+    ] }) });
+  }
+  const whoAmI = () => email;
 
-  root.ShelfData = { signIn, signedIn, createShelf, findShelf, loadShelf, saveCells, sheetUrl, rowOf, bookOf, BOOK_COLS };
+  root.ShelfData = { signIn, signedIn, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, whoAmI, rowOf, bookOf, BOOK_COLS };
 })(this);

@@ -17,8 +17,12 @@
         store.set('sl_mock', { site, books }); return 'MOCK'; },
       loadShelf: async () => { const m = store.get('sl_mock', { site: {}, books: [] }); return { site: m.site, books: m.books.map((b, i) => ({ ...b, row: i + 2 })) }; },
       sheetUrl: () => '#',
-      saveCells: async (id, ups) => { await new Promise(r => setTimeout(r, 300)); const m = store.get('sl_mock', { site: {}, books: [] });
-        ups.forEach(u => { const r = parseInt(u.cell.slice(1)) - 2; if (m.books[r]) { m.books[r].c = u.values[0]; m.books[r].k = u.values[1]; } }); store.set('sl_mock', m); }
+      saveCells: async (id, ups) => { await new Promise(r => setTimeout(r, 200)); const m = store.get('sl_mock', { site: {}, books: [] });
+        const F = { M: 'c', N: 'k', P: 'subj', Q: 'pl', R: 'desc', S: 'fs', T: 'img' };
+        ups.forEach(u => { const mm = u.cell.match(/^([A-Z])(\d+)/), r = +mm[2] - 2, b = m.books[r]; if (!b) return;
+          let col = mm[1].charCodeAt(0); u.values.forEach(v => { const f = F[String.fromCharCode(col++)]; if (f) b[f] = (f === 'subj' || f === 'pl') ? String(v).split(' | ').filter(Boolean) : v; }); });
+        store.set('sl_mock', m); },
+      upgradeSheet: async () => {}, whoAmI: () => 'test@example.com'
     };
   }
   window.ShelfDataActive = Data;
@@ -204,7 +208,7 @@
     try {
       const { books, site } = await Data.loadShelf(id);
       const mine = store.get('sl_mine', '') === id;
-      window.Shelf.start(books, { ...site, mine, id, sheetUrl: Data.sheetUrl(id), link: siteLink(id) });
+      window.Shelf.start(books, { ...site, mine, id, sheetUrl: Data.sheetUrl(id, site.email), link: siteLink(id) });
     } catch (e) {
       $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + esc(e.message) + '</p>';
     }
