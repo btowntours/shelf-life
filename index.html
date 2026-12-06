@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Shelf Life</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23120D0A'/%3E%3Crect x='12' y='16' width='9' height='34' rx='1.5' fill='%237FD3D0'/%3E%3Crect x='23' y='11' width='9' height='39' rx='1.5' fill='%23D9A84E'/%3E%3Crect x='34' y='19' width='8' height='31' rx='1.5' fill='%23C98BE0'/%3E%3Crect x='41' y='17' width='9' height='34' rx='1.5' fill='%23E57373' transform='rotate(12 45 50)'/%3E%3Crect x='9' y='50' width='46' height='4' rx='1' fill='%23D9A84E'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
@@ -104,11 +104,14 @@ header{display:grid;grid-template-columns:1fr auto 1fr;grid-template-areas:"l t 
 h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;line-height:1;margin:0;color:var(--ink)}
 .sub{color:var(--muted);font-size:14px;margin-top:8px}
 .by{color:var(--brass);font-size:13px;font-weight:600;margin-top:2px}
-.menubtn,.menu{display:none}
+.menubtn,.menu,.cyc{display:none}
 @media (max-width:700px){
-  header{position:relative;grid-template-columns:1fr auto;grid-template-areas:"t m";padding:16px 12px 14px;gap:10px}
+  header{position:relative;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"t c m" "t s s";padding:16px 12px 14px;gap:8px;align-items:center}
+  header .sel{grid-area:s;width:100%;max-width:none;font-size:14px;padding:9px 8px 9px 12px;align-self:start}
+  .cyc:not([hidden]){grid-area:c;display:inline-flex;align-items:center;gap:5px;padding:9px 12px;min-height:46px;font-size:14px}
+  .cyc span{font-weight:600;opacity:.7;font-size:12px}.cyc i{font-style:normal;font-size:11px;opacity:.8}
   .side{display:none}
-  .plate{justify-self:start;text-align:left;padding:10px 22px 9px;margin:0 0 0 7px;max-width:100%}
+  .plate{justify-self:start;text-align:left;padding:10px 20px 9px;margin:0 0 0 7px;max-width:calc(100% - 7px);overflow-wrap:anywhere}
   .plate::before,.plate::after{inset:5px;background-size:10px 10px}
   h1{font-size:28px}.sub{font-size:13px;margin-top:5px}.by{font-size:12px}
   .ver{right:16px;bottom:3px}
@@ -125,8 +128,9 @@ h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;
   <div class="side l"><button class="pill" id="statsbtn">Stats</button><button class="pill hot" id="viewbtn">List Mode</button></div>
   <div class="plate"><span class="ver" id="ver" hidden></span><h1 id="title">Shelf Life</h1><div class="sub" id="sub">&nbsp;</div><div class="by" id="by"></div></div>
   <div class="side r"><button class="pill" id="gamesbtn">Games</button><button class="pill" id="lookbtn">Look</button></div>
+  <button class="pill hot cyc" id="cyc" type="button" hidden aria-label="Switch list"></button>
   <button class="menubtn" id="menubtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><span></span><span></span><span></span></button>
-  <div class="menu" id="menu" role="menu" hidden><button role="menuitem" data-go="statsbtn">Stats</button><button role="menuitem" data-go="gamesbtn">Games</button><button role="menuitem" data-go="lookbtn" id="mlook">Look</button><button role="menuitem" data-go="viewbtn" id="mview">List mode</button></div>
+  <div class="menu" id="menu" role="menu" hidden><button role="menuitem" data-go="statsbtn">Stats</button><button role="menuitem" data-go="gamesbtn">Games</button><button role="menuitem" data-go="viewbtn" id="mview">List mode</button><button role="menuitem" id="mshare">Share</button><button role="menuitem" data-go="lookbtn" id="mlook">Look</button></div>
 </header>
 
 <style>
@@ -150,7 +154,16 @@ h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;
 .tabs span{font-weight:600;opacity:.75;margin-left:5px;font-size:12px}
 .addb{flex:none;padding:9px 16px}.addb[hidden],.tabs button[hidden]{display:none}
 @media (max-width:700px){.addb{padding:9px 12px;min-height:42px}.bar .sel{max-width:128px;font-size:13px;padding:10px 6px 10px 10px}.bar .q{padding-left:14px}}
-@media (max-width:700px){.bar{flex-wrap:wrap}.tabs{width:100%;order:-1}.tabs button{flex:1}}
+/* v12 phone: Read/Reading/TBR is one button in the header; sort, search and + Add sit in a bar at the bottom */
+@media (max-width:700px){
+  .bar{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:5;flex-wrap:nowrap;border-bottom:0;border-top:1px solid var(--line);background:var(--panel);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+  .bar .tabs{display:none}
+  .bar .qw{min-width:0}
+  .bar .q{background:var(--bg)}
+  body.mode-shelf{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  th{top:0}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
 </style>
 <div class="bar">
   <div class="tabs" id="tabs" role="tablist" hidden><button data-tab="read" class="on" role="tab">Read<span id="nread"></span></button><button data-tab="now" role="tab" id="tabnow">Reading<span id="nnow"></span></button><button data-tab="next" role="tab">TBR<span id="nnext"></span></button></div>
@@ -194,8 +207,8 @@ body[data-look=paperback] .cov{box-shadow:0 8px 18px rgba(80,50,20,.25)}
 .pick small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
 .addbtn{margin-top:6px;border:1px solid var(--brass);background:transparent;color:var(--brass);border-radius:999px;padding:6px 11px;font-weight:700;font-size:12.5px;cursor:pointer;min-height:36px;white-space:nowrap}
 .addbtn:hover:not(:disabled){background:var(--brass);color:var(--on)}.addbtn:disabled{border-color:var(--line);color:var(--muted);cursor:default}
-@media (max-width:700px){#grid{grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 8px 32px;gap:12px 6px}#grid .tile{padding:4px 3px 6px}#grid .stars{font-size:11px;margin-top:6px;min-height:11px}#grid .stars.num{font-size:13px}#grid .gdate{font-size:11px;margin-top:3px}#grid .likely{font-size:12px}#grid .rib{font-size:9px;top:6px;right:-34px}
-  #grid .blank b{font-size:12px}#grid .blank i{font-size:11px}#grid .blank{padding:9px 7px 8px 11px}.addtile .cov{font-size:12px}}
+@media (max-width:700px){#grid{grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 6px 24px;gap:10px 4px}#grid .tile{padding:3px 2px 5px}#grid .stars{font-size:8px;letter-spacing:0;margin-top:5px;min-height:9px}#grid .stars.num{font-size:12px}#grid .gdate{font-size:10px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#grid .likely{font-size:11px}#grid .rib{font-size:8px;top:5px;right:-36px}
+  #grid .blank b{font-size:10px}#grid .blank i{font-size:9px}#grid .blank{padding:7px 5px 6px 9px}.addtile .cov{font-size:11px}}
 @media (min-width:701px) and (max-width:1000px){#grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 </style>
 <main id="grid" aria-label="Your books"></main>
@@ -236,7 +249,7 @@ body[data-look=paperback] .ov{background:rgba(60,40,30,.45)}
 .by2{font-size:16px;margin:0 0 6px}
 .wk{font-size:13px;font-weight:600;color:var(--muted);text-decoration:none;margin-left:6px;white-space:nowrap}.wk:hover{color:var(--brass);text-decoration:underline}
 .wkrow{margin:-4px 0 14px}.wkrow .wk{margin:0;font-size:14px;color:var(--brass)}
-.rf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rf .fld{margin-bottom:4px}.rf .sel{display:block;width:100%;max-width:none;margin-top:6px;padding:11px 12px;border-radius:10px;font-size:16px}
+.rf{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rf .when{grid-column:1/-1}.dwhen{display:flex;align-items:center;gap:8px;margin-top:6px}.dwhen input{margin-top:0}.dwhen input[type=date]{flex:1;min-width:0}.dwhen .yr{width:6.5em;flex:none}.dwhen span{font-weight:400;color:var(--muted);font-size:14px}.rf .fld{margin-bottom:4px}.rf .sel{display:block;width:100%;max-width:none;margin-top:6px;padding:11px 12px;border-radius:10px;font-size:16px}
 .finbox{margin-top:16px;padding:14px 14px 4px;border:1px solid var(--brass);border-radius:12px;background:var(--panel)}
 .finbox .fld textarea{background:var(--bg)}
 .addseg button{flex:1;min-width:84px}
@@ -521,7 +534,7 @@ function paint(b){
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ io.unobserve(e.target); const b = ALL[e.target.dataset.b]; if (b) want(b, b.st === 'Want to read'); } }), { rootMargin: '600px' });
 
 /* ---------- gallery and list ---------- */
-const dShort = b => { if (!b.d) return b.y ? 'Pub. ' + b.y : '—'; const p = b.d.split('-'); return MON[p[1]-1] + ' ' + Number(p[2]) + ', ' + p[0]; };
+const dShort = b => { if (!b.d) return b.y ? 'Pub. ' + b.y : '—'; if (b.d.length === 4) return b.d; const p = b.d.split('-'); return MON[p[1]-1] + ' ' + Number(p[2]) + ', ' + p[0]; };
 const dFmt = iso => { const p = String(iso || '').split('-'); return p.length === 3 ? MON[p[1]-1] + ' ' + Number(p[2]) + ', ' + p[0] : ''; };
 function tile(b){
   let under;
@@ -542,7 +555,7 @@ function val(b, k){
 function filtered(){
   const q = query.trim().toLowerCase();
   let L = (TAB === 'next' ? WANT : TAB === 'now' ? BOOKS.filter(b => b.st === 'Reading') : BOOKS.filter(b => b.st !== 'Reading')).filter(b => !q || (b.t + ' ' + b.a + ' ' + (b.s || '') + ' ' + ((OL[key(b)] || {}).s || []).join(' ')).toLowerCase().includes(q));
-  const empty = b => { const v = val(b, sortKey); return v === '' || v === 0 || v === -1; };
+  const empty = b => { if (sortKey === 'date') return false; const v = val(b, sortKey); return v === '' || v === 0 || v === -1; };
   L.sort((x, y) => { const ex = empty(x), ey = empty(y); if (ex !== ey) return ex ? 1 : -1;
     const a = val(x, sortKey), c = val(y, sortKey); return (a < c ? -1 : a > c ? 1 : 0) * sortDir || x.i - y.i; });
   return L;
@@ -808,6 +821,7 @@ async function loadPicks(){
 const noNet = () => { if (navigator.onLine) return false; toast('You’re offline. Changes need a connection.'); return true; };
 function toast(m){ let el = $('toast'); if (!el){ el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = m; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2800); }
+const fullDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const PLACE = { 'Want to read': 'TBR', Reading: 'Reading', Read: 'Read' };
 const addWant = list => addBook(list, 'Want to read');
@@ -816,7 +830,7 @@ async function addBook(list, st, ex){
   ex = ex || {};
   const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn();
   const books = list.map(s => ({ t: s.t, a: s.a || '', s: s.s || '', n: s.n || '', st: st === 'Read' && ex.dnf ? 'DNF' : st, added: today(),
-    d: st === 'Read' ? ex.d || today() : '', r: st === 'Read' ? (ex.dnf ? 0 : ex.r ?? undefined) : undefined, v: st === 'Read' ? ex.v || '' : '', f: st === 'Read' && ex.f ? 1 : 0, y: s.y || 0, p: s.p || 0, c: s.c || 0, k: s.k || '', img: s.img || '', subj: s.subj || [], pl: [], desc: s.desc || '', fs: '' }));
+    d: st === 'Read' ? ex.d || '' : '', r: st === 'Read' ? (ex.dnf ? 0 : ex.r ?? undefined) : undefined, v: st === 'Read' ? ex.v || '' : '', f: st === 'Read' && ex.f ? 1 : 0, y: s.y || 0, p: s.p || 0, c: s.c || 0, k: s.k || '', img: s.img || '', subj: s.subj || [], pl: [], desc: s.desc || '', fs: '' }));
   const row = await D.addBooks(SITE.id, books);
   books.forEach((b, j) => { b.row = row + j; b.i = ALL.length; ALL.push(b);
     if (b.k || b.img) OL[key(b)] = { c: b.c, k: b.k, img: b.img, y: b.y, p: b.p, s: b.subj, pl: [], fs: '', desc: b.desc || (/^\/works\//.test(b.k) ? undefined : '') }; });
@@ -833,7 +847,7 @@ async function setStatus(b, ch){
   if (ch.st === 'Read' || ch.st === 'DNF'){ b.d = ch.d; if (ch.st === 'DNF') b.r = 0; else if (ch.r != null) b.r = ch.r; else delete b.r; b.f = ch.f ? 1 : 0; if (ch.v) b.v = ch.v; }
   rebuild();
 }
-function selectTab(t){ if (TAB === t) return; TAB = t; [...$('tabs').children].forEach(x => { const on = x.dataset.tab === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+function selectTab(t){ if (TAB === t) return; TAB = t; [...$('tabs').children].forEach(x => { const on = x.dataset.tab === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); cycLabel();
   sortKey = t === 'next' ? 'match' : t === 'now' ? 'added' : 'date'; sortDir = -1; setSorts(); listLimit = 200; render(); }
 /* Rating picker that follows the shelf's rating style; values are stored out of 10 */
 function rateOpts(){
@@ -842,17 +856,30 @@ function rateOpts(){
   for (let v = 10; v >= 1; v -= .5) o.push('<option value="' + v + '">' + (five ? v / 2 : v) + ' / ' + (five ? 5 : 10) + '</option>');
   return o.join('');
 }
-const readFields = pre => '<div class="rf"><label class="fld">Date finished<input type="date" id="' + pre + 'd" value="' + today() + '" max="' + today() + '"></label>'
+const readFields = pre => '<div class="rf"><div class="fld when">Date finished <small style="display:inline;margin:0">(optional)</small><div class="dwhen">'
+  + '<input type="date" id="' + pre + 'd" max="' + today() + '" aria-label="Date finished"><span>or</span><input class="yr" id="' + pre + 'y" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Just the year"></div></div>'
   + '<label class="fld">Your rating<select class="sel" id="' + pre + 'r">' + rateOpts() + '</select></label></div>'
   + '<label class="tick"><input type="checkbox" id="' + pre + 'x"><span>I didn’t finish it (DNF)</span></label>'
   + '<label class="tick"><input type="checkbox" id="' + pre + 'f"><span>★ A favorite</span></label>';
-const readVals = pre => ({ d: $(pre + 'd').value || today(), r: $(pre + 'r').value === '' ? null : +$(pre + 'r').value, dnf: $(pre + 'x').checked, f: $(pre + 'f').checked });
+/* A full date and a year can't both be filled in: typing in one empties the other */
+function bindReadFields(pre){
+  const d = $(pre + 'd'), y = $(pre + 'y');
+  d.addEventListener('input', () => { if (d.value) y.value = ''; });
+  y.addEventListener('input', () => { y.value = y.value.replace(/\D/g, '').slice(0, 4); if (y.value) d.value = ''; });
+}
+/* Date read: 'YYYY-MM-DD', just 'YYYY', or '' (never quietly today) */
+const readDate = pre => { const d = $(pre + 'd').value, y = $(pre + 'y').value.trim(); return d || y; };
+const readErr = pre => { const y = $(pre + 'y').value.trim(), d = $(pre + 'd').value;
+  if (y && (!/^\d{4}$/.test(y) || +y < 1000 || +y > new Date().getFullYear())) return 'Type the year as four numbers, like ' + (new Date().getFullYear() - 1) + '.';
+  if (d && d > today()) return 'The date finished can’t be in the future.'; return ''; };
+const readVals = pre => ({ d: readDate(pre), r: $(pre + 'r').value === '' ? null : +$(pre + 'r').value, dnf: $(pre + 'x').checked, f: $(pre + 'f').checked });
 function finishForm(b){
   $('acts').hidden = true;
   $('finish').innerHTML = '<div class="finbox"><div class="h3" style="margin-top:0">Finished “' + esc(b.t) + '”</div>' + readFields('fn')
     + '<label class="fld">Your thoughts <small style="display:inline;margin:0">(optional)</small><textarea id="fnv" rows="3" maxlength="2000"></textarea></label>'
     + '<p id="fnErr" class="small" role="alert"></p><div class="acts" style="margin-top:6px"><button class="pill hot" id="fnsave">Save as read</button><button class="pill" id="fncancel">Cancel</button></div></div>';
-  $('fnsave').onclick = async () => { if (noNet()) return; const v = readVals('fn'), btn = $('fnsave');
+  bindReadFields('fn');
+  $('fnsave').onclick = async () => { if (noNet()) return; const er0 = readErr('fn'); if (er0) { $('fnErr').textContent = er0; return; } const v = readVals('fn'), btn = $('fnsave');
     btn.disabled = true; btn.textContent = 'Saving…';
     try { await setStatus(b, { st: v.dnf ? 'DNF' : 'Read', d: v.d, r: v.r, f: v.f, v: $('fnv').value.trim() }); toast('“' + b.t + '” moved to Read'); detail(b, true); }
     catch (er) { btn.disabled = false; btn.textContent = 'Save as read'; $('fnErr').textContent = 'Couldn’t save it: ' + er.message; } };
@@ -897,7 +924,9 @@ function addPanel(pre){
     + '<p id="hErr" class="small" role="alert"></p><button class="pill hot" id="hSave">Add it</button></details>';
   $('addseg').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; ADDST = b.dataset.st;
     [...$('addseg').children].forEach(x => x.classList.toggle('on', x === b)); $('addread').hidden = ADDST !== 'Read'; };
+  bindReadFields('ad');
   const addEx = () => ADDST === 'Read' ? readVals('ad') : {};
+  const addErr = () => ADDST === 'Read' ? readErr('ad') : '';
   const done = t => { toast('Added “' + t + '” to ' + PLACE[ADDST]); selectTab(ADDST === 'Want to read' ? 'next' : ADDST === 'Reading' ? 'now' : 'read'); };
   $('dbody').scrollTop = 0; show('dov');
   if (pre.hand) setTimeout(() => $('hand').scrollIntoView({ block: 'start' }), 30); else if (innerWidth > 700) $('addq').focus();
@@ -914,6 +943,7 @@ function addPanel(pre){
       if (B && B.length) out += '<div class="h3">Google Books</div>' + B.map(d => card(d, i++)).join('');
       $('addres').innerHTML = out || '<p class="small">' + (A === null && B === null ? 'Couldn’t reach Open Library or Google Books. Check your connection and try again.' : 'Nothing found. Try fewer words, or add it by hand below.') + '</p>'; }); };
   $('addres').onclick = async e => { const btn = e.target.closest('.fixit'); if (!btn || btn.disabled) return; const d = ADDDOCS[btn.dataset.i];
+    const er0 = addErr(); if (er0) { toast(er0); $('ady').focus(); return; }
     btn.disabled = true; btn.style.opacity = '.6';
     try { await addBook([{ ...d, img: d.c ? '' : d.img }], ADDST, addEx()); btn.querySelector('span').insertAdjacentHTML('beforeend', '<br><small><b>Added to ' + PLACE[ADDST] + ' ✓</b></small>'); done(d.t); }
     catch (er) { btn.disabled = false; btn.style.opacity = ''; toast('Couldn’t add it: ' + er.message); } };
@@ -921,6 +951,7 @@ function addPanel(pre){
     const t = $('hT').value.trim(), img = $('hI').value.trim();
     if (!t) { $('hErr').textContent = 'Type the title.'; $('hT').focus(); return; }
     if (img && !/^https:\/\//.test(img)) { $('hErr').textContent = 'The cover link must start with https://'; return; }
+    if (addErr()) { $('hErr').textContent = addErr(); return; }
     $('hErr').textContent = ''; $('hSave').disabled = true; $('hSave').textContent = 'Adding…';
     try { await addBook([{ t, a: $('hA').value.trim(), s: $('hS').value.trim(), n: $('hN').value.trim(), img, k: img ? 'own' : '' }], ADDST, addEx());
       done(t); ['hT', 'hN', 'hI'].forEach(id => { $(id).value = ''; }); $('hErr').textContent = 'Added. Add another, or close this.'; }
@@ -1048,9 +1079,10 @@ function stats(){
 function yearHtml(Y, years){
   const inY = BOOKS.filter(b => b.d && b.d.startsWith(Y)), read = inY.filter(b => b.st !== 'DNF' && b.st !== 'Reading');
   const pages = read.reduce((a, b) => a + (b.p || 0), 0), rated = read.map(score).filter(v => v), avg = rated.length ? rated.reduce((a, c) => a + c, 0) / rated.length : 0;
-  const mon = Array(12).fill(0); read.forEach(b => mon[+b.d.slice(5, 7) - 1]++); const mx = Math.max(1, ...mon);
+  const full = read.filter(b => fullDate(b.d)), yOnly = read.length - full.length;
+  const mon = Array(12).fill(0); full.forEach(b => mon[+b.d.slice(5, 7) - 1]++); const mx = Math.max(1, ...mon);
   const best = read.filter(b => score(b)).sort((a, b) => score(b) - score(a) || (b.d < a.d ? -1 : 1)).slice(0, 5);
-  const byDate = read.slice().sort((a, b) => a.d.localeCompare(b.d)), firstB = byDate[0], lastB = byDate[byDate.length - 1];
+  const byDate = full.slice().sort((a, b) => a.d.localeCompare(b.d)), firstB = byDate[0], lastB = byDate[byDate.length - 1];
   const auth = {}; read.forEach(b => { if (b.a) auth[b.a] = (auth[b.a] || 0) + 1; }); const topA = Object.entries(auth).sort((a, b) => b[1] - a[1])[0];
   const before = new Set(BOOKS.filter(b => b.d && b.d < Y).map(b => b.a)), fresh = new Set(read.filter(b => b.a && !before.has(b.a)).map(b => b.a)).size;
   const lens = read.filter(b => b.p).sort((a, b) => b.p - a.p), busiest = mon.indexOf(Math.max(...mon));
@@ -1059,7 +1091,7 @@ function yearHtml(Y, years){
   return '<div class="card year"><div class="yhead"><h3>Your ' + Y + (thisYear ? ' so far' : '') + '</h3><div class="seg ysel">' + years.slice(0, 8).map(y => '<button data-y="' + y + '" class="' + (y === Y ? 'on' : '') + '">' + y + '</button>').join('') + '</div></div>'
     + (read.length ? '<div class="tiles"><div class="st"><b>' + fmt(read.length) + '</b><span>books</span></div><div class="st"><b>' + (pages >= 100000 ? Math.round(pages / 1000) + 'k' : fmt(pages)) + '</b><span>pages</span></div>'
       + '<div class="st"><b>' + (avg ? rateText(avg) : '–') + '</b><span>average rating</span></div><div class="st"><b>' + fmt(fresh) + '</b><span>new authors</span></div></div>'
-      + '<div class="cdesc" style="margin:4px 0 8px">Books finished each month' + (mon[busiest] ? '. Busiest: ' + ['January','February','March','April','May','June','July','August','September','October','November','December'][busiest] + ' (' + mon[busiest] + ')' : '') + '.</div>'
+      + '<div class="cdesc" style="margin:4px 0 8px">Books finished each month' + (mon[busiest] ? '. Busiest: ' + ['January','February','March','April','May','June','July','August','September','October','November','December'][busiest] + ' (' + mon[busiest] + ')' : '') + '.' + (yOnly ? ' ' + fmt(yOnly) + (yOnly === 1 ? ' book has' : ' books have') + ' just the year, so ' + (yOnly === 1 ? 'it isn’t' : 'they aren’t') + ' in a month.' : '') + '</div>'
       + '<div class="cols" style="height:120px">' + mon.map((n, i) => '<div class="col"><div class="cv">' + (n || '') + '</div><div class="cb" style="height:' + (n / mx * 100) + '%"></div><div class="cx">' + MON[i].slice(0, 1) + '</div></div>').join('') + '</div>'
       + (best.length ? '<div class="h3">Your top rated</div><div class="mini">' + best.map(tile).join('') + '</div>' : '')
       + '<div class="ylines">' + line('First book', firstB, firstB ? dShort(firstB) : '') + line('Latest book', lastB, lastB ? dShort(lastB) : '')
@@ -1070,7 +1102,7 @@ function yearHtml(Y, years){
 }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '11';
+const VERSION = '12';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -1120,7 +1152,7 @@ function look(){
     ['Can people see my spreadsheet?', 'Your site reads the sheet through Google’s “anyone with the link can view” setting, so anyone who has the sheet’s own address could view it. Nobody can edit it but you. Keep anything private out of it.'],
     ['What can Shelf Life see in my Google Drive?', 'Only the files it made for you. Google’s permission screen calls this “only the specific Google Drive files you use with this app.” It can’t see or change anything else.'],
     ['How do I add a book?', 'Tap “+ Add” next to the search box. Pick where it goes (TBR, Reading or Read), search for the book and tap it. You can also tap “+ TBR” on any suggestion.'],
-    ['How do I mark a book as started or finished?', 'Open a TBR book and tap “Start reading”: it moves to the Reading tab. When you’re done, open it and tap “I finished it”, then pick the date and your rating. It moves to Read.'],
+    ['How do I mark a book as started or finished?', 'Open a TBR book and tap “Start reading”: it moves to the Reading tab. When you’re done, open it and tap “I finished it”, then add the date (or just the year, or leave it blank) and your rating. It moves to Read.'],
     ['What is TBR?', 'Your want-to-read list, sorted by how much you’ll probably like each book. Shelf Life guesses from how you rated the same author, the same series, and books on similar subjects; open a book to see why. TBR means “to be read”.'],
     ['Can I bring in books from somewhere else later?', 'Yes. “Import more books” above takes a Goodreads, StoryGraph or spreadsheet file, or a pasted list. It adds the books you don’t have and fills in blanks on the ones you do. It never changes a rating, date or review you already have.'],
     ['A book has the wrong cover, or none.', 'Open the book and tap “Wrong book or no cover? Fix it” at the bottom, then pick the right one from Open Library or Google Books. If neither has it, add your own cover image link and description. The fix is saved to your spreadsheet.'],
@@ -1168,6 +1200,13 @@ let qT = 0; $('q').oninput = e => { $('qx').hidden = !e.target.value; clearTimeo
 $('qx').onclick = () => { $('q').value = ''; $('qx').hidden = true; query = ''; listLimit = 200; render(); $('q').focus(); };
 $('viewbtn').onclick = () => setView(!LIST);
 $('addbtn').onclick = () => { if (!noNet()) addPanel(); };
+$('cyc').onclick = () => { const L = cycTabs(), i = L.findIndex(x => x.dataset.tab === TAB); selectTab(L[(i + 1) % L.length].dataset.tab); scrollTo(0, 0); };
+$('mshare').onclick = () => { menuOpen(false); const url = SITE.link || location.href, title = SITE.title || 'Shelf Life';
+  if (navigator.share) { navigator.share({ title, text: (SITE.name ? SITE.name + '’s' : 'My') + ' books on Shelf Life', url }).catch(() => {}); return; }
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied'), () => toast(url)); };
+/* Phone: Sort sits in the header under the list button and ☰; PC keeps it in the bar */
+const phoneMQ = matchMedia('(max-width:700px)'), sortSpot = () => { const el = $('sort'); if (phoneMQ.matches) { if (el.parentElement.tagName !== 'HEADER') $('menubtn').after(el); } else if (el.parentElement.tagName === 'HEADER') $('addbtn').before(el); };
+sortSpot(); phoneMQ.addEventListener('change', () => { sortSpot(); setBarH(); });
 const menuOpen = o => { $('menu').hidden = !o; $('menubtn').setAttribute('aria-expanded', o); };
 $('menubtn').onclick = e => { e.stopPropagation(); menuOpen($('menu').hidden); };
 $('menu').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; menuOpen(false); $(b.dataset.go).click(); };
@@ -1243,7 +1282,13 @@ function header(){
   $('tabs').hidden = !(WANT.length || now || SITE.mine); $('tabnow').hidden = !(now || SITE.mine);
   $('nread').textContent = fmt(BOOKS.length - now); $('nnow').textContent = fmt(now); $('nnext').textContent = fmt(WANT.length);
   if (TAB === 'now' && $('tabnow').hidden) selectTab('read');
+  cycLabel();
 }
+/* Phone: one button steps Read → Reading → TBR (skipping lists that are hidden) */
+function cycTabs(){ return [...$('tabs').children].filter(x => !x.hidden); }
+function cycLabel(){ const c = $('cyc'), on = cycTabs().find(x => x.dataset.tab === TAB); c.hidden = $('tabs').hidden || !on; if (c.hidden) return;
+  c.innerHTML = esc(on.firstChild.textContent) + '<span>' + esc(on.lastChild.textContent) + '</span><i>▸</i>';
+  const L = cycTabs(), nx = L[(L.indexOf(on) + 1) % L.length]; c.setAttribute('aria-label', 'Showing ' + on.firstChild.textContent + '. Tap for ' + nx.firstChild.textContent); }
 /* ---------- offline ---------- */
 let COPYAT = 0;
 function offNote(){
@@ -1262,8 +1307,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=11"></script>
-<script src="js/data.js?v=11"></script>
-<script src="js/games.js?v=11"></script>
-<script src="js/setup.js?v=11"></script>
+<script src="js/import.js?v=12"></script>
+<script src="js/data.js?v=12"></script>
+<script src="js/games.js?v=12"></script>
+<script src="js/setup.js?v=12"></script>
 </body></html>
