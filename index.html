@@ -106,10 +106,11 @@ h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;
 .by{color:var(--brass);font-size:13px;font-weight:600;margin-top:2px}
 .menubtn,.menu,.cyc{display:none}
 @media (max-width:700px){
-  header{position:relative;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"t c m" "t s s";padding:16px 12px 14px;gap:8px;align-items:center}
-  header .sel{grid-area:s;width:100%;max-width:none;font-size:14px;padding:9px 8px 9px 12px;align-self:start}
-  .cyc:not([hidden]){grid-area:c;display:inline-flex;align-items:center;gap:5px;padding:9px 12px;min-height:46px;font-size:14px}
-  .cyc span{font-weight:600;opacity:.7;font-size:12px}.cyc i{font-style:normal;font-size:11px;opacity:.8}
+  header{position:relative;grid-template-columns:minmax(0,1fr) 86px 46px;grid-template-areas:"t c m" "t s s";padding:16px 12px 14px;gap:8px;align-items:center}
+  header .sel{grid-area:s;width:100%;min-width:0;max-width:none;font-size:14px;padding:9px 8px 9px 12px;align-self:start}
+  .cyc:not([hidden]){grid-area:c;display:inline-flex;align-items:center;justify-content:space-between;gap:4px;width:86px;height:46px;padding:4px 8px 4px 11px;font-size:13.5px;overflow:hidden}
+  .cyc .cl{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;min-width:0}
+  .cyc .cl b{font-weight:700;white-space:nowrap}.cyc .cl span{font-weight:600;opacity:.75;font-size:11.5px}.cyc i{font-style:normal;font-size:11px;opacity:.8}
   .side{display:none}
   .plate{justify-self:start;text-align:left;padding:10px 20px 9px;margin:0 0 0 7px;max-width:calc(100% - 7px);overflow-wrap:anywhere}
   .plate::before,.plate::after{inset:5px;background-size:10px 10px}
@@ -199,7 +200,14 @@ body[data-look=paperback] .cov{box-shadow:0 8px 18px rgba(80,50,20,.25)}
 .likely small{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:2px}
 .tile.addtile .cov{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:2px dashed color-mix(in srgb,var(--brass) 55%,transparent);background:transparent;box-shadow:none;color:var(--brass);font-weight:800;font-size:15px;padding:10px}
 .tile.addtile .cov::after{display:none}.tile.addtile .cov b{font-size:46px;line-height:1;font-weight:400}.tile.addtile:hover .cov{transform:none;border-color:var(--brass)}
-.picks{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 14px 6px;margin-bottom:6px}
+.picks{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 14px 6px;margin:14px 0 6px}
+.picks .ph{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.skipb{display:block;margin:4px auto 0;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:6px 10px;min-height:32px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.skipb:hover{color:var(--ink)}
+.skipq{display:flex;flex-direction:column;gap:5px;margin-top:6px}.skipq small{margin:0}
+.skipq button{border:1px solid var(--brass);background:transparent;color:var(--brass);border-radius:999px;padding:5px 8px;font:inherit;font-weight:700;font-size:12px;min-height:32px;cursor:pointer}
+.skipq button.on{background:var(--brass);color:var(--on)}.skipq button.no{border-color:var(--line);color:var(--muted);font-weight:600}
+.skiplist{margin:4px 0 10px}.skiplist .urow small{display:block}
 .picks h3{font-family:var(--tfont);font-weight:400;letter-spacing:.03em;font-size:22px;color:var(--brass);margin:0}
 .prow{display:flex;gap:12px;overflow-x:auto;padding:12px 2px 10px;scroll-snap-type:x proximity}
 .pick{flex:none;width:118px;scroll-snap-align:start;text-align:center;font-size:13px;line-height:1.3}
@@ -571,13 +579,13 @@ function render(){
   $('count').textContent = fmt(shown.length) + (nx ? ' to read' : nw ? ' reading' : shown.length === 1 ? ' book' : ' books');
   $('sort').value = sortKey + '|' + sortDir;
   if (!LIST){
-    let pre = '';
+    let pre = '', post = '';
     if (nx && bare){
-      if (SITE.mine || SITE.demo) pre += '<div class="picks" id="picks"><h3>Picks for you</h3><p class="cdesc">Finding books you might like…</p></div>';
       if (SITE.mine) pre += '<button class="tile addtile" id="addtile" aria-label="Add a book to TBR"><div class="cov"><b>+</b>Add a book</div></button>';
+      if (SITE.mine || SITE.demo) post += '<div class="picks" id="picks"><h3>Picks for you</h3><p class="cdesc">Finding books you might like…</p></div>';
     }
     const none = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (!bare ? 'No books match that search.' : nx ? 'Nothing on your TBR yet.' : nw ? 'Not reading anything right now.' + (SITE.mine ? ' Open a TBR book and tap “Start reading”, or tap “+ Add”.' : '') : 'No books read yet.') + '</p>';
-    $('grid').innerHTML = pre + (shown.length ? shown.map(tile).join('') : (pre && bare ? '' : none));
+    $('grid').innerHTML = pre + (shown.length ? shown.map(tile).join('') : ((pre || post) && bare ? '' : none)) + post;
     $('grid').querySelectorAll('.tile[data-b]').forEach(t => io.observe(t));
     if ($('picks')) loadPicks();
   } else {
@@ -765,7 +773,35 @@ function addBtn(s){
 }
 const sugCov = s => s.c ? '<img src="https://covers.openlibrary.org/b/id/' + s.c + '-M.jpg" alt="" loading="lazy">'
   : '<div class="blank" style="background:linear-gradient(160deg,#D9CBB5,#9c8f7c)"><b>' + esc(s.t) + '</b><i>' + esc(s.a) + '</i></div>';
-const pickCard = (s, why) => '<div class="pick"><div class="cov">' + sugCov(s) + '</div><b>' + esc(s.t) + '</b><small>' + esc(why || ((s.y ? s.y : '') + (s.y && s.p ? ' · ' : '') + (s.p ? fmt(s.p) + ' pages' : ''))) + '</small>' + addBtn(s) + '</div>';
+const pickCard = (s, why, sk) => '<div class="pick"><div class="cov">' + sugCov(s) + '</div><b>' + esc(s.t) + '</b><small>' + esc(why || ((s.y ? s.y : '') + (s.y && s.p ? ' · ' : '') + (s.p ? fmt(s.p) + ' pages' : ''))) + '</small>' + addBtn(s)
+  + (sk && SITE.mine && SITE.id && !onShelf(s.t, s.a) ? '<div class="skipbox"><button class="skipb" data-skip="' + (SUG.push(s) - 1) + '">Skip</button></div>' : '') + '</div>';
+/* Skipped picks: kept in the sheet's Skipped tab so they stay hidden on every device */
+let SKIPS = [];
+const skipOn = x => x.until === 'Forever' || x.until > today();
+const isSkipped = s => SKIPS.some(x => skipOn(x) && ((x.k && s.k && x.k === s.k) || (norm(x.t) === norm(s.t) && lastName(x.a) === lastName(s.a))));
+const addMonths = n => { const d = new Date(); d.setMonth(d.getMonth() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const skipWhen = x => x.until === 'Forever' ? 'Hidden for good' : 'Hidden until ' + new Date(x.until + 'T12:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+let SKIPLIST = false;
+function skipAsk(btn){
+  btn.closest('.skipbox').innerHTML = '<div class="skipq"><small>Hide it for</small>'
+    + [[6, '6 months'], [12, '1 year'], [0, 'Forever']].map(([n, l]) => '<button data-skipfor="' + n + '" data-s="' + btn.dataset.skip + '"' + (n ? '' : ' class="on"') + '>' + l + '</button>').join('')
+    + '<button class="no" data-skipcancel="' + btn.dataset.skip + '">Cancel</button></div>';
+  const f = document.querySelector('[data-skipfor="0"][data-s="' + btn.dataset.skip + '"]'); if (f) f.focus({ preventScroll: true });
+}
+async function skipSave(btn){
+  const s = SUG[btn.dataset.s]; if (!s || noNet()) return;
+  const n = +btn.dataset.skipfor, sk = { t: s.t, a: s.a || '', k: s.k || '', until: n ? addMonths(n) : 'Forever', on: today() };
+  btn.closest('.skipq').querySelectorAll('button').forEach(b => b.disabled = true); btn.textContent = 'Saving…';
+  try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); sk.row = await D.addSkip(SITE.id, sk); SKIPS.push(sk);
+    toast('Skipped “' + s.t + '”' + (n ? ' for ' + (n === 6 ? '6 months' : 'a year') : ' for good')); loadPicks(); }
+  catch (er) { toast('Couldn’t skip it: ' + er.message); loadPicks(); }
+}
+async function unskip(btn){
+  const x = SKIPS[btn.dataset.unskip]; if (!x || noNet()) return; btn.disabled = true; btn.textContent = 'Saving…';
+  try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.removeSkip(SITE.id, x.row); SKIPS.splice(SKIPS.indexOf(x), 1);
+    toast('“' + x.t + '” can show up in Picks again'); PICKS = null; store.set('sl_picks', null); loadPicks(); }
+  catch (er) { btn.disabled = false; btn.textContent = 'Bring back'; toast('Couldn’t change it: ' + er.message); }
+}
 const AUC = {};
 async function moreBy(name){
   if (!AUC[name]) AUC[name] = olDocs('limit=40&sort=editions&author=' + encodeURIComponent(name)).catch(() => null);
@@ -799,10 +835,10 @@ async function buildPicks(){
   const M = mstats(), out = [], seenT = new Set(), perA = {};
   const auth = Object.entries(M.au).filter(([a, o]) => a && o.n >= 2 && o.m >= M.base).sort((x, y) => (y[1].m - x[1].m) || (y[1].n - x[1].n)).slice(0, 5);
   const subs = Object.entries(M.su).filter(([s, o]) => o.n >= 5 && s.length < 32 && o.m > M.base).sort((x, y) => y[1].m - x[1].m).slice(0, 2);
-  const take = (docs, why, max, author) => { let n = 0; for (const d of docs) { if (n >= max) break;
+  const take = (docs, why, max, author) => { let n = 0; for (const d of docs) { if (n >= max + 4) break;
     const s = sugOf(d, author ? { a: author } : {}), k = norm(s.t), l = lastName(s.a);
     if (!k || seenT.has(k) || onShelf(s.t, s.a) || (author ? !byAuthor(d, author) : perA[l] || M.au[s.a])) continue;
-    seenT.add(k); perA[l] = 1; out.push({ s, why }); n++; } };
+    seenT.add(k); perA[l] = 1; out.push({ s, why, m: max }); n++; } };
   const [A, B] = await Promise.all([Promise.all(auth.map(([a]) => olDocs('limit=20&sort=editions&author=' + encodeURIComponent(a)).catch(() => []))),
     Promise.all(subs.map(([s]) => olDocs('limit=40&sort=rating&q=' + encodeURIComponent('subject:"' + s + '"')).catch(() => [])))]);
   A.forEach((docs, i) => take(docs, 'You rate ' + auth[i][0] + ' ' + rateText(auth[i][1].m), 2, auth[i][0]));
@@ -813,8 +849,16 @@ async function buildPicks(){
 async function loadPicks(){
   if (!PICKS) PICKS = buildPicks().catch(() => []);
   const L = await PICKS, box = $('picks'); if (!box) return;
-  if (!L.length) { box.remove(); return; }
-  box.innerHTML = '<h3>Picks for ' + (SITE.mine ? 'you' : esc(SITE.name || 'this reader')) + '</h3><div class="cdesc" style="margin:2px 0 0">From the authors and subjects ' + (SITE.mine ? 'you rate' : 'rated') + ' highest' + (SITE.mine ? '. Tap + to add one to TBR.' : '.') + '</div><div class="prow">' + L.map(p => pickCard(p.s, p.why)).join('') + '</div>';
+  const cnt = {}, show = L.filter(p => !onShelf(p.s.t, p.s.a) && !isSkipped(p.s) && (cnt[p.why] = (cnt[p.why] || 0) + 1) <= (p.m || 99));
+  const act = SITE.mine ? SKIPS.filter(skipOn) : [];
+  if (!show.length && !act.length) { box.remove(); return; }
+  const row = box.querySelector('.prow'), sx = row ? row.scrollLeft : 0;
+  box.innerHTML = '<div class="ph"><h3>Picks for ' + (SITE.mine ? 'you' : esc(SITE.name || 'this reader')) + '</h3>'
+    + (act.length ? '<button class="link" data-skiplist="1">' + (SKIPLIST ? 'Hide skipped' : 'Skipped (' + act.length + ')') + '</button>' : '') + '</div>'
+    + (SKIPLIST && act.length ? '<div class="skiplist">' + act.map(x => '<div class="urow"><span><b>' + esc(x.t) + '</b>' + (x.a ? ' <small style="display:inline">by ' + esc(x.a) + '</small>' : '') + '<small>' + skipWhen(x) + '</small></span><button class="addbtn" data-unskip="' + SKIPS.indexOf(x) + '">Bring back</button></div>').join('') + '</div>' : '')
+    + '<div class="cdesc" style="margin:2px 0 0">From the authors and subjects ' + (SITE.mine ? 'you rate' : 'rated') + ' highest' + (SITE.mine ? '. Tap + to add one to TBR, or Skip to hide it.' : '.') + '</div>'
+    + (show.length ? '<div class="prow">' + show.map(p => pickCard(p.s, p.why, 1)).join('') + '</div>' : '<p class="small">No more picks right now. New ones show up every few days.</p>');
+  const nr = box.querySelector('.prow'); if (nr && sx) nr.scrollLeft = sx;
 }
 
 /* ---------- adding and removing TBR books ---------- */
@@ -1102,7 +1146,7 @@ function yearHtml(Y, years){
 }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '12';
+const VERSION = '13';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -1222,6 +1266,9 @@ $('sbody').addEventListener('click', e => { const m = e.target.closest('[data-m]
   const au = e.target.closest('[data-author]'); if (au){ show('dov'); people('a', au.dataset.author); return; } const t = e.target.closest('.tile'); if (t) detail(ALL[t.dataset.b]); });
 $('lbody').addEventListener('click', e => { const o = e.target.closest('.opt'); if (!o) return; SITE[o.dataset.k] = o.dataset.v; if (SITE.mine) store.set('sl_site', { look: SITE.look, font: SITE.font, rating: SITE.rating }); applyLook(); look(); render(); });
 $('grid').addEventListener('click', e => { if (e.target.closest('#addtile')) { if (!noNet()) addPanel(); return; } const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
+  const sk = e.target.closest('[data-skip]'); if (sk) { skipAsk(sk); return; } const sf = e.target.closest('[data-skipfor]'); if (sf) { skipSave(sf); return; }
+  if (e.target.closest('[data-skipcancel]')) { loadPicks(); return; } const us = e.target.closest('[data-unskip]'); if (us) { unskip(us); return; }
+  if (e.target.closest('[data-skiplist]')) { SKIPLIST = !SKIPLIST; loadPicks(); return; }
   const t = e.target.closest('.tile[data-b]'); if (t) detail(ALL[t.dataset.b]); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === TAB) return;
   selectTab(b.dataset.tab); scrollTo(0, Math.min(scrollY, document.querySelector('header').offsetHeight)); });
@@ -1257,6 +1304,7 @@ function start(list, site){
   if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
   if (site.demo) Object.assign(SITE, store.get('sl_site', {}));
   SITE.mine = !!site.mine && !site.demo; SITE.id = site.id || ''; SITE.demo = !!site.demo;
+  SKIPS = Array.isArray(site.skips) ? site.skips.slice() : []; SKIPLIST = false;
   document.body.className = 'mode-shelf' + (LIST ? ' list' : '');
   applyLook();
   const note = [];
@@ -1287,7 +1335,7 @@ function header(){
 /* Phone: one button steps Read → Reading → TBR (skipping lists that are hidden) */
 function cycTabs(){ return [...$('tabs').children].filter(x => !x.hidden); }
 function cycLabel(){ const c = $('cyc'), on = cycTabs().find(x => x.dataset.tab === TAB); c.hidden = $('tabs').hidden || !on; if (c.hidden) return;
-  c.innerHTML = esc(on.firstChild.textContent) + '<span>' + esc(on.lastChild.textContent) + '</span><i>▸</i>';
+  c.innerHTML = '<span class="cl"><b>' + esc(on.firstChild.textContent) + '</b><span>' + esc(on.lastChild.textContent) + '</span></span><i>▸</i>';
   const L = cycTabs(), nx = L[(L.indexOf(on) + 1) % L.length]; c.setAttribute('aria-label', 'Showing ' + on.firstChild.textContent + '. Tap for ' + nx.firstChild.textContent); }
 /* ---------- offline ---------- */
 let COPYAT = 0;
@@ -1307,8 +1355,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=12"></script>
-<script src="js/data.js?v=12"></script>
-<script src="js/games.js?v=12"></script>
-<script src="js/setup.js?v=12"></script>
+<script src="js/import.js?v=13"></script>
+<script src="js/data.js?v=13"></script>
+<script src="js/games.js?v=13"></script>
+<script src="js/setup.js?v=13"></script>
 </body></html>
