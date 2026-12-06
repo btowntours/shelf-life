@@ -26,6 +26,7 @@
         ups.forEach(u => { const mm = u.cell.match(/^([A-Z])(\d+)/), r = +mm[2] - 2, b = m.books[r]; if (!b) return;
           let col = mm[1].charCodeAt(0); u.values.forEach(v => { const f = F[String.fromCharCode(col++)]; if (f) b[f] = (f === 'subj' || f === 'pl') ? String(v).split(' | ').filter(Boolean) : f === 'f' ? (v ? 1 : 0) : f === 'r' ? (v === 'DNF' ? 0 : v === '' ? undefined : +v) : v; }); });
         store.set('sl_mock', m); },
+      setSetting: async (id, k, v) => { await new Promise(r => setTimeout(r, 200)); const m = store.get('sl_mock', { site: {}, books: [] }); m.site[k] = v; store.set('sl_mock', m); },
       upgradeSheet: async () => {}, whoAmI: () => 'test@example.com'
     };
   }

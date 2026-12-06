@@ -9,7 +9,7 @@
   const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets', DRIVE = 'https://www.googleapis.com/drive/v3/files';
   const BOOK_COLS = ['Date read', 'Title', 'Author', 'Series', '#', 'Rating (0-10 or DNF)', 'Status', 'Review', 'Pages', 'Published',
     'Favorite', 'ISBN', 'Cover', 'Open Library', 'Added', 'Subjects', 'Set in', 'Description', 'First line', 'Cover image'];
-  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating'], ['Google account', 'email']];
+  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating'], ['Google account', 'email'], ['Libby library', 'libby']];
   let token = null, tokenExp = 0, tokenClient = null, gisReady = null, email = '';
   try { email = JSON.parse(localStorage.getItem('sl_email') || '""'); } catch (e) {}
   /* Remember sign-in across reloads: Google's access token lasts about an hour, so keep it (and when it runs out)
@@ -120,6 +120,7 @@
   function settingsRows(site) {
     const help = { name: 'Shown on your site ("read by …").', title: 'The big title at the top of your site.', look: 'Library, Leather, Ink or Paperback.',
       font: 'Marquee, Art Deco, Elegant or Typewriter.', rating: '10 stars, 5 stars, Number or Thumbs. Your sheet always keeps 0 to 10.' };
+    help.libby = 'Your library in Libby, picked in Settings on your site.';
     help.email = 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.';
     site = { ...site, email: site.email || email };
     return SETTING_ROWS.map(([label, k]) => [label, site[k] || '', help[k]]);
@@ -213,7 +214,14 @@
   async function removeSkip(id, row) {
     await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Skipped!A' + row + ':E' + row) + ':clear', { method: 'POST', body: '{}' });
   }
+  /* Save one setting (a row of the Settings tab; rows follow SETTING_ROWS, so Libby library is row 8) */
+  async function setSetting(id, k, val) {
+    const i = SETTING_ROWS.findIndex(x => x[1] === k); if (i < 0) throw new Error('Unknown setting');
+    const help = { libby: 'Your library in Libby, picked in Settings on your site.' };
+    await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Settings!A' + (i + 2) + ':C' + (i + 2)) + '?valueInputOption=RAW', { method: 'PUT',
+      body: JSON.stringify({ values: [[SETTING_ROWS[i][0], val, help[k] || '']] }) });
+  }
   const whoAmI = () => email;
 
-  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, addSkip, removeSkip, whoAmI, rowOf, bookOf, BOOK_COLS };
+  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, addSkip, removeSkip, setSetting, whoAmI, rowOf, bookOf, BOOK_COLS };
 })(this);
