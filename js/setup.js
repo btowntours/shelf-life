@@ -27,6 +27,11 @@
           let col = mm[1].charCodeAt(0); u.values.forEach(v => { const f = F[String.fromCharCode(col++)]; if (f) b[f] = (f === 'subj' || f === 'pl') ? String(v).split(' | ').filter(Boolean) : f === 'f' ? (v ? 1 : 0) : f === 'r' ? (v === 'DNF' ? 0 : v === '' ? undefined : +v) : v; }); });
         store.set('sl_mock', m); },
       setSetting: async (id, k, v) => { await new Promise(r => setTimeout(r, 200)); const m = store.get('sl_mock', { site: {}, books: [] }); m.site[k] = v; store.set('sl_mock', m); },
+      findNotes: async () => (store.get('sl_mock', {}).notesId || ''),
+      makeNotes: async () => { const m = store.get('sl_mock', { site: {}, books: [] }); m.notesId = 'MOCKNOTES'; m.notes = m.notes || {}; store.set('sl_mock', m); return 'MOCKNOTES'; },
+      loadNotes: async () => { await new Promise(r => setTimeout(r, 150)); return { ...(store.get('sl_mock', {}).notes || {}) }; },
+      saveNote: async (id, row, b, text) => { await new Promise(r => setTimeout(r, 200)); const m = store.get('sl_mock', { site: {}, books: [] }); m.notes = m.notes || {};
+        if (text) m.notes[row] = { t: b.t, a: b.a || '', v: text }; else delete m.notes[row]; store.set('sl_mock', m); },
       upgradeSheet: async () => {}, whoAmI: () => 'test@example.com'
     };
   }
@@ -109,8 +114,8 @@
     }),
     you: () => ({
       h: 'About you',
-      body: '<label class="fld">Your first name<input id="nm" autocomplete="given-name" maxlength="40" value="' + esc(W.site.name) + '" placeholder="Daniel"><small>Shown on your site as “read by …”.</small></label>'
-        + '<label class="fld">Your site’s title<input id="tt" maxlength="40" value="' + esc(W.site.title) + '"><small>The big title at the top. Keep it, or make it yours, like “Daniel’s Books”.</small></label>',
+      body: '<label class="fld">Your first name<input id="nm" autocomplete="given-name" maxlength="40" value="' + esc(W.site.name) + '" placeholder="Your name"><small>Shown on your site as “read by …”.</small></label>'
+        + '<label class="fld">Your site’s title<input id="tt" maxlength="40" value="' + esc(W.site.title) + '"><small>The big title at the top. Keep it, or make it yours, like “Your Name’s Books”.</small></label>',
       back: 'signin', next: 'Next',
       go: () => { W.site.name = $('nm').value.trim(); W.site.title = $('tt').value.trim() || 'Shelf Life'; wizard('look'); }
     }),

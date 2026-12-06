@@ -117,13 +117,12 @@
     await api(DRIVE + '/' + id + '/permissions', { method: 'POST', body: JSON.stringify({ role: 'reader', type: 'anyone' }) });
     return id;
   }
+  const HELP = { name: 'Shown on your site ("read by …").', title: 'The big title at the top of your site.', look: 'Library, Leather, Ink or Paperback.',
+    font: 'Marquee, Art Deco, Elegant or Typewriter.', rating: '10 stars, 5 stars, Number or Thumbs. Your sheet always keeps 0 to 10.',
+    libby: 'Your library in Libby, picked in Settings on your site.', email: 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.' };
   function settingsRows(site) {
-    const help = { name: 'Shown on your site ("read by …").', title: 'The big title at the top of your site.', look: 'Library, Leather, Ink or Paperback.',
-      font: 'Marquee, Art Deco, Elegant or Typewriter.', rating: '10 stars, 5 stars, Number or Thumbs. Your sheet always keeps 0 to 10.' };
-    help.libby = 'Your library in Libby, picked in Settings on your site.';
-    help.email = 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.';
     site = { ...site, email: site.email || email };
-    return SETTING_ROWS.map(([label, k]) => [label, site[k] || '', help[k]]);
+    return SETTING_ROWS.map(([label, k]) => [label, site[k] || '', HELP[k]]);
   }
   /* A shelf this Google account already made (for a new phone or computer) */
   async function findShelf() {
@@ -217,11 +216,42 @@
   /* Save one setting (a row of the Settings tab; rows follow SETTING_ROWS, so Libby library is row 8) */
   async function setSetting(id, k, val) {
     const i = SETTING_ROWS.findIndex(x => x[1] === k); if (i < 0) throw new Error('Unknown setting');
-    const help = { libby: 'Your library in Libby, picked in Settings on your site.' };
     await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Settings!A' + (i + 2) + ':C' + (i + 2)) + '?valueInputOption=RAW', { method: 'PUT',
-      body: JSON.stringify({ values: [[SETTING_ROWS[i][0], val, help[k] || '']] }) });
+      body: JSON.stringify({ values: [[SETTING_ROWS[i][0], val, HELP[k] || '']] }) });
+  }
+  /* Private notes (v15): a second spreadsheet in the owner's Drive that is never shared, so only they can read it.
+     Row N of the Notes tab belongs to the book in row N of the Books tab (book rows never move). */
+  const NOTE_COLS = ['Book row', 'Title', 'Author', 'Private note', 'Updated'], noteRows = {};
+  async function findNotes(shelfId) {
+    const q = encodeURIComponent("appProperties has { key='shelflife' and value='notes' } and appProperties has { key='shelf' and value='" + String(shelfId).replace(/'/g, '') + "' } and trashed=false");
+    const r = await api(DRIVE + '?q=' + q + '&fields=files(id)&pageSize=1');
+    return ((r.files || [])[0] || {}).id || '';
+  }
+  async function makeNotes(shelfId, title) {
+    const ss = await api(SHEETS, { method: 'POST', body: JSON.stringify({
+      properties: { title: 'Private notes' + (title ? ' for ' + title : '') + ' (Shelf Life)' },
+      sheets: [{ properties: { sheetId: 0, title: 'Notes', gridProperties: { frozenRowCount: 1, rowCount: 2000, columnCount: NOTE_COLS.length } } }] }) });
+    const id = ss.spreadsheetId; noteRows[id] = 2000;
+    await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Notes!A1:E1') + '?valueInputOption=RAW', { method: 'PUT', body: JSON.stringify({ values: [NOTE_COLS] }) });
+    await api(DRIVE + '/' + id + '?fields=id', { method: 'PATCH', body: JSON.stringify({ appProperties: { shelflife: 'notes', shelf: shelfId },
+      description: 'Private notes for your Shelf Life. This file is not shared: only you can see it.' }) });
+    return id;
+  }
+  /* { bookRow: { t, a, v } } */
+  async function loadNotes(id) {
+    const r = await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Notes!A1:E'));
+    const out = {};
+    (r.values || []).forEach((x, i) => { if (i && x[3] && String(x[3]).trim()) out[i + 1] = { t: String(x[1] || ''), a: String(x[2] || ''), v: String(x[3]) }; });
+    return out;
+  }
+  async function saveNote(id, row, b, text, when) {
+    if (!noteRows[id]) { const m = await api(SHEETS + '/' + id + '?fields=sheets(properties(gridProperties))'); noteRows[id] = (((m.sheets || [])[0] || {}).properties || {}).gridProperties.rowCount || 0; }
+    if (row > noteRows[id]) { await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
+      { appendDimension: { sheetId: 0, dimension: 'ROWS', length: row - noteRows[id] + 500 } }] }) }); noteRows[id] = row + 500; }
+    await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Notes!A' + row + ':E' + row) + '?valueInputOption=RAW', { method: 'PUT',
+      body: JSON.stringify({ values: [text ? [row, b.t || '', b.a || '', text, when || ''] : ['', '', '', '', '']] }) });
   }
   const whoAmI = () => email;
 
-  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, addSkip, removeSkip, setSetting, whoAmI, rowOf, bookOf, BOOK_COLS };
+  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, addSkip, removeSkip, setSetting, findNotes, makeNotes, loadNotes, saveNote, whoAmI, rowOf, bookOf, BOOK_COLS };
 })(this);
