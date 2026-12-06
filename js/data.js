@@ -140,11 +140,12 @@
     return root.ShelfImport.parseCSV(await r.text());
   }
   async function loadShelf(id) {
-    const [bt, st] = await Promise.all([csvTab(id, 0), csvTab(id, 1).catch(() => [])]);
+    const [bt, st, kt] = await Promise.all([csvTab(id, 0), csvTab(id, 1).catch(() => []), csvTab(id, SKIP_GID).catch(() => [])]);
     const books = bt.slice(1).map(bookOf).filter(b => b.t);
     const site = {};
     st.slice(1).forEach(r => { const k = String(r[0] || '').trim().toLowerCase(), v = String(r[1] || '').trim();
       const m = SETTING_ROWS.find(x => x[0].toLowerCase() === k); if (m && v) site[m[1]] = v; });
+    site.skips = skipsOf(kt);
     return { books, site };
   }
   /* Save looked-up covers back into the sheet (owner only, when signed in) */
@@ -189,7 +190,30 @@
   async function clearRow(id, row) {
     await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Books!A' + row + ':T' + row) + ':clear', { method: 'POST', body: '{}' });
   }
+  /* Suggestions the owner skipped live in a "Skipped" tab (sheet id 2, made the first time). Older versions ignore it. */
+  const SKIP_GID = 2, SKIP_COLS = ['Title', 'Author', 'Skip until', 'Skipped on', 'Open Library'];
+  function skipsOf(rows) {
+    if (!rows.length || String(rows[0][0]).trim() !== 'Title' || String(rows[0][2]).trim() !== 'Skip until') return [];   // no Skipped tab yet
+    return rows.map((r, i) => ({ t: String(r[0] || '').trim(), a: String(r[1] || '').trim(), until: String(r[2] || '').trim() || 'Forever', on: String(r[3] || '').trim(), k: String(r[4] || '').trim(), row: i + 1 }))
+      .slice(1).filter(x => x.t);
+  }
+  async function addSkip(id, sk) {
+    const meta = await api(SHEETS + '/' + id + '?fields=sheets(properties(sheetId,title))');
+    if (!(meta.sheets || []).some(x => x.properties.sheetId === SKIP_GID)) {
+      await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
+        { addSheet: { properties: { sheetId: SKIP_GID, title: 'Skipped', gridProperties: { frozenRowCount: 1 } } } }] }) });
+      await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Skipped!A1:E1') + '?valueInputOption=RAW', { method: 'PUT', body: JSON.stringify({ values: [SKIP_COLS] }) });
+    }
+    const used = await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Skipped!A:A'));
+    const row = Math.max(2, (used.values || []).length + 1);
+    await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Skipped!A' + row + ':E' + row) + '?valueInputOption=RAW', { method: 'PUT',
+      body: JSON.stringify({ values: [[sk.t, sk.a || '', sk.until, sk.on, sk.k || '']] }) });
+    return row;
+  }
+  async function removeSkip(id, row) {
+    await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Skipped!A' + row + ':E' + row) + ':clear', { method: 'POST', body: '{}' });
+  }
   const whoAmI = () => email;
 
-  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, whoAmI, rowOf, bookOf, BOOK_COLS };
+  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, addSkip, removeSkip, whoAmI, rowOf, bookOf, BOOK_COLS };
 })(this);

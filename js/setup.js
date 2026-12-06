@@ -15,7 +15,9 @@
       signIn: () => new Promise(r => setTimeout(r, 300)), signedIn: () => true, findShelf: async () => null,
       createShelf: async (site, books, step) => { for (const s of ['Making your spreadsheet', 'Adding your books', 'Tidying it up', 'Opening it to people with your link']) { step(s); await new Promise(r => setTimeout(r, 350)); }
         store.set('sl_mock', { site, books }); return 'MOCK'; },
-      loadShelf: async () => { const m = store.get('sl_mock', { site: {}, books: [] }); return { site: m.site, books: m.books.map((b, i) => ({ ...b, row: i + 2 })).filter(b => b.t) }; },
+      loadShelf: async () => { const m = store.get('sl_mock', { site: {}, books: [] }); return { site: { ...m.site, skips: (m.skips || []).map((x, i) => ({ ...x, row: i + 2 })).filter(x => x.t) }, books: m.books.map((b, i) => ({ ...b, row: i + 2 })).filter(b => b.t) }; },
+      addSkip: async (id, sk) => { await new Promise(r => setTimeout(r, 200)); const m = store.get('sl_mock', { site: {}, books: [] }); m.skips = m.skips || []; m.skips.push(sk); store.set('sl_mock', m); return m.skips.length + 1; },
+      removeSkip: async (id, row) => { const m = store.get('sl_mock', { site: {}, books: [] }); (m.skips || [])[row - 2] = { t: '' }; store.set('sl_mock', m); },
       addBooks: async (id, books) => { await new Promise(r => setTimeout(r, 250)); const m = store.get('sl_mock', { site: {}, books: [] }); const start = m.books.length + 2; m.books.push(...books.map(b => ({ ...b, row: undefined }))); store.set('sl_mock', m); return start; },
       clearRow: async (id, row) => { const m = store.get('sl_mock', { site: {}, books: [] }); m.books[row - 2] = { t: '' }; store.set('sl_mock', m); },
       sheetUrl: () => '#',
