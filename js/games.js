@@ -16,6 +16,7 @@
   const descOf = b => String(b.desc || info(b).desc || '').trim();
   const coverUrl = b => { const o = info(b), ol = c => 'https://covers.openlibrary.org/b/id/' + c + '-M.jpg';
     return b.img || (b.c ? ol(b.c) : '') || o.img || (o.c ? ol(o.c) : ''); };
+  const fullD = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
   const dateTxt = d => { const p = String(d || '').split('-'); return p.length === 3 ? C.MON[p[1] - 1] + ' ' + Number(p[2]) + ', ' + p[0] : ''; };
   const who = () => C.SITE.mine ? 'you' : (C.SITE.name || 'they');
   const STOP = new Set('the a an of and in on to for with at by from is it its his her my your our their this that into over under who what when where why how not no'.split(' '));
@@ -44,7 +45,7 @@
       short: 'Needs more books with page counts.', best: v => v + ' in a row', play: () => duel('longer') },
     { id: 'first', ico: '📅', name: 'Which Came Out First?', blurb: 'Two books. Tap the one published first. How long can you keep going?', ok: b => year(b) > 0, need: 6,
       short: 'Needs more books with a publishing year.', best: v => v + ' in a row', play: () => duel('first') },
-    { id: 'timeline', ico: '🧭', name: 'Timeline', blurb: 'Put five books in order: when they came out, or when they were read.', ok: b => year(b) > 0 || !!b.d, need: 8,
+    { id: 'timeline', ico: '🧭', name: 'Timeline', blurb: 'Put five books in order: when they came out, or when they were read.', ok: b => year(b) > 0 || fullD(b.d), need: 8,
       short: 'Needs more books with a year or a date read.', best: v => v + ' of 25', play: () => timelineStart() },
     { id: 'cover', ico: '🖼️', name: 'Cover Reveal', blurb: 'A blurry cover comes into focus. Name it fast for more points.', ok: b => !!coverUrl(b), need: 6,
       short: 'Needs more books with covers.', best: v => v + ' of 40', play: coverReveal },
@@ -131,7 +132,7 @@
     if (year(b)) f.push('Published ' + year(b));
     if (pages(b)) f.push(fmt(pages(b)) + ' pages');
     if (b.s) f.push('Book ' + (b.n || '?') + ' of a series');
-    if (b.d) f.push('Read ' + C.MON[b.d.slice(5, 7) - 1] + ' ' + b.d.slice(0, 4));
+    if (b.d) f.push('Read ' + (b.d.length >= 7 ? C.MON[b.d.slice(5, 7) - 1] + ' ' : '') + b.d.slice(0, 4));
     if (s) f.push((C.SITE.mine ? 'You' : (C.SITE.name || 'Rated')) + (C.SITE.mine || C.SITE.name ? ' rated it ' : ' ') + C.rateText(s));
     else if (b.st === 'DNF') f.push('Didn’t finish');
     return f;
@@ -222,7 +223,7 @@
 
   /* ---------- Timeline: tap five books from oldest to newest ---------- */
   function timelineStart(mode) {
-    const g = game('timeline'), L = shelf(), nPub = new Set(L.filter(b => year(b)).map(year)).size, nRead = new Set(L.filter(b => b.d).map(b => b.d)).size;
+    const g = game('timeline'), L = shelf(), nPub = new Set(L.filter(b => year(b)).map(year)).size, nRead = new Set(L.filter(b => fullD(b.d)).map(b => b.d)).size;
     const canPub = nPub >= 8, canRead = nRead >= 8;
     if (mode || canPub !== canRead) { timeline(mode || (canPub ? 'pub' : 'read')); return; }
     frame(g, '', '<p class="gq">Put books in order by…</p><div class="gmodes"><button class="gcard" data-m="pub"><span class="gico" aria-hidden="true">📅</span><span class="gtx"><b>When they came out</b><span>Oldest publishing year first.</span></span></button>'
@@ -230,7 +231,7 @@
     $('gplay').querySelectorAll('[data-m]').forEach(el => el.onclick = () => timeline(el.dataset.m));
   }
   function timeline(mode) {
-    const g = game('timeline'), pub = mode === 'pub', val = pub ? year : (b => b.d || ''), L = shelf().filter(b => val(b));
+    const g = game('timeline'), pub = mode === 'pub', val = pub ? year : (b => fullD(b.d) ? b.d : ''), L = shelf().filter(b => val(b));
     const ROUNDS = 5, N = 5;
     let round = 0, got = 0;
     const deal = () => { const out = [], seen = new Set(); for (const b of shuffle(L)) { if (seen.has(val(b))) continue; seen.add(val(b)); out.push(b); if (out.length === N) break; } return out; };

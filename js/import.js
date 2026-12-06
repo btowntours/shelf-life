@@ -40,7 +40,7 @@
     if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
     m = v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
     if (m) { let y = m[3]; if (y.length === 2) y = (+y > 50 ? '19' : '20') + y; return y + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0'); }
-    m = v.match(/^(\d{4})$/); if (m) return m[1] + '-01-01';
+    m = v.match(/^(\d{4})$/); if (m) return m[1];
     const d = new Date(v); if (!isNaN(d)) return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     return '';
   }

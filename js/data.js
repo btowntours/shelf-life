@@ -12,6 +12,14 @@
   const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating'], ['Google account', 'email']];
   let token = null, tokenExp = 0, tokenClient = null, gisReady = null, email = '';
   try { email = JSON.parse(localStorage.getItem('sl_email') || '""'); } catch (e) {}
+  /* Remember sign-in across reloads: Google's access token lasts about an hour, so keep it (and when it runs out)
+     on this device until then. On Android, Google's sign-in tab can drop you on another tab, and coming back
+     shouldn't mean signing in again. */
+  const TOK = 'sl_tok';
+  function keepToken() { try { localStorage.setItem(TOK, JSON.stringify({ t: token, exp: tokenExp })); } catch (e) {} }
+  function forgetToken() { token = null; tokenExp = 0; try { localStorage.removeItem(TOK); } catch (e) {} }
+  try { const k = JSON.parse(localStorage.getItem(TOK) || 'null');
+    if (k && k.t && k.exp > Date.now()) { token = k.t; tokenExp = k.exp; } else if (k) localStorage.removeItem(TOK); } catch (e) {}
 
   function loadGIS() {
     if (gisReady) return gisReady;
@@ -30,7 +38,7 @@
         callback: r => {
           if (r.error) return rej(new Error(r.error === 'access_denied' ? 'Sign-in was cancelled.' : 'Google sign-in didn’t work (' + r.error + ').'));
           if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return rej(new Error('Shelf Life needs the Google Drive permission to make your spreadsheet. Please tick the box and try again.'));
-          token = r.access_token; tokenExp = Date.now() + (r.expires_in - 60) * 1000;
+          token = r.access_token; tokenExp = Date.now() + (r.expires_in - 60) * 1000; keepToken();
           fetch(DRIVE.replace('/files', '/about') + '?fields=user(emailAddress)', { headers: { Authorization: 'Bearer ' + token } })
             .then(x => x.ok ? x.json() : null).then(j => { const e = j && j.user && j.user.emailAddress; if (e) { email = e; try { localStorage.setItem('sl_email', JSON.stringify(e)); } catch (er) {} } })
             .catch(() => {}).finally(() => res(token));
@@ -40,11 +48,17 @@
       tokenClient.requestAccessToken({ prompt: '' });
     }));
   }
-  const signedIn = () => !!token && Date.now() < tokenExp;
+  const signedIn = () => { if (token && Date.now() >= tokenExp) forgetToken(); return !!token; };
+  /* Sign out on this device (forgets the saved sign-in) */
+  function signOut() {
+    const t = token; forgetToken();
+    try { if (t && root.google && google.accounts && google.accounts.oauth2) google.accounts.oauth2.revoke(t, () => {}); } catch (e) {}
+  }
   async function api(url, opt) {
     if (!signedIn()) throw new Error('Please sign in again.');
     opt = opt || {};
     const r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+    if (r.status === 401) { forgetToken(); throw new Error('Your Google sign-in ran out. Please try again.'); }
     if (!r.ok) {
       let m = ''; try { m = (await r.json()).error.message; } catch (e) {}
       throw new Error('Google said: ' + (m || r.status));
@@ -71,6 +85,7 @@
   function normDate(v) {
     if (!v) return '';
     if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
+    if (/^\d{4}(\.0+)?$/.test(v)) return v.slice(0, 4); // just the year (e.g. 2019)
     const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return m[3] + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0');
     const d = new Date(v); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
@@ -176,5 +191,5 @@
   }
   const whoAmI = () => email;
 
-  root.ShelfData = { signIn, signedIn, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, whoAmI, rowOf, bookOf, BOOK_COLS };
+  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, whoAmI, rowOf, bookOf, BOOK_COLS };
 })(this);
