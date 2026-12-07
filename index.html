@@ -232,6 +232,7 @@ body[data-look=paperback] .cov{box-shadow:0 8px 18px rgba(80,50,20,.25)}
   #grid .blank b{font-size:10px}#grid .blank i{font-size:9px}#grid .blank{padding:7px 5px 6px 9px}.addtile .cov{font-size:11px}}
 @media (min-width:701px) and (max-width:1000px){#grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 </style>
+<div class="awnote" id="awnote" aria-live="polite" hidden></div>
 <main id="grid" aria-label="Your books"></main>
 
 <style>
@@ -463,6 +464,19 @@ body.recs #grid{display:block;padding:14px 16px 40px}
 .genlbl{font-size:13px;font-weight:700;margin:12px 0 6px}
 .olderq{text-align:center;padding:14px 8px 10px}.olderq p{margin:0 0 10px}
 .clubchips .clubc.on{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 20%,transparent);font-weight:700}
+/* v27: awards */
+.awards{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+.aw{display:inline-block;max-width:100%;border-radius:4px 999px 999px 4px;padding:5px 12px 5px 9px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1.25;border:1px solid var(--brass);text-align:left}
+.aw.win{background:var(--brass);color:var(--on)}.aw.short{background:transparent;color:var(--brass)}
+.aw small{font-weight:600;opacity:.8;white-space:nowrap;margin-left:4px;display:inline-block}
+.aw:hover,.aw:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.tile .cov{position:relative}
+.awc{position:absolute;left:6px;bottom:6px;z-index:2;background:var(--brass);color:var(--on);font-size:10px;font-weight:800;border-radius:3px;padding:2px 6px;letter-spacing:.03em;box-shadow:0 2px 6px rgba(0,0,0,.4);pointer-events:none}
+.awc.short{background:var(--bg);color:var(--brass);border:1px solid var(--brass)}
+.awnote{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;padding:12px 16px 0;color:var(--muted);font-size:14px}.awnote b{color:var(--ink)}.awnote[hidden]{display:none}body.recs .awnote{display:none}
+.afl{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.afl::-webkit-scrollbar{display:none}
+.afl .chip{cursor:pointer;flex:none;font-family:inherit}.afl .chip.on{background:var(--brass);color:var(--on);border-color:var(--brass);font-weight:700}
+@media (max-width:700px){.awc{font-size:9px;padding:1px 4px;left:4px;bottom:4px}.awnote{padding:10px 10px 0;font-size:13px}.aw{font-size:12px;padding:4px 10px 4px 8px}}
 @media (max-width:700px){body.recs #grid{padding:10px 8px 24px}.rsec{padding:12px 10px 6px;border-radius:10px}.rgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.rgrid .pick{font-size:12px}.rgrid .pick small{font-size:11px}.rgrid .addbtn{padding:5px 8px;font-size:11.5px}.rsec h3{font-size:19px}}
 </style>
 <div class="ov" id="dov" role="dialog" aria-modal="true" aria-labelledby="dtitle"><div class="panel">
@@ -971,7 +985,7 @@ function tile(b){
   if (b.st === 'Want to read'){ const pr = predict(b); under = '<div class="likely" style="color:' + color(pr.v) + '">Likely ' + rateText(pr.v) + '<small>' + esc(pr.tag) + '</small></div>'; }
   else under = stars(score(b)) + '<div class="gdate">' + esc(dShort(b)) + '</div>';
   const w = b.st === 'Want to read' ? libw(b) : '';
-  return '<button class="tile' + (b.f ? ' fav' : '') + '" data-b="' + b.i + '"' + (w ? ' data-lk="' + esc(key(b)) + '"' : '') + ' aria-label="' + esc(b.t + ' by ' + b.a) + '"><div class="cov">' + coverHtml(b) + '</div>' + w + under + '</button>';
+  return '<button class="tile' + (b.f ? ' fav' : '') + '" data-b="' + b.i + '"' + (w ? ' data-lk="' + esc(key(b)) + '"' : '') + ' aria-label="' + esc(b.t + ' by ' + b.a) + '"><div class="cov">' + coverHtml(b) + (render.awks ? awBadge(b) : '') + '</div>' + w + under + '</button>';
 }
 function val(b, k){
   if (k === 'date') return b.d || '';
@@ -988,7 +1002,8 @@ function filtered(){
   /* #robots = books with that tag (owner only). Plain words = title, author, series, subjects, review, and the owner's notes and tags. */
   const hit = b => !q || (tq !== null ? tagsOf(b).some(t => t.startsWith(tq)) && (tq || tagsOf(b).length)
     : (b.t + ' ' + b.a + ' ' + (b.s || '') + ' ' + ((OL[key(b)] || {}).s || b.subj || []).join(' ') + ' ' + (b.v || '') + (SITE.mine ? ' ' + noteOf(b) : '')).toLowerCase().includes(q));
-  let L = (TAB === 'next' ? WANT : TAB === 'now' ? BOOKS.filter(b => b.st === 'Reading') : BOOKS.filter(b => b.st !== 'Reading')).filter(hit);
+  const awk = tq === null ? awQuery() : null, hit2 = awk ? b => hit(b) || awHitB(b, awk).length > 0 : hit;
+  let L = (TAB === 'next' ? WANT : TAB === 'now' ? BOOKS.filter(b => b.st === 'Reading') : BOOKS.filter(b => b.st !== 'Reading')).filter(hit2);
   if (TAB === 'next' && AVAIL && SITE.mine && libby()) L = L.filter(b => libaGet(b) === 'ok');
   const empty = b => { if (sortKey === 'date') return false; const v = val(b, sortKey); return v === '' || v === 0 || v === -1; };
   L.sort((x, y) => { const ex = empty(x), ey = empty(y); if (ex !== ey) return ex ? 1 : -1;
@@ -1002,8 +1017,9 @@ function setSorts(){ $('sort').innerHTML = (TAB === 'next' ? SORTSN : TAB === 'n
 function render(){
   MS = null;
   const rc = TAB === 'recs'; document.body.classList.toggle('recs', rc); $('sort').hidden = rc;
-  if (rc) { $('asec').hidden = true; shown = []; $('count').textContent = ''; if (!$('rgen')) $('grid').innerHTML = recsHtml(); loadRecs(); return; }
-  shown = filtered(); availBar();
+  if (rc) { $('asec').hidden = true; awNote(); shown = []; $('count').textContent = ''; if (!$('rgen')) $('grid').innerHTML = recsHtml(); loadRecs(); return; }
+  if (awOn()) awLoad();
+  shown = filtered(); availBar(); awNote();
   const nx = TAB === 'next', nw = TAB === 'now', cols = nx ? COLSN : nw ? COLSR : COLS, bare = !query.trim() && !(nx && AVAIL);
   if (nx && SITE.mine && libby()) (AVAIL ? WANT : shown.slice(0, LIST ? listLimit : 400)).forEach(libaWant);
   $('count').textContent = fmt(shown.length) + (nx ? (AVAIL ? ' available' : ' to read') : nw ? ' reading' : shown.length === 1 ? ' book' : ' books');
@@ -1046,7 +1062,7 @@ function detail(b, refresh){
   if (b.g) facts.push('Goodreads <b>' + b.g + '★</b>');
   let h = '<div class="dwrap"><div class="dcov"><div class="cov">' + coverHtml(b, 'L') + '</div></div><div class="dtext">'
     + '<div class="drate">' + stars(s) + (s ? '<span class="big">' + rateMine(s) + (SITE.rating === 'thumbs' ? '' : '<small> / ' + rmax() + '</small>') + '</span>' : '')
-    + (b.st === 'Reading' ? '<span class="chip">Reading now</span>' : '') + (w ? '<span class="chip">On TBR</span>' : '') + (b.f ? '<span class="chip">★ Favorite</span>' : '') + '</div>'
+    + (b.st === 'Reading' ? '<span class="chip">Reading now</span>' : '') + (w ? '<span class="chip">On TBR</span>' : '') + (b.f ? '<span class="chip">★ Favorite</span>' : '') + '</div>' + ribbons(b)
     + '<p class="by2">by <button class="link" data-author="' + esc(b.a) + '">' + esc(b.a) + '</button>' + (b.a ? ' <a class="wk" href="' + wiki(b.a) + '" target="_blank" rel="noopener" aria-label="' + esc(firstAuthor(b.a)) + ' on Wikipedia">Wikipedia ↗</a>' : '') + '</p>'
     + (b.s ? '<p class="by2">Book ' + esc(b.n || '?') + ' of <button class="link" data-series="' + esc(b.s) + '">' + esc(b.s) + '</button></p>' : '')
     + '<div class="facts">' + facts.map(f => '<span>' + f + '</span>').join('') + '</div>'
@@ -1356,6 +1372,100 @@ function asDraw(){
     fixCovers(box); })
     .catch(() => { if (asName() === a) box.innerHTML = head + '<p class="small">Couldn’t reach the book lookups right now. Try again later.</p>'; });
 }
+/* v27: awards. awards.json (shipped with the site) holds winners and shortlists since 2000 for the big literary, genre, nonfiction and audio awards,
+   plus Goodreads Choice winners. Owner only: ribbons on a book's details, search by award name, and a "Latest award winners & shortlists"
+   section in Recs. Books match by title (subtitle ignored) + an author's last name, the same way onShelf does. */
+let AWD = null, AWP = null, AWX = null, AWF = 'All', AWALL = false;
+const AWQS = { booker: ['booker', 'man booker'], intbooker: ['international booker', 'booker'], nbaf: ['national book award', 'nba'], nban: ['national book award', 'nba'], pulf: ['pulitzer'], puln: ['pulitzer'],
+  womens: ['women’s prize', 'womens prize', 'women\'s prize', 'orange prize', 'baileys'], nbcc: ['national book critics circle', 'critics circle', 'nbcc'], hugo: ['hugo'], nebula: ['nebula'], edgar: ['edgar'], edgar1: ['edgar'],
+  stoker: ['bram stoker', 'stoker'], stoker1: ['bram stoker', 'stoker'], baillie: ['baillie gifford', 'samuel johnson'], goodreads: ['goodreads choice', 'goodreads'], rita: ['rita'], audie: ['audie', 'audies'], grammy: ['grammy', 'grammys'] };
+/* Goodreads and Audie categories → the site's genres; ! = shows in Recs only when that genre is a favorite */
+const AWGEN = { 'Fiction': '', 'Historical Fiction': 'histfic', 'Mystery & Thriller': 'mystery,thriller', 'Romance': 'romance', 'Romantasy': '!romance,fantasy', 'Fantasy': 'fantasy', 'Paranormal Fantasy': 'fantasy',
+  'Science Fiction': 'scifi', 'Horror': 'horror', 'Humor': 'humor', 'Memoir & Autobiography': 'bio', 'Memoir': 'bio', 'History & Biography': 'history,bio', 'Science & Technology': 'science', 'Graphic Novel': '!graphic',
+  'Graphic Novel & Comics': '!graphic', 'Poetry': 'poetry', 'Food & Cooking': 'cooking', 'Business': 'business', 'Young Adult Fiction': '!ya', 'Young Adult Fantasy': '!ya', 'Young Adult Fantasy & Science Fiction': '!ya',
+  'Young Adult Fantasy & Sci-Fi': '!ya', 'Young Adult Series': '!ya', 'Young Adult': '!ya', 'Children\'s': '!kids', 'Children\'s & Middle Grade': '!kids', 'Middle Grade & Children\'s': '!kids', 'Picture Book': '!kids', 'Picture Books': '!kids',
+  'Chick Lit': 'romance', 'Mystery': 'mystery', 'Thriller or Suspense': 'thriller', 'Literary Fiction & Classics': 'literary' };
+const awOn = () => SITE.mine && !SITE.demo;
+const awFix = t => String(t || '').toLowerCase().replace(/[‘’`]/g, '\'');
+function awLoad(){
+  if (AWP || !awOn()) return AWP;
+  AWP = fetch('awards.json?v=' + VERSION).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(j => {
+    AWD = j; AWX = new Map();
+    j.b.forEach(r => { const e = { k: r[0], y: r[1], w: r[2], t: r[3], a: r[4], c: r[5] || '' }, n = norm(e.t);
+      String(e.a).split(/,| and | & /).map(x => lastName(x)).filter(Boolean).forEach(l => { const id = n + '|' + l, L = AWX.get(id); if (L) L.push(e); else AWX.set(id, [e]); }); });
+    if (OPEN && $('dov').classList.contains('open') && !EDIT) detail(OPEN, true);
+    if (TAB === 'recs') drawAw(); else if (query.trim()) render();
+  }).catch(() => { AWP = null; });
+  return AWP;
+}
+/* every award a book won or was shortlisted for: winners first, newest first */
+function awardsOf(b){
+  if (!AWX || !b || !b.t) return [];
+  const n = norm(b.t), seen = new Set(), out = [];
+  String(b.a || '').split(/,| and | & /).map(x => lastName(x)).filter(Boolean).forEach(l => (AWX.get(n + '|' + l) || []).forEach(e => { const id = e.k + e.y + e.c + e.w; if (!seen.has(id)) { seen.add(id); out.push(e); } }));
+  return out.sort((x, y) => y.w - x.w || y.y - x.y);
+}
+const awName = e => AWD.a[e.k][0] + (e.c ? ' · ' + e.c : '');
+const awFam = e => AWD.a[e.k][1];
+const awSl = e => e.w ? 'Winner' : AWD.a[e.k][2];
+/* award keys whose names a search matches: 4+ letters of a name, or a whole short name like "nba" */
+function awQuery(){
+  if (!AWD || !awOn()) return null;
+  const q = awFix(query.trim().replace(/\s+/g, ' ')); if (q.length < 3 || q[0] === '#') return null;
+  const ks = Object.keys(AWQS).filter(k => AWD.a[k] && AWQS[k].some(x => x === q || (q.length >= 4 && x.startsWith(q))));
+  return ks.length ? ks : null;
+}
+const awHitB = (b, ks) => awardsOf(b).filter(e => ks.includes(e.k));
+function ribbons(b){
+  const L = awOn() ? awardsOf(b) : []; if (!L.length) return '';
+  return '<div class="awards">' + L.map(e => '<button class="aw ' + (e.w ? 'win' : 'short') + '" data-awq="' + esc(AWQS[e.k][0]) + '" title="See every book on your shelf with this award">' + (e.w ? '🏆 ' : '🎗 ') + esc(awName(e)) + ' <small>' + esc(awSl(e)) + ' ' + e.y + '</small></button>').join('') + '</div>';
+}
+/* the small corner badge on a cover while searching by award */
+function awBadge(b){
+  const ks = render.awks; if (!ks) return ''; const e = awHitB(b, ks)[0]; if (!e) return '';
+  return '<span class="awc' + (e.w ? '' : ' short') + '">' + (e.w ? '🏆 ' : 'SL ') + e.y + '</span>';
+}
+function awNote(){
+  const box = $('awnote'); if (!box) return;
+  const ks = TAB === 'recs' ? null : awQuery(); render.awks = ks;
+  if (!ks) { box.hidden = true; box.innerHTML = ''; return; }
+  const hit = shown.filter(b => awHitB(b, ks).length), w = hit.filter(b => awHitB(b, ks).some(e => e.w)).length, fams = [...new Set(ks.map(k => AWD.a[k][1]))];
+  const where = TAB === 'next' ? 'on your TBR' : TAB === 'now' ? 'that you’re reading' : 'on your shelf';
+  const parts = [w ? '<b>' + fmt(w) + ' winner' + (w === 1 ? '' : 's') + '</b>' : '', hit.length - w ? '<b>' + fmt(hit.length - w) + ' shortlisted</b>' : ''].filter(Boolean).join(' and ');
+  const Y = new Date().getFullYear(), live = ks.some(k => AWD.b.some(r => r[0] === k && r[1] >= Y - 1));
+  box.innerHTML = '<span>🏆 ' + (hit.length ? parts + ' ' + where : 'None ' + where + ' yet') + ' for <b>' + esc(fams.join(' & ')) + '</b></span>'
+    + (live ? '<button class="link" data-awgo="' + esc(fams[0]) + '">See the latest in Recs →</button>' : '');
+  box.hidden = false;
+}
+/* Recs: the newest year of each award (still-running ones only), not on the shelf, not Skipped, Goodreads/Audie categories by Settings → genres */
+function awLatest(){
+  if (!AWD) return [];
+  const Y = new Date().getFullYear(), top = {}, P = genrePrefs();
+  AWD.b.forEach(r => { if (!top[r[0]] || r[1] > top[r[0]]) top[r[0]] = r[1]; });
+  const ok = c => { const g = AWGEN[c]; if (g === undefined || g === '') return true; const need = g[0] === '!', ids = g.replace('!', '').split(',');
+    if (ids.some(x => P.hide.includes(x))) return false; return !need || ids.some(x => P.fav.includes(x)); };
+  const seen = new Set();
+  return AWD.b.filter(r => top[r[0]] >= Y - 1 && r[1] === top[r[0]] && (!r[5] || ok(r[5])))
+    .map(r => ({ t: r[3], a: String(r[4]).split(/,| and | & /)[0].trim(), aa: r[4], y: r[1], c: 0, k: '', aw: { k: r[0], y: r[1], w: r[2], c: r[5] || '' } }))
+    .filter(s => { const id = recKey(s) + s.aw.k; if (seen.has(id)) return false; seen.add(id); return recOk(s); })
+    .sort((x, y) => y.aw.w - x.aw.w || Object.keys(AWD.a).indexOf(x.aw.k) - Object.keys(AWD.a).indexOf(y.aw.k));
+}
+function drawAw(){
+  const box = $('raw'); if (!box) return;
+  if (!awOn()) { box.remove(); return; }
+  if (box.querySelector('.skipq')) return;
+  const head = '<div class="ph"><h3>Latest award winners &amp; shortlists</h3></div><p class="cdesc">The newest winners and shortlisted books from ' + (AWD ? 'each award' : 'the big book awards') + ' that aren’t on your shelf yet. Goodreads and Audie categories follow your <button class="link" data-gogenres="1">genres</button>.</p>';
+  if (!AWD) { box.innerHTML = head + (AWP ? stillLine('Loading the award lists…') : '<p class="small">Couldn’t load the award lists. Try again later.</p>'); awLoad(); return; }
+  const L = awLatest().filter(recHit), fams = [...new Set(L.map(s => AWD.a[s.aw.k][1]))];
+  if (AWF !== 'All' && !fams.includes(AWF)) AWF = 'All';
+  /* under All, Audie genre categories show just their winners (the Audie chip shows their finalists too) */
+  const V = L.filter(s => AWF === 'All' ? !(s.aw.k === 'audie' && s.aw.c !== 'Audiobook of the Year' && !s.aw.w) : AWD.a[s.aw.k][1] === AWF), cap = AWF === 'All' && !AWALL ? 36 : 999;
+  box.innerHTML = head + (fams.length > 1 ? '<div class="afl" role="group" aria-label="Award">' + ['All', ...fams].map(f => '<button class="chip' + (f === AWF ? ' on' : '') + '" data-awf="' + esc(f) + '">' + esc(f) + '</button>').join('') + '</div>' : '')
+    + (V.length ? '<div class="rgrid">' + V.slice(0, cap).map(s => pickCard(s, (s.aw.w ? '🏆 ' : '🎗 ') + awName(s.aw) + ' · ' + (s.aw.w ? 'winner' : AWD.a[s.aw.k][2].toLowerCase()) + ' ' + s.aw.y, 1, s.aa)).join('') + '</div>'
+      + (V.length > cap ? '<p style="text-align:center"><button class="pill" data-awall="1">Show all ' + fmt(V.length) + '</button></p>' : '')
+      : '<p class="small">' + (query.trim() ? 'No award books match that search.' : 'You have every one of them already!') + '</p>');
+  recCount(); fixCovers(box);
+}
 const SERC = {};
 /* v24: box sets, omnibus editions and bundles ("Books 1-3", "Book 1-3", "Box Set", "Omnibus", "Collection", "Trilogy") */
 const BUNDLE = /\bbooks?\s*#?\d+\s*(-|–|—|to|&|and|through)\s*#?\d+|\bbox(ed)?[\s-]*set\b|\bboxset\b|\bomnibus\b|\bcollection\b|\btrilogy\b|\b\d+[\s-]+books?\b|\b(two|three|four|five|six)[\s-]+books?\b|\bvolumes?\s*\d+\s*(-|–|to|&|and)\s*\d+/i;
@@ -1604,9 +1714,10 @@ const stillLine = t => '<p class="rmore" role="status">' + t + '</p>';
 function recsHtml(){
   return '<section class="rsec" id="rsoon"><h3>Coming soon from your authors</h3>' + stillLine('Looking for new books by the authors you’ve read…') + '</section>'
     + '<section class="rsec" id="rclubs"></section>'
+    + (awOn() ? '<section class="rsec" id="raw"></section>' : '')
     + '<section class="rsec" id="rgen"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3>' + stillLine('Finding new books you might like…') + '</section>';
 }
-function loadRecs(){ if (TAB !== 'recs' || !$('rgen')) return; drawSoon(true); csRun(); drawClubs(); drawGen(); }
+function loadRecs(){ if (TAB !== 'recs' || !$('rgen')) return; drawSoon(true); csRun(); drawClubs(); drawAw(); drawGen(); }
 function drawSoon(force){
   const box = $('rsoon'); if (!box || (!force && box.querySelector('.skipq'))) return;   // don't redraw under an open Skip question
   const t = today(), L = csItems().filter(recOk);
@@ -2602,7 +2713,7 @@ function skipSetHtml(){
 $('lbody').addEventListener('click', e => { const us = e.target.closest('[data-unskip]'); if (us) unskip(us); });
 
 /* ---------- fill in my books ---------- */
-const VERSION = '26';
+const VERSION = '27';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2745,6 +2856,7 @@ function look(){
     ['How do I change the look for everyone?', 'Pick a theme, title font or rating style here. It’s saved to the Settings tab of your spreadsheet, so every device and visitor sees it. Visitors can try a different look, but only on their own device.'],
     ['What are private notes?', 'Open any book and tap “✎ Edit” (or “+ Add a review or notes”). The Review & notes box has a lock: 🔒 Private (the way new text starts) or 🔓 Public, which shows on your shelf as your review. Tap the lock to switch. Private notes are kept in a second spreadsheet in your Google Drive called “Private notes”, which is never shared, so visitors can’t see them, even with your sheet’s link. Your search finds words in your notes too.'],
     ['Where do reviews go when I import books?', 'Into your private notes, so only you see them. That goes for Goodreads, StoryGraph, other spreadsheets and pasted lists, and for the books you bring in when you first set up your shelf. To share one, open the book, tap “✎ Edit”, and tap the lock on its Review & notes box to make it 🔓 Public. Reviews already on your shelf stay as they are.'],
+    ['Where do the award ribbons come from?', 'Shelf Life ships with a list of winners and shortlisted books since 2000 for the Booker, International Booker, National Book Award, Pulitzer, Women’s Prize, National Book Critics Circle, Hugo, Nebula, Edgar, Bram Stoker, Baillie Gifford, RITA (until it ended in 2019), Audie and Grammy audiobook awards, plus Goodreads Choice winners. It comes from Wikipedia’s award pages and is updated after each award season. A book gets a ribbon when its title and an author’s last name match. Search an award’s name (like “booker” or “hugo”) to see every book on your shelf that won or was shortlisted, and Recs shows the latest winners and shortlists you don’t have yet. Only the shelf’s owner sees the ribbons.'],
     ['Why does Google ask me to choose an account now and then?', 'Shelf Life keeps your Google sign-in for about an hour at a time. When it runs out, the next thing you add or change asks Google for a fresh one. Usually that happens without any screen. If you have more than one Google account signed in on the device, Google may show the account list. Pick the account your shelf is in.'],
     ['How do #tags work?', 'Type a # word in a review or a private note, like #beach or #bookclub, or tap one of the tag buttons under the note box. It turns into a tap-able tag (only you see tags). Tap one to see every book with it, type # in search to pick a tag, or see your tags in Stats → My favorites. Capitals don’t matter.'],
     ['Can I make my own lists?', 'Yes, with #hashtags. Add a word like #beach, #bookclub or #favorites-2026 to a book’s review or private note (open the book, tap ✎ Edit). Every hashtag works like a list: type it in the search box to see just those books, tap a hashtag on any book to see them all, and find your most-used ones in Stats → My favorites → Tags. A book can be on as many lists as you like. Only you see hashtags.'],
@@ -2857,11 +2969,15 @@ document.addEventListener('click', e => { if (!e.target.closest('[data-gofill]')
 /* The title plate goes back to the top of the main (Read) list */
 const plateGo = () => { if (!document.body.classList.contains('mode-shelf')) return; if (TAB !== 'read' && !$('tabs').hidden) selectTab('read'); scrollTo({ top: 0, behavior: 'smooth' }); };
 $('plate').onclick = plateGo; $('plate').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); plateGo(); } };
+/* v27: an award ribbon searches the shelf for that award; "See the latest in Recs" opens Recs on that award */
+function awSearch(q, tab){ $('q').value = q; $('qx').hidden = false; query = q; qTags(); listLimit = 200; if (TAB !== tab) selectTab(tab); else render(); scrollTo(0, 0); }
+$('awnote').addEventListener('click', e => { const g = e.target.closest('[data-awgo]'); if (!g) return; AWF = g.dataset.awgo; AWALL = false; $('q').value = ''; $('qx').hidden = true; query = ''; qTags(); selectTab('recs'); setTimeout(() => { const r = $('raw'); if (r) scrollTo({ top: r.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--barh')) || 63) - 10 }); }, 60); });
 $('asec').addEventListener('click', e => { const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
   const inf = e.target.closest('.pick[data-info]'); if (inf && (e.target.closest('.cov') || e.target.closest('.ptx b'))) recInfo(SUG[inf.dataset.info]); });
-$('grid').addEventListener('click', e => { if (e.target.closest('#addtile')) { if (!noNet()) addPanel(); return; } const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
+$('grid').addEventListener('click', e => { if (e.target.closest('#addtile')) { if (!noNet()) addPanel(); return; }
+  const af = e.target.closest('[data-awf]'); if (af) { AWF = af.dataset.awf; AWALL = false; drawAw(); return; } if (e.target.closest('[data-awall]')) { AWALL = true; drawAw(); return; } const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
   const sk = e.target.closest('[data-skip]'); if (sk) { skipAsk(sk); return; } const sf = e.target.closest('[data-skipfor]'); if (sf) { skipSave(sf); return; }
-  if (e.target.closest('[data-skipcancel]')) { const sec = e.target.closest('.rsec'); if (sec && sec.id === 'rsoon') drawSoon(true); else if (sec && sec.id === 'rclubs') drawClubs(); else drawGen(); return; }
+  if (e.target.closest('[data-skipcancel]')) { const sec = e.target.closest('.rsec'); if (sec && sec.id === 'rsoon') drawSoon(true); else if (sec && sec.id === 'rclubs') drawClubs(); else if (sec && sec.id === 'raw') drawAw(); else drawGen(); return; }
   const us = e.target.closest('[data-unskip]'); if (us) { unskip(us); return; }
   if (e.target.closest('[data-gogenres]')) { look(); show('lov'); setTimeout(() => { const f = $('gensec'); if (f) f.scrollIntoView({ block: 'center' }); }, 30); return; }
   const inf = e.target.closest('.rgrid .pick[data-info]'); if (inf && (e.target.closest('.cov') || e.target.closest('.ptx b'))) { recInfo(SUG[inf.dataset.info]); return; }
@@ -2875,6 +2991,7 @@ $('tbody').addEventListener('click', e => { const t = e.target.closest('tr'); if
 $('thead').addEventListener('click', e => { const t = e.target.closest('th'); if (!t) return; const k = t.dataset.k;
   if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === 'title' || k === 'author') ? 1 : -1; } render(); });
 $('dbody').addEventListener('click', e => {
+  const aq = e.target.closest('[data-awq]'); if (aq && OPEN) { const b = OPEN; hide(); awSearch(aq.dataset.awq, tabOf(b.st)); return; }
   const a = e.target.closest('[data-author]'), s = e.target.closest('[data-series]'), t = e.target.closest('.tile');
   if (e.target.id === 'fixbtn' && OPEN) { if (!noNet()) fix(OPEN); return; }
   const tg = e.target.closest('[data-tag]'); if (tg) { tagPanel(tg.dataset.tag); return; }
@@ -3099,8 +3216,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=26"></script>
-<script src="js/data.js?v=26"></script>
-<script src="js/games.js?v=26"></script>
-<script src="js/setup.js?v=26"></script>
+<script src="js/import.js?v=27"></script>
+<script src="js/data.js?v=27"></script>
+<script src="js/games.js?v=27"></script>
+<script src="js/setup.js?v=27"></script>
 </body></html>
