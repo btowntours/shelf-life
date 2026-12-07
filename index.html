@@ -1254,6 +1254,12 @@ async function recLookup(s){
   return r;
 }
 let RBACK = null, UNAME = '';
+/* Recs info: the books already on the shelf by the same author (newest first); tiles open their details */
+function ownLine(s){
+  const l = lastName(s.a); if (!l) return '';
+  const L = live().filter(x => x.a && lastName(x.a) === l && norm(x.t) !== norm(s.t)).sort((x, y) => (y.d || '').localeCompare(x.d || ''));
+  return L.length ? '<div class="h3">Your books by ' + esc(s.a) + '</div><div class="mini">' + L.map(tile).join('') + '</div>' : '';
+}
 function recInfo(s, back){
   if (!s) return; RINFO = s; OPEN = null; UNREAD_FOR = null; RBACK = back || null;
   $('dtitle').textContent = s.t; show('dov'); dTop();
@@ -1267,7 +1273,8 @@ function recInfo(s, back){
       + (gen.length ? '<p class="small">Genre: ' + esc(gen.join(', ')) + '</p>' : '')
       + '<div class="acts">' + addBtn(s) + (SITE.mine && SITE.id && !onShelf(s.t, s.a) ? '<div class="skipbox"><button class="skipb" data-skip="' + (SUG.push(s) - 1) + '">Skip</button></div>' : '') + '</div></div></div>'
       + (i.desc ? '<p class="rdesc">' + esc(i.desc) + '</p>' : s.info ? '<p class="small rdesc">No description found for this one.</p>' : stillLine('Looking up the description…'))
-      + (subj.length ? '<div class="h3">Subjects</div><div class="chips">' + subj.map(x => '<span class="chip">' + esc(x) + '</span>').join('') + '</div>' : ''); };
+      + (subj.length ? '<div class="h3">Subjects</div><div class="chips">' + subj.map(x => '<span class="chip">' + esc(x) + '</span>').join('') + '</div>' : '') + ownLine(s);
+    $('dbody').querySelectorAll('.tile').forEach(t => io.observe(t)); };
   paint();
   if (!s.info) recLookup(s).catch(() => ({})).then(r => { s.info = r; paint(); });
 }
@@ -2527,7 +2534,7 @@ function skipSetHtml(){
 $('lbody').addEventListener('click', e => { const us = e.target.closest('[data-unskip]'); if (us) unskip(us); });
 
 /* ---------- fill in my books ---------- */
-const VERSION = '24';
+const VERSION = '25';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2669,6 +2676,7 @@ function look(){
     ['Where do covers and descriptions come from?', 'Most book details (covers, descriptions, subjects, page counts) come from <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a>, a free, non-profit book catalog, with Google Books as a backup. Anyone can add or fix books there: if a book is missing or wrong, you can <a href="https://openlibrary.org/help/faq/editing" target="_blank" rel="noopener">make an account and edit it</a>, and it helps every reader who uses it. Your ratings, dates and reviews come from you.', 1],
     ['How do I change the look for everyone?', 'Pick a theme, title font or rating style here. It’s saved to the Settings tab of your spreadsheet, so every device and visitor sees it. Visitors can try a different look, but only on their own device.'],
     ['What are private notes?', 'Open any book and tap “✎ Edit” (or “+ Add a review or notes”). The Review & notes box has a lock: 🔒 Private (the way new text starts) or 🔓 Public, which shows on your shelf as your review. Tap the lock to switch. Private notes are kept in a second spreadsheet in your Google Drive called “Private notes”, which is never shared, so visitors can’t see them, even with your sheet’s link. Your search finds words in your notes too.'],
+    ['Why does Google ask me to choose an account now and then?', 'Shelf Life keeps your Google sign-in for about an hour at a time. When it runs out, the next thing you add or change asks Google for a fresh one. Usually that happens without any screen. If you have more than one Google account signed in on the device, Google may show the account list. Pick the account your shelf is in.'],
     ['How do #tags work?', 'Type a # word in a review or a private note, like #beach or #bookclub, or tap one of the tag buttons under the note box. It turns into a tap-able tag (only you see tags). Tap one to see every book with it, type # in search to pick a tag, or see your tags in Stats → My favorites. Capitals don’t matter.'],
     ['Can I make my own lists?', 'Yes, with #hashtags. Add a word like #beach, #bookclub or #favorites-2026 to a book’s review or private note (open the book, tap ✎ Edit). Every hashtag works like a list: type it in the search box to see just those books, tap a hashtag on any book to see them all, and find your most-used ones in Stats → My favorites → Tags. A book can be on as many lists as you like. Only you see hashtags.'],
     ['How do I change a book’s details?', 'Open the book and tap “✎ Edit”. You can change the title, author, series, rating, date read, review, private note, page count, year and ISBN. To change the cover, use “Wrong book or no cover? Fix it” at the bottom of the book.'],
@@ -3020,8 +3028,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=24"></script>
-<script src="js/data.js?v=24"></script>
-<script src="js/games.js?v=24"></script>
-<script src="js/setup.js?v=24"></script>
+<script src="js/import.js?v=25"></script>
+<script src="js/data.js?v=25"></script>
+<script src="js/games.js?v=25"></script>
+<script src="js/setup.js?v=25"></script>
 </body></html>
