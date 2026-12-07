@@ -130,7 +130,8 @@ h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;
   <div class="side l"><button class="pill" id="statsbtn">Stats</button><button class="pill hot" id="viewbtn">List Mode</button></div>
   <div class="plate" id="plate" role="button" tabindex="0" aria-label="Back to the top"><span class="ver" id="ver" hidden></span><h1 id="title">Shelf Life</h1><div class="sub" id="sub">&nbsp;</div><div class="by" id="by"></div></div>
   <div class="side r"><button class="pill" id="gamesbtn">Games</button><button class="pill" id="lookbtn">Look</button></div>
-  <button class="pill hot cyc" id="cyc" type="button" hidden aria-label="Switch list"></button>
+  <button class="pill hot cyc" id="cyc" type="button" hidden aria-label="Switch list" aria-haspopup="true" aria-expanded="false"></button>
+  <div class="menu cycmenu" id="cycmenu" role="menu" hidden></div>
   <button class="menubtn" id="menubtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><span></span><span></span><span></span></button>
   <div class="menu" id="menu" role="menu" hidden><button role="menuitem" data-go="statsbtn">Stats</button><button role="menuitem" data-go="gamesbtn">Games</button><button role="menuitem" data-go="viewbtn" id="mview">List mode</button><button role="menuitem" id="mshare">Share</button><button role="menuitem" data-go="lookbtn" id="mlook">Look</button></div>
 </header>
@@ -344,6 +345,13 @@ body.has-fab .toast{bottom:86px}
 .delq{border-color:#B33A3A}.delq b{display:block;margin-bottom:2px}
 .libnow{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#5fbf7f 18%,transparent);border:1px solid #5fbf7f;font-size:14px}
 .row.wide{grid-template-columns:minmax(0,40%) 1fr 76px}
+@media (max-width:700px){
+  .menu.cycmenu:not([hidden]){right:64px;min-width:190px}
+  .cycmenu button{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px}
+  .cycmenu button small{font-weight:600;color:var(--muted);font-size:13px}
+  .cycmenu button.on{background:var(--brass);color:var(--on)}.cycmenu button.on small{color:var(--on);opacity:.8}
+  .cycmenu button.on:hover,.cycmenu button.on:focus-visible{background:var(--brass)}
+}
 </style>
 <style>
 /* v16: cover sizes, tag buttons, top rated list, My favorites, new Add flow, Recs tab */
@@ -1933,7 +1941,7 @@ async function saveClubs(on, fit){
 }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '16.1';
+const VERSION = '16.2';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2037,6 +2045,7 @@ function look(){
     ['What can Shelf Life see in my Google Drive?', 'Only the files it made for you. Google’s permission screen calls this “only the specific Google Drive files you use with this app.” It can’t see or change anything else.'],
     ['How do I add a book?', 'Tap “+ Add a book” in the corner and search for it (or add it by hand). Tap the book, then where it goes: Read, Reading, TBR or Didn’t finish. For Read you can add a rating, the date and a review or private note. You can also tap “+ TBR” on anything in Recs.'],
     ['What’s on the Recs tab?', 'New books picked for you: coming soon from authors you’ve read, picks from the book clubs you choose (Settings → Book clubs), then recommendations from the authors and subjects you rate highest and the current bestseller lists. Tap Skip to hide one for 6 months, a year or for good.'],
+    ['How do I switch lists on my phone?', 'Tap the list button at the top (it says Read, Reading, TBR or Recs) and pick a list from the menu. On a computer, the lists are tabs next to the search box.'],
     ['Can I make the covers bigger or smaller?', 'Yes. Settings → Cover size. Phones pick 2, 3 or 4 covers across; computers pick Small, Medium or Large. It’s saved on each device, so your phone and computer can be different.'],
     ['How do I mark a book as started or finished?', 'Open a TBR book and tap “Start reading”: it moves to the Reading tab. When you’re done, open it and tap “I finished it”, then add the date (or just the year, or leave it blank) and your rating. It moves to Read.'],
     ['What is TBR?', 'Your want-to-read list, sorted by how much you’ll probably like each book. Shelf Life guesses from how you rated the same author, the same series, and books on similar subjects; open a book to see why. TBR means “to be read”.'],
@@ -2093,7 +2102,13 @@ $('qtags').addEventListener('pointerdown', e => { if (e.target.closest('[data-qt
 $('qtags').onclick = e => { const b = e.target.closest('[data-qt]'); if (!b) return; $('q').value = '#' + b.dataset.qt; $('qx').hidden = false; query = $('q').value; qTags(); listLimit = 200; if (TAB === 'recs') selectTab('read'); else render(); };
 $('viewbtn').onclick = () => setView(!LIST);
 $('addbtn').onclick = () => { if (!noNet()) addPanel(); };
-$('cyc').onclick = () => { const L = cycTabs(), i = L.findIndex(x => x.dataset.tab === TAB); selectTab(L[(i + 1) % L.length].dataset.tab); scrollTo(0, 0); };
+/* Phone: the list button opens a menu of the lists (v16.2; it used to step through them) */
+const cycOpen = o => { if (o) { $('cycmenu').innerHTML = cycTabs().map(x => '<button role="menuitemradio" aria-checked="' + (x.dataset.tab === TAB) + '" data-cyc="' + x.dataset.tab + '"' + (x.dataset.tab === TAB ? ' class="on"' : '') + '><span>' + esc(tabName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join(''); menuOpen(false); }
+  $('cycmenu').hidden = !o; $('cyc').setAttribute('aria-expanded', o); if (o) { const f = $('cycmenu').querySelector('.on') || $('cycmenu').firstChild; if (f) f.focus({ preventScroll: true }); } };
+$('cyc').onclick = e => { e.stopPropagation(); cycOpen($('cycmenu').hidden); };
+$('cycmenu').onclick = e => { const b = e.target.closest('[data-cyc]'); if (!b) return; cycOpen(false); if (b.dataset.cyc !== TAB) { selectTab(b.dataset.cyc); scrollTo(0, 0); } };
+document.addEventListener('click', e => { if (!$('cycmenu').hidden && !e.target.closest('#cycmenu')) cycOpen(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cycmenu').hidden){ cycOpen(false); $('cyc').focus(); } });
 $('mshare').onclick = () => { menuOpen(false); const url = SITE.link || location.href, title = SITE.title || 'Shelf Life';
   if (navigator.share) { navigator.share({ title, text: (SITE.name ? SITE.name + '’s' : 'My') + ' books on Shelf Life', url }).catch(() => {}); return; }
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied'), () => toast(url)); };
@@ -2101,7 +2116,7 @@ $('mshare').onclick = () => { menuOpen(false); const url = SITE.link || location
 const phoneMQ = matchMedia('(max-width:700px)'), sortSpot = () => { const el = $('sort'); if (phoneMQ.matches) { if (el.parentElement.tagName !== 'HEADER') $('menubtn').after(el); } else if (el.parentElement.tagName === 'HEADER') $('count').before(el); };
 sortSpot(); phoneMQ.addEventListener('change', () => { sortSpot(); setBarH(); });
 const menuOpen = o => { $('menu').hidden = !o; $('menubtn').setAttribute('aria-expanded', o); };
-$('menubtn').onclick = e => { e.stopPropagation(); menuOpen($('menu').hidden); };
+$('menubtn').onclick = e => { e.stopPropagation(); if (!$('cycmenu').hidden) cycOpen(false); menuOpen($('menu').hidden); };
 $('menu').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; menuOpen(false); $(b.dataset.go).click(); };
 document.addEventListener('click', e => { if (!$('menu').hidden && !e.target.closest('#menu')) menuOpen(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden){ menuOpen(false); $('menubtn').focus(); } });
@@ -2218,14 +2233,14 @@ function header(){
   if (TAB === 'now' && $('tabnow').hidden) selectTab('read');
   cycLabel();
 }
-/* Phone: one button steps Read → Reading → TBR (skipping lists that are hidden) */
+/* Phone: one button shows the current list and opens a menu of the lists (skipping lists that are hidden) */
 function cycTabs(){ return [...$('tabs').children].filter(x => !x.hidden); }
 const tabName = x => x.dataset.tab === 'recs' ? 'Recs' : x.firstChild.textContent;
 /* PC: say "Recommendations" on the tab, or "Recs" when the bar is too tight */
 function fitTabs(){ const t = $('tabrecs'); if (!t || phoneMQ.matches) return; t.firstChild.textContent = 'Recommendations'; const bar = document.querySelector('.bar'); if (bar.scrollWidth > bar.clientWidth + 1) t.firstChild.textContent = 'Recs'; }
 function cycLabel(){ const c = $('cyc'), on = cycTabs().find(x => x.dataset.tab === TAB); c.hidden = $('tabs').hidden || !on; if (c.hidden) return;
-  c.innerHTML = '<span class="cl"><b>' + esc(tabName(on)) + '</b><span>' + esc(on.lastChild.textContent) + '</span></span><i>▸</i>';
-  const L = cycTabs(), nx = L[(L.indexOf(on) + 1) % L.length]; c.setAttribute('aria-label', 'Showing ' + tabName(on) + '. Tap for ' + tabName(nx)); }
+  c.innerHTML = '<span class="cl"><b>' + esc(tabName(on)) + '</b><span>' + esc(on.lastChild.textContent) + '</span></span><i>▾</i>';
+  c.setAttribute('aria-label', 'Showing ' + tabName(on) + '. Tap to pick a list'); }
 /* ---------- offline ---------- */
 let COPYAT = 0;
 function offNote(){
