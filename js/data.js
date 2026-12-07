@@ -34,7 +34,7 @@
   function signIn(hint) {
     return loadGIS().then(() => new Promise((res, rej) => {
       tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: CLIENT_ID, scope: SCOPE, login_hint: hint || undefined,
+        client_id: CLIENT_ID, scope: SCOPE, login_hint: hint || email || undefined,
         callback: r => {
           if (r.error) return rej(new Error(r.error === 'access_denied' ? 'Sign-in was cancelled.' : 'Google sign-in didn’t work (' + r.error + ').'));
           if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return rej(new Error('Shelf Life needs the Google Drive permission to make your spreadsheet. Please tick the box and try again.'));
