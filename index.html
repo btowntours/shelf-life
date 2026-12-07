@@ -274,11 +274,14 @@ tbody tr:nth-child(odd) td{background:#EFE6DA}tbody tr:nth-child(even) td{backgr
 body[data-look=paperback] tbody tr:nth-child(odd) td,body[data-look=bright] tbody tr:nth-child(odd) td{background:#fff}body[data-look=paperback] tbody tr:nth-child(even) td,body[data-look=bright] tbody tr:nth-child(even) td{background:#F6EFE4}
 td.t{font-weight:700}td.r{text-align:center;font-weight:800}td.n{text-align:right;white-space:nowrap}
 td.d{white-space:nowrap;font-size:13px}
-tr.fav td{background:#FFD64D!important;color:#664000}
+tbody tr.rc td{background:var(--rc)!important}tbody tr.rc:hover td{filter:brightness(1.06)}
+.fst{font-size:12px;margin-left:5px;vertical-align:1px}
+#lleg{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:10px 12px 8px;font-size:12.5px;color:var(--muted)}#lleg[hidden]{display:none}
+.lgb{width:290px;max-width:62vw}.lgb .gb{position:relative;height:18px;border-radius:5px;font-size:11px;font-weight:700;color:#1B1216}.lgb .gb span{position:absolute;top:2px;transform:translateX(-50%)}.lgb .gn{display:flex;justify-content:space-between;font-size:10.5px;margin-top:2px;padding:0 1px}
 .more{display:block;margin:14px auto;padding:10px 18px}
-@media (max-width:700px){.hm{display:none}td{padding:8px 5px;font-size:13px}th{padding:9px 5px;font-size:12px}}
+@media (max-width:700px){.hm{display:none}td{padding:8px 5px;font-size:13px}th{padding:9px 5px;font-size:12px}#lleg{justify-content:center;padding:10px 8px 8px}#lleg .lgt{display:none}.lgb{width:100%;max-width:340px}}
 </style>
-<section id="list" aria-label="Your books as a list"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table><button class="pill more" id="more" hidden>Show more</button></section>
+<section id="list" aria-label="Your books as a list"><div id="lleg" hidden></div><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table><button class="pill more" id="more" hidden>Show more</button></section>
 <section class="rsec" id="asec" aria-live="polite" hidden></section>
 
 <style>
@@ -1071,14 +1074,16 @@ function render(){
     $('grid').innerHTML = pre + (shown.length ? shown.map(tile).join('') : ((pre || post) && bare ? '' : none)) + post;
     $('grid').querySelectorAll('.tile[data-b]').forEach(t => io.observe(t));
   } else {
+    const lg = $('lleg'); lg.hidden = nw; if (!nw && lg.dataset.k !== SITE.rating){ lg.dataset.k = SITE.rating; const m = rmax(), g = 'linear-gradient(90deg,' + STOPS.map(x => x[1] + ' ' + x[0]*10 + '%').join(',') + ')';
+      lg.innerHTML = '<span class="lgt">Rating colors</span><div class="lgb" aria-hidden="true"><div class="gb" style="background:' + g + '"><span style="left:16%">Not good</span><span style="left:55%">OK</span><span style="left:84%">Great</span></div><div class="gn">' + Array.from({length: m + 1}, (_, i) => '<i style="font-style:normal">' + i + '</i>').join('') + '</div></div>'; }
     $('thead').innerHTML = cols.map(c => '<th data-k="' + c[0] + '"' + (c[2] ? ' class="hm"' : '') + '>' + c[1] + (sortKey === c[0] ? (sortDir < 0 ? ' ▾' : ' ▴') : '') + '</th>').join('');
     $('tbody').innerHTML = shown.slice(0, listLimit).map(b => { const s = score(b);
       if (nx){ const pr = predict(b); return '<tr data-b="' + b.i + '" data-lk="' + esc(key(b)) + '"><td class="d">' + esc(dFmt(b.added)) + '</td><td class="t">' + esc(b.t) + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + libw(b) + '</td><td>' + esc(b.a)
         + '</td><td class="r" style="background:' + color(pr.v) + '">' + rateText(pr.v) + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>'; }
       if (nw) return '<tr data-b="' + b.i + '"><td class="d">' + esc(dFmt(b.added)) + '</td><td class="t">' + esc(b.t) + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + '</td><td>' + esc(b.a)
         + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>';
-      return '<tr data-b="' + b.i + '"' + (b.f ? ' class="fav"' : '') + '><td class="d">' + esc(b.d ? dShort(b) : '') + '</td><td class="t">' + esc(b.t) + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + '</td><td>' + esc(b.a)
-        + '</td><td class="r"' + (s ? ' style="background:' + color(s) + '"' : '') + '>' + rateMine(s) + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>'; }).join('');
+      return '<tr data-b="' + b.i + '"' + (s !== null ? ' class="rc" style="--rc:' + color(s) + '"' : '') + '><td class="d">' + esc(b.d ? dShort(b) : '') + '</td><td class="t">' + esc(b.t) + (b.f ? '<span class="fst" title="Favorite" aria-label="Favorite">⭐</span>' : '') + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + '</td><td>' + esc(b.a)
+        + '</td><td class="r">' + rateMine(s) + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>'; }).join('');
     $('more').hidden = shown.length <= listLimit;
   }
   asDraw();
@@ -2761,7 +2766,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '30';
+const VERSION = '31';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -3270,8 +3275,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=30"></script>
-<script src="js/data.js?v=30"></script>
-<script src="js/games.js?v=30"></script>
-<script src="js/setup.js?v=30"></script>
+<script src="js/import.js?v=31"></script>
+<script src="js/data.js?v=31"></script>
+<script src="js/games.js?v=31"></script>
+<script src="js/setup.js?v=31"></script>
 </body></html>
