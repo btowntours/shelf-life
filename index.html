@@ -346,7 +346,7 @@ body.has-fab .toast{bottom:86px}
 .libnow{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,#5fbf7f 18%,transparent);border:1px solid #5fbf7f;font-size:14px}
 .row.wide{grid-template-columns:minmax(0,40%) 1fr 76px}
 @media (max-width:700px){
-  .menu.cycmenu:not([hidden]){right:64px;min-width:190px}
+  .menu.cycmenu:not([hidden]){right:64px;min-width:230px}
   .cycmenu button{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px}
   .cycmenu button small{font-weight:600;color:var(--muted);font-size:13px}
   .cycmenu button.on{background:var(--brass);color:var(--on)}.cycmenu button.on small{color:var(--on);opacity:.8}
@@ -425,6 +425,18 @@ body.recs #grid{display:block;padding:14px 16px 40px}
 .rmon{margin:14px 0 2px;font-size:14px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:4px}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px 12px;padding:10px 0 8px}
 .rgrid .pick{width:auto}.pick small.pa{color:var(--ink);opacity:.8}
+.rgrid .pick{display:flex;flex-direction:column}.rgrid .pick[data-info] .cov,.rgrid .pick[data-info] .ptx b{cursor:pointer}
+.rgrid .ptx b{min-height:2.6em}.rgrid .ptx small.pa{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:1.35em}
+.rgrid .ptx small.pw{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:2.7em}
+.rgrid .pf{margin-top:auto}
+.rmore{font-size:13px;color:var(--muted);margin:2px 0 8px;display:flex;align-items:center;gap:8px}
+.rmore::before{content:'';width:12px;height:12px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--brass);animation:rspin 1s linear infinite;flex:none}
+@keyframes rspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.rmore::before{animation:none}}
+.rinfo{display:flex;gap:16px;align-items:flex-start}.rinfo .cov{width:120px;flex:none}.rinfo .rimeta{flex:1;min-width:0}.rinfo .rimeta p{margin:0 0 4px}
+.rinfo .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.rinfo .acts .addbtn{margin:0}.rinfo .skipbox{min-width:120px}.rinfo .skipb{margin:0}
+.rdesc{white-space:pre-line;line-height:1.55;margin:14px 0 6px}
+.genchips .chip.on{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 20%,transparent);font-weight:700}.genchips .chip.no{border-color:#c0564b;background:color-mix(in srgb,#c0564b 18%,transparent);font-weight:700}
+.genlbl{font-size:13px;font-weight:700;margin:12px 0 6px}
 .olderq{text-align:center;padding:14px 8px 10px}.olderq p{margin:0 0 10px}
 .clubchips .clubc.on{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 20%,transparent);font-weight:700}
 @media (max-width:700px){body.recs #grid{padding:10px 8px 24px}.rsec{padding:12px 10px 6px;border-radius:10px}.rgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.rgrid .pick{font-size:12px}.rgrid .pick small{font-size:11px}.rgrid .addbtn{padding:5px 8px;font-size:11.5px}.rsec h3{font-size:19px}}
@@ -1016,7 +1028,7 @@ const norm = t => String(t || '').toLowerCase().replace(/\s*[:(\[].*$/, '').repl
 const lastName = a => String(a || '').toLowerCase().replace(/\b(jr|sr|ii|iii)\b\.?/g, '').replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).pop() || '';
 function onShelf(t, a){ const n = norm(t), l = lastName(a); return live().find(x => norm(x.t) === n && (!l || !x.a || lastName(x.a) === l)); }
 const olDocs = qs => getJ('https://openlibrary.org/search.json?fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median,edition_count,subject,language&' + qs).then(j => j.docs || []);
-const sugOf = (d, extra) => ({ t: d.title, a: (d.author_name || [])[0] || '', y: d.first_publish_year || 0, c: d.cover_i || 0, k: d.key || '', p: d.number_of_pages_median || 0, subj: (d.subject || []).slice(0, 8), ...extra });
+const sugOf = (d, extra) => ({ t: d.title, a: (d.author_name || [])[0] || '', y: d.first_publish_year || 0, c: d.cover_i || 0, k: d.key || '', p: d.number_of_pages_median || 0, subj: (d.subject || []).slice(0, 8), lang: d.language || [], ...extra });
 const byAuthor = (d, a) => (d.author_name || []).some(x => lastName(x) === lastName(a));
 function addBtn(s){
   const on = onShelf(s.t, s.a);
@@ -1025,15 +1037,15 @@ function addBtn(s){
 }
 const sugCov = s => s.c ? '<img src="https://covers.openlibrary.org/b/id/' + s.c + '-M.jpg" alt="" loading="lazy">' : s.img ? '<img src="' + esc(s.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
   : '<div class="blank" style="background:linear-gradient(160deg,#D9CBB5,#9c8f7c)"><b>' + esc(s.t) + '</b><i>' + esc(s.a) + '</i></div>';
-const pickCard = (s, why, sk, sub) => '<div class="pick"' + (s.c || s.img ? '' : ' data-fix="' + (SUG.push(s) - 1) + '"') + '><div class="cov">' + sugCov(s) + '</div><b>' + esc(s.t) + '</b>' + (sub ? '<small class="pa">' + esc(sub) + '</small>' : '') + '<small>' + esc(why || ((s.y ? s.y : '') + (s.y && s.p ? ' · ' : '') + (s.p ? fmt(s.p) + ' pages' : ''))) + '</small>' + addBtn(s)
-  + (sk && SITE.mine && SITE.id && !onShelf(s.t, s.a) ? '<div class="skipbox"><button class="skipb" data-skip="' + (SUG.push(s) - 1) + '">Skip</button></div>' : '') + '</div>';
+/* v17: tapping a Recs cover or title opens its info panel (data-info); the text area has a fixed height so the buttons line up across a row */
+const pickCard = (s, why, sk, sub) => { const i = SUG.push(s) - 1; return '<div class="pick"' + (s.c || s.img ? '' : ' data-fix="' + i + '"') + (sk ? ' data-info="' + i + '"' : '') + '><div class="cov">' + sugCov(s) + '</div><div class="ptx"><b>' + esc(s.t) + '</b>' + (sub ? '<small class="pa">' + esc(sub) + '</small>' : '') + '<small class="pw">' + esc(why || ((s.y ? s.y : '') + (s.y && s.p ? ' · ' : '') + (s.p ? fmt(s.p) + ' pages' : ''))) + '</small></div><div class="pf">' + addBtn(s)
+  + (sk && SITE.mine && SITE.id && !onShelf(s.t, s.a) ? '<div class="skipbox"><button class="skipb" data-skip="' + i + '">Skip</button></div>' : '') + '</div></div>'; };
 /* Skipped picks: kept in the sheet's Skipped tab so they stay hidden on every device */
 let SKIPS = [];
 const skipOn = x => x.until === 'Forever' || x.until > today();
 const isSkipped = s => SKIPS.some(x => skipOn(x) && ((x.k && s.k && x.k === s.k) || (norm(x.t) === norm(s.t) && lastName(x.a) === lastName(s.a))));
 const addMonths = n => { const d = new Date(); d.setMonth(d.getMonth() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const skipWhen = x => x.until === 'Forever' ? 'Hidden for good' : 'Hidden until ' + new Date(x.until + 'T12:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
-let SKIPLIST = false;
 function skipAsk(btn){
   btn.closest('.skipbox').innerHTML = '<div class="skipq"><small>Hide it for</small>'
     + [[6, '6 months'], [12, '1 year'], [0, 'Forever']].map(([n, l]) => '<button data-skipfor="' + n + '" data-s="' + btn.dataset.skip + '"' + (n ? '' : ' class="on"') + '>' + l + '</button>').join('')
@@ -1042,17 +1054,48 @@ function skipAsk(btn){
 }
 async function skipSave(btn){
   const s = SUG[btn.dataset.s]; if (!s || noNet()) return;
-  const n = +btn.dataset.skipfor, sk = { t: s.t, a: s.a || '', k: s.k || '', until: n ? addMonths(n) : 'Forever', on: today() };
+  const n = +btn.dataset.skipfor, sk = { t: s.t, a: s.a || '', k: s.k || '', until: n ? addMonths(n) : 'Forever', on: today() }, inPanel = !!btn.closest('#dbody');
   btn.closest('.skipq').querySelectorAll('button').forEach(b => b.disabled = true); btn.textContent = 'Saving…';
   try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); sk.row = await D.addSkip(SITE.id, sk); SKIPS.push(sk);
-    toast('Skipped “' + s.t + '”' + (n ? ' for ' + (n === 6 ? '6 months' : 'a year') : ' for good')); loadRecs(); }
+    toast('Skipped “' + s.t + '”' + (n ? ' for ' + (n === 6 ? '6 months' : 'a year') : ' for good')); if (inPanel && $('dov').classList.contains('open')) hide(); loadRecs(); }
   catch (er) { toast('Couldn’t skip it: ' + er.message); loadRecs(); }
+}
+const skipRedraw = () => { if ($('lov').classList.contains('open')) { const st = $('lbody').scrollTop; look(); $('lbody').scrollTop = st; } };
+/* v17: the info panel for a Recs card: description, genres/subjects, pages, published date, author, with + TBR and Skip */
+let RINFO = null;
+const pubFmt = d => /^\d{4}-\d{2}-\d{2}/.test(d) ? dFmt(d.slice(0, 10)) : /^\d{4}-\d{2}$/.test(d) ? monName(d) : String(d).slice(0, 4);
+async function recLookup(s){
+  let r = { desc: '', subj: [], p: 0, date: '' };
+  if (/^gb:/.test(s.k || '')) { const v = await getJ('https://www.googleapis.com/books/v1/volumes/' + encodeURIComponent(s.k.slice(3)) + '?key=' + GBKEY), e = gbEntry(v), i = v.volumeInfo || {};
+    r = { desc: e.desc, subj: e.s, p: e.p, date: i.publishedDate || '' }; }
+  else if (/^\/works\/OL\w+$/.test(s.k || '')) { const w = await getJ('https://openlibrary.org' + s.k + '.json'); r = { desc: cleanDesc(w.description), subj: (w.subjects || []).slice(0, 15), p: 0, date: w.first_publish_date || '' }; }
+  else { const e = await lookup(s, true); r = { desc: e.desc || '', subj: e.s || [], p: e.p || 0, date: e.y ? String(e.y) : '' }; }
+  if (!r.desc && !GBFULL && !/^gb:/.test(s.k || '')) try { const g = await getJ('https://www.googleapis.com/books/v1/volumes?maxResults=3&printType=books&key=' + GBKEY + '&q=' + encodeURIComponent('intitle:' + s.t.replace(/[:"]/g, ' ') + (s.a ? ' inauthor:' + lastName(s.a) : '')));
+    const v = (g.items || []).find(x => (x.volumeInfo || {}).description); if (v) { const e = gbEntry(v); r.desc = e.desc; if (!r.p) r.p = e.p; if (!r.subj.length) r.subj = e.s; } } catch (er) { if (er === 429) GBFULL = true; }
+  return r;
+}
+function recInfo(s){
+  if (!s) return; RINFO = s; OPEN = null; UNREAD_FOR = null;
+  $('dtitle').textContent = s.t; show('dov'); $('dbody').scrollTop = 0;
+  const paint = () => { if (RINFO !== s || !$('dov').classList.contains('open')) return; const i = s.info || {}, all = (i.subj || []).concat(s.subj || []);
+    const subj = [...new Set(all.map(x => String(x).split(' / ').pop().trim().toLowerCase()).filter(x => x && x.length < 40 && !BADSUB.test(x) && !BORING.test(x) && !/[:=]|\d{4}/.test(x)))].slice(0, 12).map(cap);
+    const pages = i.p || s.p, date = i.date || s.date || (s.y ? String(s.y) : ''), gen = genresOf({ subj: all }).map(g => GENRES[g][0]);
+    $('dbody').innerHTML = '<div class="rinfo"><div class="cov">' + sugCov(s) + '</div><div class="rimeta">'
+      + (s.a ? '<p>by <b>' + esc(s.a) + '</b></p>' : '')
+      + (date ? '<p class="small">Published ' + esc(pubFmt(date)) + '</p>' : '')
+      + (pages ? '<p class="small">' + fmt(pages) + ' pages</p>' : '')
+      + (gen.length ? '<p class="small">Genre: ' + esc(gen.join(', ')) + '</p>' : '')
+      + '<div class="acts">' + addBtn(s) + (SITE.mine && SITE.id && !onShelf(s.t, s.a) ? '<div class="skipbox"><button class="skipb" data-skip="' + (SUG.push(s) - 1) + '">Skip</button></div>' : '') + '</div></div></div>'
+      + (i.desc ? '<p class="rdesc">' + esc(i.desc) + '</p>' : s.info ? '<p class="small rdesc">No description found for this one.</p>' : stillLine('Looking up the description…'))
+      + (subj.length ? '<div class="h3">Subjects</div><div class="chips">' + subj.map(x => '<span class="chip">' + esc(x) + '</span>').join('') + '</div>' : ''); };
+  paint();
+  if (!s.info) recLookup(s).catch(() => ({})).then(r => { s.info = r; paint(); });
 }
 async function unskip(btn){
   const x = SKIPS[btn.dataset.unskip]; if (!x || noNet()) return; btn.disabled = true; btn.textContent = 'Saving…';
   try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.removeSkip(SITE.id, x.row); SKIPS.splice(SKIPS.indexOf(x), 1);
-    toast('“' + x.t + '” can show up in Recs again'); recsReset(); loadRecs(); }
-  catch (er) { btn.disabled = false; btn.textContent = 'Bring back'; toast('Couldn’t change it: ' + er.message); }
+    toast('“' + x.t + '” can show up in Recs again'); skipRedraw(); loadRecs(); }
+  catch (er) { btn.disabled = false; btn.textContent = 'Unskip'; toast('Couldn’t change it: ' + er.message); }
 }
 const AUC = {};
 async function moreBy(name){
@@ -1099,9 +1142,29 @@ const JUNK = /^(summary|study guide|analysis|workbook|sparknotes|cliffsnotes|a s
 const titleCase = t => String(t || '').toLowerCase().replace(/(^|[\s(:"“-])(\p{L})/gu, (m, p, c) => p + c.toUpperCase()).replace(/\b(A|An|And|As|At|But|By|For|In|Nor|Of|On|Or|The|To|With)\b/g, (w, x, o) => o ? w.toLowerCase() : w);
 const recKey = s => norm(s.t) + '|' + lastName(s.a);
 const recOld = () => !!(store.get('sl_recold', {})[SITE.id || 'demo']);
-const gbSug = v => { const e = gbEntry(v), i = v.volumeInfo || {}; return { t: e.t, a: (i.authors || [])[0] || '', y: e.y, c: 0, k: e.k, img: e.img, p: e.p, subj: e.s, date: i.publishedDate || '', isbn: ((i.industryIdentifiers || []).find(x => x.type === 'ISBN_13') || {}).identifier || '' }; };
-let RECS = null, RECN = 0;
-function recsReset(){ RECS = null; store.set('sl_recs', null); }
+const gbSug = v => { const e = gbEntry(v), i = v.volumeInfo || {}; return { t: e.t, a: (i.authors || [])[0] || '', y: e.y, c: 0, k: e.k, img: e.img, p: e.p, subj: e.s, date: i.publishedDate || '', lang: i.language ? [i.language] : [], isbn: ((i.industryIdentifiers || []).find(x => x.type === 'ISBN_13') || {}).identifier || '' }; };
+/* v17: keep Recs in the reader's language. OL gives 3-letter edition languages, GB a 2-letter one; with none listed, an English reader's titles get a quick look for other languages. */
+const FOREIGN = /[ñãõçßøåæœ¿¡]|^(el|la|los|las|le|les|der|die|das|il|gli|het|een|um|uma)\s|\s(y|und|et|och|del|des|della|dei|pour|avec|mit|sobre|para|het|een|og|und)\s/i;
+const langOk = s => { const L = (s.lang || []).map(x => String(x).toLowerCase()); if (L.length && !L.some(x => x === LG3 || x === LG2)) return false; return !(LG2 === 'en' && FOREIGN.test(' ' + s.t + ' ')); };
+/* v17: genres. Favorites rank higher in every Recs part; hidden ones never show. Matched against a book's subjects. */
+const GENRES = { fantasy: ['Fantasy', /fantasy|dragons|magic|wizards/], scifi: ['Science fiction', /science fiction|sci-fi|space opera|dystopia|cyberpunk|time travel/], mystery: ['Mystery', /myster|detective|whodunit|cozy/],
+  thriller: ['Thriller', /thriller|suspense|espionage|spy stories/], horror: ['Horror', /horror|ghost stories|supernatural|vampires/], romance: ['Romance', /romance|love stories|romantic (comedy|fiction|suspense)/],
+  histfic: ['Historical fiction', /historical fiction|fiction, historical|historical$|\/ historical/], literary: ['Literary fiction', /literary/], ya: ['Young adult', /young adult|\bteen/], kids: ['Children’s', /juvenile|children/],
+  graphic: ['Graphic novels', /graphic novel|comic|manga/], bio: ['Biography & memoir', /biograph|memoir|autobiograph/], history: ['History', /^history|\bhistory\b(?!.*fiction)/], science: ['Science', /^science(?! fiction)|popular science|physics|biology|astronomy/],
+  selfhelp: ['Self-help', /self-help|self help|personal growth|motivational/], truecrime: ['True crime', /true crime/], humor: ['Humor', /humor|humour|comedy|satire/], poetry: ['Poetry', /poetry|poems/],
+  christian: ['Christian & faith', /christian|religio|spiritual|bible/], western: ['Westerns', /western stories|westerns|fiction \/ westerns/], business: ['Business', /business|economics|management|finance/], cooking: ['Cooking', /cooking|cookbook|recipes/] };
+const genresOf = s => { const t = (s.subj || []).map(x => String(x).toLowerCase()).join(' | '); if (!t) return []; return Object.keys(GENRES).filter(id => (s.subj || []).some(x => GENRES[id][1].test(String(x).toLowerCase())) || (id === 'histfic' && /historical/.test(t) && /fiction/.test(t))); };
+function genrePrefs(){
+  let f = SITE.favg, h = SITE.hideg;
+  if (!SITE.mine) { const v = (store.get('sl_genres', {}) || {})[SITE.id || 'demo']; if (v) { f = v.f; h = v.h; } }
+  const ids = v => String(v || '').split(',').map(x => x.trim()).filter(x => GENRES[x]);
+  return { fav: ids(f), hide: ids(h) };
+}
+const genreHidden = s => { const h = genrePrefs().hide; return h.length && genresOf(s).some(g => h.includes(g)); };
+const genreFav = s => { const f = genrePrefs().fav; return f.length && genresOf(s).some(g => f.includes(g)) ? 1 : 0; };
+const recOk = s => !onShelf(s.t, s.a) && !isSkipped(s) && !genreHidden(s) && langOk(s);
+let RECS = null, RECN = 0, RECG = 0;
+function recsReset(){ RECS = null; RECP = null; RECDONE = false; RECG++; store.set('sl_recs', null); }
 async function bestLists(){
   if (!CLUBSHEET) return [];
   const c = store.get('sl_best', null); if (c && Date.now() - c.at < 864e5) return c.L;
@@ -1121,43 +1184,52 @@ function bestFit(){
     : /nonfiction|business|advice|science|sports|political|education|relationships|culture|travel|humor|family|food|health|celebrities|expeditions|religion|crime/.test(id) ? fic <= .7
     : /fiction|mass-market/.test(id) ? fic >= .3 : false);
 }
-async function buildRecs(){
+/* v17: Recommendations fill in as each lookup comes back (onPart gets a partial list); the finished list is kept 3 days. */
+async function buildRecs(onPart){
   const old = recOld(), ck = (SITE.id || 'demo') + (old ? '|old' : '');
-  const c = store.get('sl_recs', null); if (c && c.id === ck && c.v === 161 && Date.now() - c.at < 3 * 864e5) return c;
+  const c = store.get('sl_recs', null); if (c && c.id === ck && c.v === 170 && Date.now() - c.at < 3 * 864e5) return c;
   const M = mstats(), Y = new Date().getFullYear(), from = Y - 5, yr = old ? '' : ' first_publish_year:[' + from + ' TO ' + Y + ']';
   const auth = Object.entries(M.au).filter(([a, o]) => a && o.n >= 2 && o.m >= M.base).sort((x, y) => (y[1].m - x[1].m) || (y[1].n - x[1].n)).slice(0, 5);
   const subs = Object.entries(M.su).filter(([s, o]) => o.n >= 5 && s.length < 32).sort((x, y) => y[1].m - x[1].m || y[1].n - x[1].n).slice(0, 5);
   const topS = new Set(subs.map(x => x[0]));
-  const [A, SG, SO, NY] = await Promise.all([
-    Promise.all(auth.map(([a]) => olDocs('limit=20&sort=' + (old ? 'editions' : 'new') + '&author=' + encodeURIComponent(a) + (yr ? '&q=' + encodeURIComponent(yr.trim()) : '')).catch(() => []))),
-    Promise.all(subs.map(([s]) => getJ(GBV + 'maxResults=40' + (old ? '' : '&orderBy=newest') + '&q=' + encodeURIComponent('subject:"' + s + '"')).then(j => (j.items || []).map(gbSug)).catch(() => []))),
-    Promise.all(subs.map(([s]) => olDocs('limit=40&sort=' + (old ? 'rating' : 'new') + '&q=' + encodeURIComponent('subject:"' + s + '"' + yr + ' language:' + LG3)).then(ds => ds.map(d => sugOf(d))).catch(() => []))),
-    bestLists().catch(() => [])]);
-  const pool = new Map(), perA = {};
-  const ok = s => s.t && s.a && !JUNK.test(s.t) && (old ? !s.y || s.y <= Y : s.y >= from && s.y <= Y);
-  const put = (s, src, why, hit) => { const k = recKey(s); if (!norm(s.t)) return; let r = pool.get(k);
-    if (!r) { r = { s, src, why, hits: new Set(), m: src === 'au' ? 2 : src === 'nyt' ? 99 : 4 }; pool.set(k, r); }
-    else { if (!r.s.c && s.c) r.s.c = s.c; if (!r.s.img && s.img) r.s.img = s.img; if (!r.s.y && s.y) r.s.y = s.y; }
-    if (hit) r.hits.add(hit); (s.subj || []).forEach(x => { x = String(x).toLowerCase(); if (topS.has(x)) r.hits.add(x); }); };
-  A.forEach((docs, i) => { const a = auth[i][0]; docs.filter(d => byAuthor(d, a)).map(d => sugOf(d, { a })).filter(ok).forEach(s => put(s, 'au', 'You rate ' + a + ' ' + rateText(auth[i][1].m))); });
-  subs.forEach(([sj], i) => { (SG[i] || []).concat(SO[i] || []).filter(s => ok(s) && (s.c || s.img) && !M.au[s.a]).forEach(s => put(s, 'su', '', sj)); });
+  const A = [], SG = [], SO = [], NY = []; let fails = 0, asked = 0;
+  const ok = s => s.t && s.a && !JUNK.test(s.t) && langOk(s) && (old ? !s.y || s.y <= Y : s.y >= from && s.y <= Y);
   const fit = bestFit();
-  await Promise.all(NY.filter(l => fit(l.id)).flatMap(l => l.books).map(async b => { const e = await clubInfo(b).catch(() => ({})); b.c = e.c || 0; b.k = e.k || ''; b.subj = e.s || []; }));
-  NY.filter(l => fit(l.id)).forEach(l => l.books.forEach(b => { const s = { ...b, y: Y, p: 0 }; if (!M.au[s.a]) put(s, 'nyt', 'Bestseller'); }));
-  let L = [...pool.values()].filter(r => !onShelf(r.s.t, r.s.a) && (r.src !== 'su' || r.hits.size));
-  L.forEach(r => { if (r.src === 'su') { const h = [...r.hits].sort((x, y) => M.su[y].m - M.su[x].m); r.why = 'Because you like ' + cap(h[0]) + (h.length > 1 ? ' and ' + cap(h[1]) : ''); }
-    r.sc = r.hits.size * 2 + (r.src === 'au' ? 3 : r.src === 'nyt' ? 2.5 - (r.s.rank || 15) / 15 : 0); });
-  /* one book per author outside the author recs */
-  L.sort((a, b) => b.sc - a.sc); L = L.filter(r => { if (r.src === 'au') return true; const l = lastName(r.s.a); if (perA[l]) return false; perA[l] = 1; return true; });
-  L.forEach(r => { r.new = !r.s.y || Y - r.s.y <= 2; });
-  L.sort((a, b) => (b.s.y || 0) - (a.s.y || 0) || b.sc - a.sc);
-  const out = { id: ck, v: 161, at: Date.now(), L: L.map(r => ({ s: r.s, why: r.why, m: r.m, src: r.src, nw: r.new, sc: r.sc })), best: NY.length > 0, old };
-  if (L.length) store.set('sl_recs', out);
+  const compute = () => {
+    const pool = new Map(), perA = {};
+    const put = (s, src, why, hit) => { const k = recKey(s); if (!norm(s.t)) return; let r = pool.get(k);
+      if (!r) { r = { s, src, why, hits: new Set(), m: src === 'au' ? 2 : src === 'nyt' ? 99 : 4 }; pool.set(k, r); }
+      else { if (!r.s.c && s.c) r.s.c = s.c; if (!r.s.img && s.img) r.s.img = s.img; if (!r.s.y && s.y) r.s.y = s.y; if (!(r.s.subj || []).length && (s.subj || []).length) r.s.subj = s.subj; }
+      if (hit) r.hits.add(hit); (s.subj || []).forEach(x => { x = String(x).toLowerCase(); if (topS.has(x)) r.hits.add(x); }); };
+    A.forEach((docs, i) => { if (!docs) return; const a = auth[i][0]; docs.filter(d => byAuthor(d, a)).map(d => sugOf(d, { a })).filter(ok).forEach(s => put(s, 'au', 'You rate ' + a + ' ' + rateText(auth[i][1].m))); });
+    subs.forEach(([sj], i) => { (SG[i] || []).concat(SO[i] || []).filter(s => ok(s) && (s.c || s.img) && !M.au[s.a]).forEach(s => put(s, 'su', '', sj)); });
+    NY.filter(l => fit(l.id)).forEach(l => l.books.filter(b => b.ready).forEach(b => { const s = { ...b, y: Y, p: 0 }; if (!M.au[s.a]) put(s, 'nyt', 'Bestseller'); }));
+    let L = [...pool.values()].filter(r => !onShelf(r.s.t, r.s.a) && (r.src !== 'su' || r.hits.size));
+    L.forEach(r => { if (r.src === 'su') { const h = [...r.hits].sort((x, y) => M.su[y].m - M.su[x].m); r.why = 'Because you like ' + cap(h[0]) + (h.length > 1 ? ' and ' + cap(h[1]) : ''); }
+      r.sc = r.hits.size * 2 + (r.src === 'au' ? 3 : r.src === 'nyt' ? 2.5 - (r.s.rank || 15) / 15 : 0); });
+    L.sort((a, b) => b.sc - a.sc); L = L.filter(r => { if (r.src === 'au') return true; const l = lastName(r.s.a); if (perA[l]) return false; perA[l] = 1; return true; });
+    L.forEach(r => { r.new = !r.s.y || Y - r.s.y <= 2; });
+    L.sort((a, b) => (b.s.y || 0) - (a.s.y || 0) || b.sc - a.sc);
+    return { id: ck, v: 170, at: Date.now(), L: L.map(r => ({ s: r.s, why: r.why, m: r.m, src: r.src, nw: r.new, sc: r.sc })), best: NY.length > 0, old, fail: asked > 0 && fails === asked };
+  };
+  let t = 0; const part = () => { if (!onPart) return; clearTimeout(t); t = setTimeout(() => onPart(compute()), 350); };
+  const ask = (pr, put) => { asked++; return pr.catch(() => { fails++; return []; }).then(v => { put(v); part(); }); };
+  await Promise.all([
+    ...auth.map(([a], i) => ask(olDocs('limit=20&sort=' + (old ? 'editions' : 'new') + '&author=' + encodeURIComponent(a) + '&q=' + encodeURIComponent((yr.trim() + ' language:' + LG3).trim())), v => A[i] = v)),
+    ...subs.map(([s], i) => ask(getJ(GBV + 'maxResults=40' + (old ? '' : '&orderBy=newest') + '&q=' + encodeURIComponent('subject:"' + s + '"')).then(j => (j.items || []).map(gbSug)), v => SG[i] = v)),
+    ...subs.map(([s], i) => ask(olDocs('limit=40&sort=' + (old ? 'rating' : 'new') + '&q=' + encodeURIComponent('subject:"' + s + '"' + yr + ' language:' + LG3)).then(ds => ds.map(d => sugOf(d))), v => SO[i] = v)),
+    bestLists().catch(() => []).then(async Ls => { NY.push(...Ls); const todo = Ls.filter(l => fit(l.id)).flatMap(l => l.books);
+      await runPool(todo, 4, async b => { const e = await clubInfo(b).catch(() => ({})); b.c = e.c || 0; b.k = e.k || ''; b.subj = e.s || []; b.ready = 1; part(); }); })]);
+  clearTimeout(t);
+  const out = compute();
+  if (out.L.length) store.set('sl_recs', out);
   return out;
 }
+/* Run fn over items, n at a time */
+async function runPool(items, n, fn){ let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const x = items[i++]; try { await fn(x); } catch (er) {} } })); }
 /* Coming soon: every author with a Read book, Google Books newest-first, released 3 months ago through 12 months ahead.
-   Each author's answer is kept a week on this device, and only a few are asked at a time. */
-const CS = { run: null, done: 0, total: 0, stop: false, items: [] };
+   Each author's answer is kept a week on this device, and only a few are asked at a time. Cards show as each author comes back. */
+const CS = { run: null, done: 0, total: 0, stop: false, fail: 0, items: [] };
 function csAuthors(){ const m = {}; BOOKS.filter(b => b.st === 'Read').forEach(b => { const a = firstAuthor(b.a); if (!a) return; const d = b.d || b.added || '0'; if (!m[a] || d > m[a]) m[a] = d; });
   return Object.entries(m).sort((x, y) => y[1].localeCompare(x[1])).map(x => x[0]); }
 const sameAuthor = (list, a) => { const l = lastName(a), f = String(a).trim()[0]; return (list || []).some(x => lastName(x) === l && String(x).trim()[0] === f); };
@@ -1165,19 +1237,19 @@ async function csFetch(a){
   const j = await getJ(GBV + 'maxResults=20&orderBy=newest&q=' + encodeURIComponent('inauthor:"' + a + '"'));
   const lo = ymd(monthsFrom(-4)), seen = new Set();
   return (j.items || []).filter(v => sameAuthor((v.volumeInfo || {}).authors, a)).map(gbSug).map(s => ({ ...s, a }))
-    .filter(s => /^\d{4}-\d{2}/.test(s.date) && s.date >= lo && !JUNK.test(s.t) && !seen.has(norm(s.t)) && seen.add(norm(s.t)));
+    .filter(s => /^\d{4}-\d{2}/.test(s.date) && s.date >= lo && !JUNK.test(s.t) && langOk(s) && !seen.has(norm(s.t)) && seen.add(norm(s.t)));
 }
 function csRun(){
   if (CS.run) return CS.run;
   const cache = store.get('sl_cs', {}), wk = 7 * 864e5, names = csAuthors();
-  CS.total = names.length; CS.done = 0; CS.stop = false;
+  CS.total = names.length; CS.done = 0; CS.stop = false; CS.fail = 0; CS.asked = 0;
   let idx = 0, t = 0;
-  const kick = () => { clearTimeout(t); t = setTimeout(() => { if (TAB === 'recs') drawSoon(); }, 700); };
+  const kick = () => { clearTimeout(t); t = setTimeout(() => { if (TAB === 'recs') drawSoon(); }, 300); };
   const worker = async () => { while (!CS.stop && idx < names.length) { const a = names[idx++], c = cache[a];
-    if (!(c && Date.now() - c.at < wk)) { try { cache[a] = { at: Date.now(), L: await csFetch(a) }; } catch (er) { if (er === 429) { CS.stop = true; CS.full = true; } else cache[a] = { at: Date.now() - wk + 864e5, L: (c || {}).L || [] }; } kick(); }
-    CS.done++; } };
-  CS.run = Promise.all([worker(), worker(), worker()]).then(() => { store.set('sl_cs', cache); if (TAB === 'recs') drawSoon(true); });
+    if (!(c && Date.now() - c.at < wk)) { CS.asked++; try { cache[a] = { at: Date.now(), L: await csFetch(a) }; } catch (er) { CS.fail++; if (er === 429) { CS.stop = true; CS.full = true; } else cache[a] = { at: Date.now() - wk + 864e5, L: (c || {}).L || [] }; } }
+    CS.done++; kick(); } };
   CS.cache = cache;
+  CS.run = Promise.all([worker(), worker(), worker(), worker()]).then(() => { store.set('sl_cs', cache); clearTimeout(t); if (TAB === 'recs') drawSoon(true); });
   return CS.run;
 }
 function csItems(){
@@ -1215,13 +1287,21 @@ async function clubInfo(x){
   CLUBINFO[k] = e; store.set('sl_clubinfo', CLUBINFO); return e;
 }
 function shelfSubjects(){ const M = MS || (MS = mstats()); return new Set(Object.entries(M.su).filter(([s, o]) => o.n >= 3 && !BORING.test(s)).sort((a, b) => b[1].n - a[1].n).slice(0, 25).map(x => x[0])); }
+/* v17: club picks show as soon as each pick's subjects are known (needed for "fits my shelf"), instead of after all of them */
 let CLUBP = null;
-async function clubPicks(){
-  const rows = await clubRows(), lo = ymd(monthsFrom(-6)).slice(0, 7);
-  const L = rows.filter(x => x.m >= lo);
-  await Promise.all(L.map(async x => { const e = await clubInfo(x); x.c = e.c; x.subj = e.s; if (!x.k) x.k = e.k; }));
-  return L.sort((a, b) => b.m.localeCompare(a.m));
+function clubLoad(){
+  if (!CLUBP) { CLUBP = { rows: null, fail: false, busy: false };
+    clubRows().then(rows => { const lo = ymd(monthsFrom(-6)).slice(0, 7);
+      CLUBP.rows = rows.filter(x => x.m >= lo).sort((a, b) => b.m.localeCompare(a.m));
+      CLUBP.rows.forEach(x => { const e = CLUBINFO[recKey(x)]; if (e) clubApply(x, e); }); drawClubs(); })
+    .catch(() => { CLUBP.fail = true; drawClubs(); }); return; }
+  if (!CLUBP.rows || CLUBP.busy) return;
+  const on = clubPrefs().on, todo = CLUBP.rows.filter(x => !x.ready && on.includes(x.id)); if (!todo.length) return;
+  CLUBP.busy = true; let t = 0;
+  runPool(todo, 4, async x => { clubApply(x, await clubInfo(x).catch(() => ({}))); clearTimeout(t); t = setTimeout(drawClubs, 300); })
+    .then(() => { clearTimeout(t); CLUBP.busy = false; drawClubs(); });
 }
+const clubApply = (x, e) => { x.c = e.c || 0; x.subj = e.s || []; if (!x.k) x.k = e.k || ''; x.ready = 1; };
 /* v16.3: cards with no cover look further: any Open Library edition with a cover, then Google Books.
    Answers are kept on this device (sl_covfix: key → image address, or '' when nobody has one, retried after 2 weeks). */
 const COVFIX = store.get('sl_covfix', {}), COVQ = []; let covBusy = 0, covSaveT = 0;
@@ -1249,67 +1329,82 @@ function covPump(){
       .finally(() => { covBusy--; covPump(); }); }
 }
 
-/* Drawing the tab. Each part fills in on its own as its answers arrive. */
+/* Drawing the tab. Each part fills in on its own as its answers arrive, with a "still looking" line under the cards until it's done. */
 const q2 = () => query.trim().toLowerCase();
 const recHit = s => { const q = q2(); return !q || q[0] === '#' || (s.t + ' ' + s.a).toLowerCase().includes(q); };
 const monName = m => MONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
 const recShown = { soon: new Set() };
+const stillLine = t => '<p class="rmore" role="status">' + t + '</p>';
 function recsHtml(){
-  return '<section class="rsec" id="rsoon"><h3>Coming soon from your authors</h3><p class="cdesc">Looking for new books by the authors you’ve read…</p></section>'
+  return '<section class="rsec" id="rsoon"><h3>Coming soon from your authors</h3>' + stillLine('Looking for new books by the authors you’ve read…') + '</section>'
     + '<section class="rsec" id="rclubs"></section>'
-    + '<section class="rsec" id="rgen"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3><p class="cdesc">Finding new books you might like…</p></section>';
+    + '<section class="rsec" id="rgen"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3>' + stillLine('Finding new books you might like…') + '</section>';
 }
 function loadRecs(){ if (TAB !== 'recs' || !$('rgen')) return; drawSoon(true); csRun(); drawClubs(); drawGen(); }
 function drawSoon(force){
   const box = $('rsoon'); if (!box || (!force && box.querySelector('.skipq'))) return;   // don't redraw under an open Skip question
-  const t = today(), L = csItems().filter(s => !onShelf(s.t, s.a) && !isSkipped(s));
+  const t = today(), L = csItems().filter(recOk);
   recShown.soon = new Set(L.map(recKey));
+  const fav = (a, b) => genreFav(b) - genreFav(a);
   const vis = L.filter(s => recHit(s)), up = vis.filter(s => s.date > t).sort((a, b) => a.date.localeCompare(b.date)), out = vis.filter(s => s.date <= t).sort((a, b) => b.date.localeCompare(a.date));
   const groups = []; const grp = (arr, pre) => arr.forEach(s => { const m = s.date.slice(0, 7), g = groups.find(x => x.m === m && x.pre === pre) || (groups.push({ m, pre, L: [] }), groups[groups.length - 1]); g.L.push(s); });
-  grp(up, ''); grp(out, 'Out now · ');
-  const busy = CS.run && CS.done < CS.total && !CS.stop;
+  grp(up, ''); grp(out, 'Out now · '); groups.forEach(g => g.L.sort(fav));
+  const busy = !CS.run || (CS.done < CS.total && !CS.stop);
   const when = s => s.date.length >= 10 ? dFmt(s.date.slice(0, 10)) : monName(s.date.slice(0, 7));
-  box.innerHTML = '<h3>Coming soon from your authors</h3><p class="cdesc">New books from authors you’ve read, out in the last 3 months or the next year. Dates come from publishers and can move.'
-    + (busy ? ' Checking ' + fmt(CS.done) + ' of ' + fmt(CS.total) + ' authors…' : CS.full ? ' Google Books is busy right now; more show up later.' : '') + '</p>'
-    + (groups.length ? groups.map(g => '<h4 class="rmon">' + g.pre + monName(g.m) + '</h4><div class="rgrid">' + g.L.map(s => pickCard(s, when(s), 1, s.a)).join('') + '</div>').join('')
-      : '<p class="small">' + (busy || !CS.run ? 'Nothing found yet.' : CS.total ? 'No new books found from your authors right now.' : 'Books you’ve read bring their authors’ new books here.') + '</p>');
+  const failed = !busy && CS.asked > 0 && CS.fail === CS.asked && !L.length;
+  const why = !CS.total ? 'Books you’ve read bring their authors’ new books here.'
+    : failed ? (CS.full ? 'Google Books is busy right now, so your authors couldn’t be checked. Try again in a little while.' : 'Couldn’t reach Google Books to check your authors. Try again later.')
+    : L.length ? 'No new books match that search.'
+    : 'None of your ' + fmt(CS.total) + ' authors have new books due in the next year, or out in the last 3 months.' + (genrePrefs().hide.length ? ' (Genres you hide are left out.)' : '');
+  box.innerHTML = '<h3>Coming soon from your authors</h3><p class="cdesc">New books from authors you’ve read, out in the last 3 months or the next year. Dates come from publishers and can move.</p>'
+    + (groups.length ? groups.map(g => '<h4 class="rmon">' + g.pre + monName(g.m) + '</h4><div class="rgrid">' + g.L.map(s => pickCard(s, when(s), 1, s.a)).join('') + '</div>').join('') : busy ? '' : '<p class="small">' + why + '</p>')
+    + (busy ? stillLine(CS.total ? 'Still looking… checked ' + fmt(CS.done) + ' of ' + fmt(CS.total) + ' authors' : 'Looking for new books by the authors you’ve read…')
+      : CS.full && !failed ? '<p class="small">Google Books got busy partway through; the rest show up later.</p>' : '');
   recCount(); fixCovers(box); if (!busy) drawGen(true);
 }
-async function drawClubs(){
+function drawClubs(){
   const box = $('rclubs'); if (!box) return;
   if (!CLUBSHEET) { box.remove(); return; }
-  const P = clubPrefs(); if (!P.on.length) { box.innerHTML = '<h3>Book club picks</h3><p class="small">No book clubs chosen. <button class="link" data-goclubs="1">Choose clubs</button></p>'; return; }
-  if (!box.innerHTML) box.innerHTML = '<h3>Book club picks</h3><p class="cdesc">Loading the latest picks…</p>';
-  if (!CLUBP) CLUBP = clubPicks().catch(() => null);
-  const all = await CLUBP; if (!$('rclubs')) return;
-  if (all === null) { box.innerHTML = '<h3>Book club picks</h3><p class="small">Couldn’t load the book club picks. Try again later.</p>'; return; }
+  if (box.querySelector('.skipq')) return;
+  const P = clubPrefs(); if (!P.on.length) { box.innerHTML = '<h3>Book club picks</h3><p class="small">No book clubs chosen. <button class="link" data-goclubs="1">Choose clubs</button></p>'; recCount(); return; }
+  clubLoad();
+  const head = '<h3>Book club picks</h3><p class="cdesc">From the last 6 months: ' + P.on.map(id => CLUBS[id][0]).join(', ') + (P.fit ? '. Only picks that fit ' + (SITE.mine ? 'your' : 'this') + ' shelf.' : '.') + ' <button class="link" data-goclubs="1">Change</button></p>';
+  if (CLUBP.fail) { box.innerHTML = head + '<p class="small">Couldn’t load the book club picks. Try again later.</p>'; recCount(); return; }
+  if (!CLUBP.rows) { box.innerHTML = head + stillLine('Loading the latest picks…'); return; }
+  const mine = CLUBP.rows.filter(x => P.on.includes(x.id)), wait = mine.filter(x => !x.ready).length;
   const ss = P.fit ? shelfSubjects() : null;
-  const L = all.filter(x => P.on.includes(x.id) && !onShelf(x.t, x.a) && !isSkipped(x) && (!ss || !ss.size || !(x.subj || []).length || x.subj.some(v => ss.has(String(v).toLowerCase()))));
-  const vis = L.filter(recHit), seen = new Set();
-  box.innerHTML = '<h3>Book club picks</h3><p class="cdesc">From the last 6 months: ' + P.on.map(id => CLUBS[id][0]).join(', ') + (P.fit ? '. Only picks that fit ' + (SITE.mine ? 'your' : 'this') + ' shelf.' : '.') + ' <button class="link" data-goclubs="1">Change</button></p>'
+  const L = mine.filter(x => x.ready && recOk(x) && (!ss || !ss.size || !(x.subj || []).length || x.subj.some(v => ss.has(String(v).toLowerCase()))));
+  const vis = L.filter(recHit).sort((a, b) => genreFav(b) - genreFav(a)), seen = new Set();
+  box.innerHTML = head
     + (vis.length ? '<div class="rgrid">' + vis.filter(x => { const k = recKey(x); if (seen.has(k)) return false; seen.add(k); return true; }).map(x => pickCard({ t: x.t, a: x.a, c: x.c || 0, k: x.k || '', y: +x.m.slice(0, 4), subj: x.subj || [] }, CLUBS[x.id][1] + ' · ' + MON[+x.m.slice(5, 7) - 1] + ' ' + x.m.slice(0, 4), 1, x.a)).join('') + '</div>'
-      : '<p class="small">' + (all.length ? 'No new picks ' + (P.fit ? 'that fit your shelf ' : '') + 'right now.' + (P.fit ? ' <button class="link" data-clubfit="all">Show all picks</button>' : '') : 'No picks yet.') + '</p>');
+      : wait ? '' : '<p class="small">' + (L.length ? 'No picks match that search.' : mine.length ? 'No new picks ' + (P.fit ? 'that fit your shelf ' : '') + 'right now.' + (genrePrefs().hide.length ? ' (Genres you hide are left out.)' : '') + (P.fit ? ' <button class="link" data-clubfit="all">Show all picks</button>' : '') : 'No picks from these clubs in the last 6 months.') + '</p>')
+    + (wait ? stillLine('Still looking… ' + fmt(mine.length - wait) + ' of ' + fmt(mine.length) + ' picks checked') : '');
   recCount(); fixCovers(box);
 }
-async function drawGen(quick){
+let RECP = null, RECDONE = false;
+function drawGen(quick){
   const box = $('rgen'); if (!box || (quick && box.querySelector('.skipq'))) return;
-  if (!RECS) { if (quick) return; RECS = buildRecs().catch(() => ({ L: [] })); }
-  const R = await RECS, box2 = $('rgen'); if (!box2) return;
-  const Y = new Date().getFullYear(), cnt = {};
-  const avail = R.L.filter(p => !onShelf(p.s.t, p.s.a) && !isSkipped(p.s) && !(p.src === 'au' && recShown.soon.has(recKey(p.s))) && (cnt[p.why] = (cnt[p.why] || 0) + 1) <= (p.m || 99));
+  if (!RECS) { if (quick) return; RECDONE = false; RECP = null;
+    const g = ++RECG; RECS = buildRecs(p => { if (g !== RECG) return; RECP = p; if (TAB === 'recs') drawGen(true); }).catch(() => ({ L: [], fail: true }))
+      .then(r => { if (g === RECG) { RECP = r; RECDONE = true; if (TAB === 'recs') drawGen(true); } return r; }); }
+  const R = RECP; if (!R) return;
+  const Y = new Date().getFullYear(), cnt = {}, busy = !RECDONE;
+  const avail = R.L.filter(p => recOk(p.s) && !(p.src === 'au' && recShown.soon.has(recKey(p.s))) && (cnt[p.why] = (cnt[p.why] || 0) + 1) <= (p.m || 99));
   let show = avail;
-  if (!R.old) { const nw = avail.filter(p => p.nw), od = avail.filter(p => !p.nw).slice(0, Math.max(4, Math.round(nw.length * 3 / 7))); show = nw.concat(od).sort((a, b) => (b.s.y || 0) - (a.s.y || 0) || b.sc - a.sc); }
+  if (!R.old) { const nw = avail.filter(p => p.nw), od = avail.filter(p => !p.nw).slice(0, Math.max(4, Math.round(nw.length * 3 / 7))); show = nw.concat(od); }
+  show.sort((a, b) => genreFav(b.s) - genreFav(a.s) || (b.s.y || 0) - (a.s.y || 0) || b.sc - a.sc);
   show = show.slice(0, 40); RECN = show.length;
   const vis = show.filter(p => recHit(p.s));
-  const act = SITE.mine ? SKIPS.filter(skipOn) : [];
-  box2.innerHTML = '<div class="ph"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3>'
-    + (act.length ? '<button class="link" data-skiplist="1">' + (SKIPLIST ? 'Hide skipped' : 'Skipped (' + act.length + ')') + '</button>' : '') + '</div>'
-    + (SKIPLIST && act.length ? '<div class="skiplist">' + act.map(x => '<div class="urow"><span><b>' + esc(x.t) + '</b>' + (x.a ? ' <small style="display:inline">by ' + esc(x.a) + '</small>' : '') + '<small>' + skipWhen(x) + '</small></span><button class="addbtn" data-unskip="' + SKIPS.indexOf(x) + '">Bring back</button></div>').join('') + '</div>' : '')
-    + '<p class="cdesc">' + (R.old ? 'New and older books' : 'New books, newest first') + ', from the authors and subjects ' + (SITE.mine ? 'you rate' : 'rated') + ' highest' + (R.best ? ' and this week’s bestseller lists' : '') + '.' + (SITE.mine ? ' Tap + to add one to TBR, or Skip to hide it.' : '') + '</p>'
+  const gp = genrePrefs();
+  box.innerHTML = '<div class="ph"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3><button class="link" data-gogenres="1">Genres</button></div>'
+    + '<p class="cdesc">' + (R.old ? 'New and older books' : 'New books, newest first') + ', from the authors and subjects ' + (SITE.mine ? 'you rate' : 'rated') + ' highest' + (R.best ? ' and this week’s bestseller lists' : '') + '.'
+    + (gp.fav.length ? ' Your favorite genres come first.' : '') + (SITE.mine ? ' Tap a cover for more, + to add one to TBR, or Skip to hide it.' : ' Tap a cover for more.') + '</p>'
     + (vis.length ? '<div class="rgrid">' + vis.map(p => pickCard(p.s, (p.s.y ? (p.s.y === Y ? 'This year' : p.s.y) + ' · ' : '') + p.why, 1, p.s.a)).join('') + '</div>'
-      : show.length ? '<p class="small">No recommendations match that search.</p>'
-      : '<div class="olderq"><p>' + (R.L.length ? 'You’ve gone through every new recommendation.' : 'No new books turned up for this shelf yet.') + '</p>' + (R.old ? '<p class="small">New ones show up every few days.</p>' : '<p><b>Want to see older books too?</b></p><button class="pill hot" data-recold="1">Yes, show older books</button>') + '</div>');
-  recCount(); fixCovers(box2);
+      : busy ? '' : show.length ? '<p class="small">No recommendations match that search.</p>'
+      : R.fail ? '<p class="small">Couldn’t reach the book lookups right now. Try again later.</p>'
+      : '<div class="olderq"><p>' + (R.L.length ? 'You’ve gone through every new recommendation.' : 'No new books turned up for this shelf yet.') + '</p>' + (R.old ? '<p class="small">New ones show up every few days.</p>' : '<p><b>Want to see older books too?</b></p><button class="pill hot" data-recold="1">Yes, show older books</button>') + '</div>')
+    + (busy ? stillLine(vis.length ? 'Still looking for more…' : 'Finding new books you might like…') : '');
+  recCount(); fixCovers(box);
 }
 function recCount(){ if (TAB !== 'recs') return; const n = document.querySelectorAll('#grid .pick').length; $('count').textContent = fmt(n) + (n === 1 ? ' book' : ' books'); }
 
@@ -1967,8 +2062,40 @@ async function saveClubs(on, fit){
   catch (er) { [SITE.clubs, SITE.clubfit] = was; redraw(); toast('Couldn’t save it: ' + er.message); }
 }
 
+/* ---------- v17: genres (owner: Settings tab rows 11 and 12; visitors: this device) and Skipped Recommendations ---------- */
+function genreSetHtml(){
+  const P = genrePrefs(), row = (kind, arr) => '<div class="chips genchips">' + Object.entries(GENRES).map(([id, v]) => { const on = arr.includes(id);
+    return '<button type="button" class="chip tap' + (on ? (kind === 'f' ? ' on' : ' no') : '') + '" data-genre="' + id + '" data-gk="' + kind + '" aria-pressed="' + on + '">' + (on ? (kind === 'f' ? '★ ' : '✕ ') : '') + esc(v[0]) + '</button>'; }).join('') + '</div>';
+  return '<div class="h3" id="gensec">Genres</div><p class="small" style="margin:0 0 4px">For the Recs tab. ' + (SITE.mine ? 'Saved to your spreadsheet.' : 'Saved on this device.') + ' A genre can be a favorite or hidden, not both.</p>'
+    + '<div class="genlbl">Favorite genres <small class="hint">show up first</small></div>' + row('f', P.fav)
+    + '<div class="genlbl">Genres to hide <small class="hint">never shown</small></div>' + row('h', P.hide);
+}
+function bindGenres(){
+  const sec = $('gensec'); if (!sec) return;
+  sec.parentElement.querySelectorAll('[data-genre]').forEach(b => b.onclick = () => { const P = genrePrefs(), id = b.dataset.genre, f = b.dataset.gk === 'f';
+    let fav = P.fav.filter(x => x !== id), hide = P.hide.filter(x => x !== id);
+    if (f && !P.fav.includes(id)) fav.push(id); if (!f && !P.hide.includes(id)) hide.push(id);
+    saveGenres(fav, hide); });
+}
+async function saveGenres(fav, hide){
+  const fv = fav.join(','), hv = hide.join(','), was = [SITE.favg, SITE.hideg];
+  const redraw = () => { skipRedraw(); if (TAB === 'recs' && $('rgen')) { drawSoon(true); drawClubs(); drawGen(true); } };
+  if (!SITE.mine || !SITE.id) { const m = store.get('sl_genres', {}); m[SITE.id || 'demo'] = { f: fv, h: hv }; store.set('sl_genres', m); redraw(); return; }
+  SITE.favg = fv; SITE.hideg = hv; redraw();
+  if (!navigator.onLine) { [SITE.favg, SITE.hideg] = was; redraw(); toast('You’re offline. Changes need a connection.'); return; }
+  try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); if (fv !== (was[0] || '')) await D.setSetting(SITE.id, 'favg', fv); if (hv !== (was[1] || '')) await D.setSetting(SITE.id, 'hideg', hv); toast('Saved'); }
+  catch (er) { [SITE.favg, SITE.hideg] = was; redraw(); toast('Couldn’t save it: ' + er.message); }
+}
+function skipSetHtml(){
+  const act = SKIPS.filter(skipOn);
+  return '<div class="h3" id="skipsec">Skipped Recommendations</div>' + (act.length ? '<p class="small" style="margin:0 0 6px">Hidden from the Recs tab. Unskip one to let it show up again.</p><div class="skiplist">'
+    + act.map(x => '<div class="urow"><span><b>' + esc(x.t) + '</b>' + (x.a ? ' <small style="display:inline">by ' + esc(x.a) + '</small>' : '') + '<small>' + skipWhen(x) + '</small></span><button class="addbtn" data-unskip="' + SKIPS.indexOf(x) + '">Unskip</button></div>').join('') + '</div>'
+    : '<p class="small" style="margin:0 0 6px">Books you skip on the Recs tab show up here, so you can bring them back.</p>');
+}
+$('lbody').addEventListener('click', e => { const us = e.target.closest('[data-unskip]'); if (us) unskip(us); });
+
 /* ---------- fill in my books ---------- */
-const VERSION = '16.3';
+const VERSION = '17';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2098,10 +2225,10 @@ function look(){
       + '</div>' : '')
     + '<div class="h3"' + (mine ? '' : ' style="margin-top:0"') + '>Look</div><p class="small" style="margin:0 0 10px">' + (mine ? 'Changes how your site looks for everyone. It’s saved to the Settings tab of your spreadsheet.' : 'Try a different look on this device.') + '</p>'
     + grp('Theme', LOOKS, SITE.look, 'look') + grp('Title font', FONTS, SITE.font, 'font') + grp('Ratings show as', RATES, SITE.rating, 'rating')
-    + covGrp() + clubSetHtml()
+    + covGrp() + clubSetHtml() + genreSetHtml() + (mine && SITE.id ? skipSetHtml() : '')
     + (mine ? '<div class="h3">Questions</div><div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + esc(q[1]) + '</p></details>').join('') + '</div>' : '')
     + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
-  bindFill(); bindLib(); bindClubSet();
+  bindFill(); bindLib(); bindClubSet(); bindGenres();
   if ($('impbtn')) $('impbtn').onclick = () => { if (!noNet()) importPanel(); };
   if ($('copylink')) $('copylink').onclick = () => { const t = SITE.link;
     if (navigator.share) { navigator.share({ title: SITE.title, text: (SITE.name ? SITE.name + '’s' : 'My') + ' books on Shelf Life', url: t }).catch(() => {}); return; }
@@ -2130,7 +2257,7 @@ $('qtags').onclick = e => { const b = e.target.closest('[data-qt]'); if (!b) ret
 $('viewbtn').onclick = () => setView(!LIST);
 $('addbtn').onclick = () => { if (!noNet()) addPanel(); };
 /* Phone: the list button opens a menu of the lists (v16.2; it used to step through them) */
-const cycOpen = o => { if (o) { $('cycmenu').innerHTML = cycTabs().map(x => '<button role="menuitemradio" aria-checked="' + (x.dataset.tab === TAB) + '" data-cyc="' + x.dataset.tab + '"' + (x.dataset.tab === TAB ? ' class="on"' : '') + '><span>' + esc(tabName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join(''); menuOpen(false); }
+const cycOpen = o => { if (o) { $('cycmenu').innerHTML = cycTabs().map(x => '<button role="menuitemradio" aria-checked="' + (x.dataset.tab === TAB) + '" data-cyc="' + x.dataset.tab + '"' + (x.dataset.tab === TAB ? ' class="on"' : '') + '><span>' + esc(menuName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join(''); menuOpen(false); }
   $('cycmenu').hidden = !o; $('cyc').setAttribute('aria-expanded', o); if (o) { const f = $('cycmenu').querySelector('.on') || $('cycmenu').firstChild; if (f) f.focus({ preventScroll: true }); } };
 $('cyc').onclick = e => { e.stopPropagation(); cycOpen($('cycmenu').hidden); };
 $('cycmenu').onclick = e => { const b = e.target.closest('[data-cyc]'); if (!b) return; cycOpen(false); if (b.dataset.cyc !== TAB) { selectTab(b.dataset.cyc); scrollTo(0, 0); } };
@@ -2180,8 +2307,9 @@ $('grid').addEventListener('click', e => { if (e.target.closest('#addtile')) { i
   const sk = e.target.closest('[data-skip]'); if (sk) { skipAsk(sk); return; } const sf = e.target.closest('[data-skipfor]'); if (sf) { skipSave(sf); return; }
   if (e.target.closest('[data-skipcancel]')) { const sec = e.target.closest('.rsec'); if (sec && sec.id === 'rsoon') drawSoon(true); else if (sec && sec.id === 'rclubs') drawClubs(); else drawGen(); return; }
   const us = e.target.closest('[data-unskip]'); if (us) { unskip(us); return; }
-  if (e.target.closest('[data-skiplist]')) { SKIPLIST = !SKIPLIST; drawGen(); return; }
-  if (e.target.closest('[data-recold]')) { const m = store.get('sl_recold', {}); m[SITE.id || 'demo'] = 1; store.set('sl_recold', m); recsReset(); $('rgen').innerHTML = '<h3>Recommendations</h3><p class="cdesc">Finding older books too…</p>'; drawGen(); return; }
+  if (e.target.closest('[data-gogenres]')) { look(); show('lov'); setTimeout(() => { const f = $('gensec'); if (f) f.scrollIntoView({ block: 'center' }); }, 30); return; }
+  const inf = e.target.closest('.rgrid .pick[data-info]'); if (inf && (e.target.closest('.cov') || e.target.closest('.ptx b'))) { recInfo(SUG[inf.dataset.info]); return; }
+  if (e.target.closest('[data-recold]')) { const m = store.get('sl_recold', {}); m[SITE.id || 'demo'] = 1; store.set('sl_recold', m); recsReset(); $('rgen').innerHTML = '<h3>Recommendations</h3>' + stillLine('Finding older books too…'); drawGen(); return; }
   if (e.target.closest('[data-goclubs]')) { look(); show('lov'); setTimeout(() => { const f = $('clubsec'); if (f) f.scrollIntoView({ block: 'center' }); }, 30); return; }
   const cf = e.target.closest('[data-clubfit]'); if (cf) { saveClubs(null, 'all'); return; }
   const t = e.target.closest('.tile[data-b]'); if (t) detail(ALL[t.dataset.b]); });
@@ -2206,6 +2334,8 @@ $('dbody').addEventListener('click', e => {
   if (e.target.id === 'backtbr' && OPEN) { statusClick(e.target, OPEN, 'Want to read'); return; }
   if (e.target.id === 'finbtn' && OPEN) { if (!noNet()) finishForm(OPEN); return; }
   const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
+  const sk = e.target.closest('[data-skip]'); if (sk) { skipAsk(sk); return; } const sf = e.target.closest('[data-skipfor]'); if (sf) { skipSave(sf); return; }
+  if (e.target.closest('[data-skipcancel]')) { if (RINFO) recInfo(RINFO); return; }
   if (e.target.closest('[data-addhand]')) { if (noNet()) return; const u = UNREAD_FOR || {}, n = parseFloat(u.n); addPanel({ hand: 1, s: u.s, a: u.a }); return; }
   const sj = e.target.closest('[data-subj]'); if (sj) { people('subj', sj.dataset.subj); return; }
   if (a) people('a', a.dataset.author); else if (s) people('s', s.dataset.series); else if (t) detail(ALL[t.dataset.b], false);
@@ -2225,13 +2355,13 @@ function start(list, site){
   BOOKS = ALL.filter(b => b.st !== 'Want to read');
   TAB = 'read'; sortKey = 'date'; sortDir = -1; setSorts();
   for (const k of ['title', 'name', 'look', 'font', 'rating']) if (site[k]) SITE[k] = site[k];
-  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || '';
-  RECS = null; CLUBP = null; CS.run = null; CS.cache = null;
+  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || '';
+  RECS = null; RECP = null; RECDONE = false; RECG++; CLUBP = null; CS.run = null; CS.cache = null;
   if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
   if (site.demo) Object.assign(SITE, store.get('sl_site', {}));
   else if (!site.mine && site.id) Object.assign(SITE, (store.get('sl_looks', {}) || {})[site.id] || {});
   SITE.mine = !!site.mine && !site.demo; SITE.id = site.id || ''; SITE.demo = !!site.demo;
-  SKIPS = Array.isArray(site.skips) ? site.skips.slice() : []; SKIPLIST = false;
+  SKIPS = Array.isArray(site.skips) ? site.skips.slice() : [];
   document.body.className = 'mode-shelf' + (LIST ? ' list' : '');
   applyLook(); applyCov();
   const note = [];
@@ -2264,6 +2394,8 @@ function header(){
 /* Phone: one button shows the current list and opens a menu of the lists (skipping lists that are hidden) */
 function cycTabs(){ return [...$('tabs').children].filter(x => !x.hidden); }
 const tabName = x => x.dataset.tab === 'recs' ? 'Recs' : x.firstChild.textContent;
+/* v17: the phone list menu spells the names out (the small button keeps TBR / Recs) */
+const menuName = x => ({ read: 'Read', now: 'Reading', next: 'To Be Read', recs: 'Recommendations' })[x.dataset.tab] || tabName(x);
 /* PC: say "Recommendations" on the tab, or "Recs" when the bar is too tight */
 function fitTabs(){ const t = $('tabrecs'); if (!t || phoneMQ.matches) return; t.firstChild.textContent = 'Recommendations'; const bar = document.querySelector('.bar'); if (bar.scrollWidth > bar.clientWidth + 1) t.firstChild.textContent = 'Recs'; }
 function cycLabel(){ const c = $('cyc'), on = cycTabs().find(x => x.dataset.tab === TAB); c.hidden = $('tabs').hidden || !on; if (c.hidden) return;
@@ -2287,8 +2419,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=16"></script>
-<script src="js/data.js?v=16"></script>
-<script src="js/games.js?v=16"></script>
-<script src="js/setup.js?v=16"></script>
+<script src="js/import.js?v=17"></script>
+<script src="js/data.js?v=17"></script>
+<script src="js/games.js?v=17"></script>
+<script src="js/setup.js?v=17"></script>
 </body></html>
