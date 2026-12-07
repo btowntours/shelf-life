@@ -9,7 +9,7 @@
   const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets', DRIVE = 'https://www.googleapis.com/drive/v3/files';
   const BOOK_COLS = ['Date read', 'Title', 'Author', 'Series', '#', 'Rating (0-10 or DNF)', 'Status', 'Review', 'Pages', 'Published',
     'Favorite', 'ISBN', 'Cover', 'Open Library', 'Added', 'Subjects', 'Set in', 'Description', 'First line', 'Cover image'];
-  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating'], ['Google account', 'email'], ['Libby library', 'libby'], ['Book clubs', 'clubs'], ['Club picks', 'clubfit'], ['Favorite genres', 'favg'], ['Hidden genres', 'hideg'], ['Backups', 'backup']];
+  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating'], ['Google account', 'email'], ['Libby library', 'libby'], ['Book clubs', 'clubs'], ['Club picks', 'clubfit'], ['Favorite genres', 'favg'], ['Hidden genres', 'hideg'], ['Backups', 'backup'], ['Last backup', 'lastbk']];
   let token = null, tokenExp = 0, tokenClient = null, gisReady = null, email = '';
   try { email = JSON.parse(localStorage.getItem('sl_email') || '""'); } catch (e) {}
   /* Remember sign-in across reloads: Google's access token lasts about an hour, so keep it (and when it runs out)
@@ -122,7 +122,7 @@
   const HELP = { name: 'Shown on your site ("read by …").', title: 'The big title at the top of your site.', look: 'Library, Leather, Ink or Paperback.',
     font: 'Marquee, Art Deco, Elegant or Typewriter.', rating: '10 stars, 5 stars, Number or Thumbs. Your sheet always keeps 0 to 10.',
     libby: 'Your library in Libby, picked in Settings on your site.', clubs: 'Book clubs whose picks show on Recs (blank = all, none = off). Picked in Settings on your site.',
-    clubfit: 'fit = only picks that fit your shelf, all = every pick.', favg: 'Genres that come first on Recs (ids like fantasy,mystery). Picked in Settings on your site.', hideg: 'Genres never shown on Recs (ids like romance). Picked in Settings on your site.', backup: 'How often your site copies this sheet and your private notes to a “Shelf Life backups” folder: off, daily, weekly or monthly (blank = weekly).', email: 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.' };
+    clubfit: 'fit = only picks that fit your shelf, all = every pick.', favg: 'Genres that come first on Recs (ids like fantasy,mystery). Picked in Settings on your site.', hideg: 'Genres never shown on Recs (ids like romance). Picked in Settings on your site.', backup: 'How often your site copies this sheet and your private notes to a “Shelf Life backups” folder: off, daily, weekly or monthly (blank = weekly).', email: 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.', lastbk: 'When your site last backed up this sheet, so every phone and computer knows (filled in by the site).' };
   function settingsRows(site) {
     site = { ...site, email: site.email || email };
     return SETTING_ROWS.map(([label, k]) => [label, site[k] || '', HELP[k]]);
