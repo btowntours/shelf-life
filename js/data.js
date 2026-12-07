@@ -9,7 +9,7 @@
   const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets', DRIVE = 'https://www.googleapis.com/drive/v3/files';
   const BOOK_COLS = ['Date read', 'Title', 'Author', 'Series', '#', 'Rating (0-10 or DNF)', 'Status', 'Review', 'Pages', 'Published',
     'Favorite', 'ISBN', 'Cover', 'Open Library', 'Added', 'Subjects', 'Set in', 'Description', 'First line', 'Cover image'];
-  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating'], ['Google account', 'email'], ['Libby library', 'libby'], ['Book clubs', 'clubs'], ['Club picks', 'clubfit'], ['Favorite genres', 'favg'], ['Hidden genres', 'hideg'], ['Backups', 'backup'], ['Last backup', 'lastbk']];
+  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating'], ['Google account', 'email'], ['Libby library', 'libby'], ['Book clubs', 'clubs'], ['Club picks', 'clubfit'], ['Favorite genres', 'favg'], ['Hidden genres', 'hideg'], ['Backups', 'backup'], ['Last backup', 'lastbk'], ['Body font', 'bfont']];
   let token = null, tokenExp = 0, tokenClient = null, gisReady = null, email = '';
   try { email = JSON.parse(localStorage.getItem('sl_email') || '""'); } catch (e) {}
   /* Remember sign-in across reloads: Google's access token lasts about an hour, so keep it (and when it runs out)
@@ -126,8 +126,8 @@
     await api(DRIVE + '/' + id + '/permissions', { method: 'POST', body: JSON.stringify({ role: 'reader', type: 'anyone' }) });
     return id;
   }
-  const HELP = { name: 'Shown on your site ("read by …").', title: 'The big title at the top of your site.', look: 'Library, Leather, Ink or Paperback.',
-    font: 'Marquee, Art Deco, Elegant or Typewriter.', rating: '10 stars, 5 stars, Number or Thumbs. Your sheet always keeps 0 to 10.',
+  const HELP = { name: 'Shown on your site ("read by …").', title: 'The big title at the top of your site.', look: 'Library, Leather, Ink, Paperback, Reading room or Bright.',
+    font: 'Marquee, Art Deco, Elegant, Typewriter, Engraved, Poster, Space age or Bookplate.', bfont: 'The everyday text: clean (Inter), bookish (Literata) or easy (Atkinson Hyperlegible). Blank = clean.', rating: '10 stars, 5 stars, Number or Thumbs. Your sheet always keeps 0 to 10.',
     libby: 'Your library in Libby, picked in Settings on your site.', clubs: 'Book clubs whose picks show on Recs (blank = all, none = off). Picked in Settings on your site.',
     clubfit: 'fit = only picks that fit your shelf, all = every pick.', favg: 'Genres that come first on Recs (ids like fantasy,mystery). Picked in Settings on your site.', hideg: 'Genres never shown on Recs (ids like romance). Picked in Settings on your site.', backup: 'How often your site copies this sheet and your private notes to a “Shelf Life backups” folder: off, daily, weekly or monthly (blank = weekly).', email: 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.', lastbk: 'When your site last backed up this sheet, so every phone and computer knows (filled in by the site).' };
   function settingsRows(site) {
@@ -255,10 +255,15 @@
   async function removeSkip(id, row) {
     await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Skipped!A' + row + ':E' + row) + ':clear', { method: 'POST', body: '{}' });
   }
-  /* Save one setting (a row of the Settings tab; rows follow SETTING_ROWS, so Libby library is row 8) */
+  /* Save one setting. v29: found by its label in column A; a setting the sheet doesn't have yet (Body font on older
+     shelves) goes in its usual row (SETTING_ROWS order, so Body font is row 15) if that's empty, otherwise after the last row. */
   async function setSetting(id, k, val) {
     const i = SETTING_ROWS.findIndex(x => x[1] === k); if (i < 0) throw new Error('Unknown setting');
-    await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Settings!A' + (i + 2) + ':C' + (i + 2)) + '?valueInputOption=RAW', { method: 'PUT',
+    const col = ((await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Settings!A1:A100'))).values || []).map(r => String((r || [])[0] || '').trim().toLowerCase());
+    const label = SETTING_ROWS[i][0].toLowerCase();
+    let row = col.indexOf(label) + 1;
+    if (!row) row = !col[i + 1] ? i + 2 : col.length + 1;
+    await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Settings!A' + row + ':C' + row) + '?valueInputOption=RAW', { method: 'PUT',
       body: JSON.stringify({ values: [[SETTING_ROWS[i][0], val, HELP[k] || '']] }) });
   }
   /* Private notes (v15): a second spreadsheet in the owner's Drive that is never shared, so only they can read it.

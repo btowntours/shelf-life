@@ -41,11 +41,14 @@
   }
   window.ShelfDataActive = Data;
 
-  const W = { step: 'start', site: { name: '', title: 'Shelf Life', look: 'library', font: 'marquee', rating: 'stars10' }, source: '', books: null, kind: '', wantToo: true, err: '' };
+  const W = { step: 'start', site: { name: '', title: 'Shelf Life', look: 'library', font: 'marquee', bfont: 'clean', rating: 'stars10' }, source: '', books: null, kind: '', wantToo: true, err: '' };
   const STEPS = ['signin', 'you', 'look', 'books', 'check'];
   const LOOKS = { library: ['Library', 'Dark walnut and brass', ['#120D0A', '#2A1F19', '#D9A84E']], leather: ['Leather', 'Deep oxblood', ['#1A0709', '#3A121A', '#E9C46A']],
-    ink: ['Ink', 'Black and silver', ['#0E0E0F', '#262628', '#D9D9D9']], paperback: ['Paperback', 'Light and warm', ['#FBF6EE', '#F3EADC', '#B57A10']] };
-  const FONTS = { marquee: ['Marquee', 'Anton,Impact,sans-serif'], deco: ['Art Deco', 'Limelight,Georgia,serif'], elegant: ['Elegant', "'Playfair Display',Georgia,serif"], typewriter: ['Typewriter', "'Special Elite','Courier New',monospace"] };
+    ink: ['Ink', 'Black and silver', ['#0E0E0F', '#262628', '#D9D9D9']], paperback: ['Paperback', 'Light and warm', ['#FBF6EE', '#F3EADC', '#B57A10']],
+    reading: ['Reading room', 'Library green and brass', ['#0F1D16', '#1E3629', '#C9A24A']], bright: ['Bright', 'Clean white, orange-red', ['#FFFFFF', '#EAEFF5', '#E4572E']] };
+  const FONTS = { marquee: ['Marquee', 'Anton,Impact,sans-serif'], deco: ['Art Deco', 'Limelight,Georgia,serif'], elegant: ['Elegant', "'Playfair Display',Georgia,serif"], typewriter: ['Typewriter', "'Special Elite','Courier New',monospace"],
+    engraved: ['Engraved', 'Cinzel,Georgia,serif'], poster: ['Poster', "'Bebas Neue',Impact,sans-serif"], space: ['Space age', 'Orbitron,Arial,sans-serif'], bookplate: ['Bookplate', "'Cormorant Garamond',Georgia,serif"] };
+  const BFONTS = { clean: ['Clean', 'Inter,Arial,sans-serif', 'Inter'], bookish: ['Bookish', 'Literata,Georgia,serif', 'Literata'], easy: ['Easy-read', "'Atkinson Hyperlegible',Arial,sans-serif", 'Atkinson Hyperlegible'] };
   const RATES = { stars10: ['10 stars', '★★★★★★★☆☆☆'], stars5: ['5 stars', '★★★★☆'], num: ['Number', '7.5 / 10'], thumbs: ['Thumbs', '👍 👎'] };
   const SOURCES = {
     goodreads: ['Goodreads', 'Your whole Goodreads library, with ratings, dates, shelves and reviews.',
@@ -93,7 +96,9 @@
   }
   function applyLook() {
     document.body.dataset.look = W.site.look;
-    document.documentElement.style.setProperty('--tfont', FONTS[W.site.font][1]);
+    document.documentElement.style.setProperty('--tfont', FONTS[W.site.font][1]); document.body.dataset.font = W.site.font;
+    document.documentElement.style.setProperty('--bfont', BFONTS[W.site.bfont][1]);
+    const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = LOOKS[W.site.look][2][0];
   }
   const VIEWS = {
     signin: () => ({
@@ -131,6 +136,7 @@
       body: '<div class="plate preview"><h1 id="pvt">' + esc(W.site.title) + '</h1><div class="sub">1,234 books</div><div class="by">read by ' + esc(W.site.name || 'you') + '</div></div>'
         + group('Theme', LOOKS, 'look', (v) => '<span>' + v[1] + '</span><div class="sw">' + v[2].map(c => '<i style="background:' + c + '"></i>').join('') + '</div>')
         + group('Title font', FONTS, 'font', null)
+        + group('Body font', BFONTS, 'bfont', v => '<span style="font-family:' + v[1].replace(/"/g, "'") + '">' + v[2] + '</span>')
         + group('Ratings show as', RATES, 'rating', (v) => '<span class="rs">' + v[1] + '</span>')
         + '<p class="small">You can change all of this later.</p>',
       back: 'you', next: 'Next', go: () => wizard('books'),
@@ -200,7 +206,7 @@
   };
   function group(name, map, k, extra) {
     return '<div class="h3">' + name + '</div><div class="opts">' + Object.entries(map).map(([id, v]) =>
-      '<button class="opt' + (W.site[k] === id ? ' on' : '') + '" data-k="' + k + '" data-v="' + id + '"><b' + (k === 'font' ? ' style="font-family:' + v[1].replace(/"/g, "'") + ';font-weight:400;font-size:20px;letter-spacing:.04em"' : '') + '>' + esc(v[0]) + '</b>' + (extra ? extra(v) : '') + '</button>').join('') + '</div>';
+      '<button class="opt' + (W.site[k] === id ? ' on' : '') + '" data-k="' + k + '" data-v="' + id + '"><b' + (k === 'font' ? ' style="font-family:' + v[1].replace(/"/g, "'") + ';font-weight:400;font-size:20px;letter-spacing:.04em"' : k === 'bfont' ? ' style="font-family:' + v[1].replace(/"/g, "'") + ';font-size:17px"' : '') + '>' + esc(v[0]) + '</b>' + (extra ? extra(v) : '') + '</button>').join('') + '</div>';
   }
   async function build(books) {
     wizard('building');
