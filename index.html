@@ -418,7 +418,6 @@ body.recs #grid{display:block;padding:14px 16px 40px}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:16px 12px;padding:10px 0 8px}
 .rgrid .pick{width:auto}.pick small.pa{color:var(--ink);opacity:.8}
 .olderq{text-align:center;padding:14px 8px 10px}.olderq p{margin:0 0 10px}
-.nytattr{font-size:11px;text-align:right;margin:4px 0 4px}.nytattr a{color:var(--muted)}
 .clubchips .clubc.on{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 20%,transparent);font-weight:700}
 @media (max-width:700px){body.recs #grid{padding:10px 8px 24px}.rsec{padding:12px 10px 6px;border-radius:10px}.rgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.rgrid .pick{font-size:12px}.rgrid .pick small{font-size:11px}.rgrid .addbtn{padding:5px 8px;font-size:11.5px}.rsec h3{font-size:19px}}
 </style>
@@ -1080,7 +1079,8 @@ function seriesUnread(b){
 /* ---------- v16: the Recs tab ----------
    Three parts, top to bottom: Coming soon from your authors, Book club picks, then Recommendations (new books only:
    about 70% from the last 2 years, 30% from 3–5 years ago, newest first). Skip works in all three. */
-const NYTKEY = '';   // New York Times Books API key (free, one shared key for the site). Empty = no NYT bestsellers.
+/* Bestsellers: the newest week in the Bestsellers tab of the same sheet (List = fiction / nonfiction / young-adult / childrens / graphic).
+   The NYT Books API stopped taking new accounts (Dec 2026), so the book club task copies the lists in instead. */
 const CLUBSHEET = '1QN5NJ5veWjBzbsAAhOSH30-8vc-D25TDpyQCrQRSPgo';   // Daniel's public "Book club picks" sheet (Club, Month, Title, Author, Open Library)
 const LG2 = (navigator.language || 'en').slice(0, 2).toLowerCase();
 const LG3 = { en: 'eng', es: 'spa', fr: 'fre', de: 'ger', it: 'ita', pt: 'por', nl: 'dut', sv: 'swe', da: 'dan', no: 'nor', nb: 'nor', fi: 'fin', pl: 'pol' }[LG2] || 'eng';
@@ -1094,17 +1094,18 @@ const recOld = () => !!(store.get('sl_recold', {})[SITE.id || 'demo']);
 const gbSug = v => { const e = gbEntry(v), i = v.volumeInfo || {}; return { t: e.t, a: (i.authors || [])[0] || '', y: e.y, c: 0, k: e.k, img: e.img, p: e.p, subj: e.s, date: i.publishedDate || '', isbn: ((i.industryIdentifiers || []).find(x => x.type === 'ISBN_13') || {}).identifier || '' }; };
 let RECS = null, RECN = 0;
 function recsReset(){ RECS = null; store.set('sl_recs', null); }
-/* NYT: one call returns every current list; kept a week on each device (lists change weekly) */
-async function nytLists(){
-  if (!NYTKEY) return [];
-  const c = store.get('sl_nyt', null); if (c && Date.now() - c.at < 7 * 864e5) return c.L;
-  const j = await getJ('https://api.nytimes.com/svc/books/v3/lists/overview.json?api-key=' + NYTKEY);
-  const L = (((j || {}).results || {}).lists || []).map(l => ({ id: l.list_name_encoded || '', name: l.display_name || l.list_name || '',
-    books: (l.books || []).map(b => ({ t: titleCase(b.title), a: String(b.author || '').split(/ and | with |, /)[0].trim(), img: (b.book_image || '').replace(/^http:/, 'https:'), isbn: b.primary_isbn13 || '', rank: b.rank })) }));
-  store.set('sl_nyt', { at: Date.now(), L }); return L;
+async function bestLists(){
+  if (!CLUBSHEET) return [];
+  const c = store.get('sl_best', null); if (c && Date.now() - c.at < 864e5) return c.L;
+  const r = await fetch('https://docs.google.com/spreadsheets/d/' + CLUBSHEET + '/export?format=csv&gid=1&t=' + Date.now());
+  if (!r.ok || !/csv/.test(r.headers.get('content-type') || '')) throw new Error('no sheet');
+  const rows = window.ShelfImport.parseCSV(await r.text()).slice(1).map(x => ({ id: String(x[0] || '').trim().toLowerCase(), wk: String(x[1] || '').trim(), rank: +x[2] || 99, t: String(x[3] || '').trim(), a: String(x[4] || '').trim() })).filter(x => x.id && x.t && x.a);
+  const wk = rows.reduce((m, x) => x.wk > m ? x.wk : m, ''), L = [];
+  rows.filter(x => x.wk === wk).forEach(x => { let l = L.find(y => y.id === x.id); if (!l) L.push(l = { id: x.id, name: x.id, books: [] }); l.books.push({ t: x.t, a: x.a.split(/ and | with |, |\//)[0].trim(), img: '', isbn: '', rank: x.rank }); });
+  store.set('sl_best', { at: Date.now(), L }); return L;
 }
-/* Which NYT lists fit this shelf: fiction / nonfiction by how much of the shelf is fiction, YA, kids and graphic only when the shelf has them */
-function nytFit(){
+/* Which bestseller lists fit this shelf: fiction / nonfiction by how much of the shelf is fiction, YA, kids and graphic only when the shelf has them */
+function bestFit(){
   const R = finished(), n = Math.max(1, R.length), has = rx => R.filter(b => subjOfB(b).some(x => rx.test(x))).length / n;
   const fic = has(/fiction/) - has(/nonfiction/), ya = has(/young adult/), kid = has(/juvenile|children/), gr = has(/comic|graphic novel|manga/);
   return id => !/^audio|^e-book|hardcover-graphic/.test(id) && (
@@ -1114,7 +1115,7 @@ function nytFit(){
 }
 async function buildRecs(){
   const old = recOld(), ck = (SITE.id || 'demo') + (old ? '|old' : '');
-  const c = store.get('sl_recs', null); if (c && c.id === ck && c.v === 16 && Date.now() - c.at < 3 * 864e5) return c;
+  const c = store.get('sl_recs', null); if (c && c.id === ck && c.v === 161 && Date.now() - c.at < 3 * 864e5) return c;
   const M = mstats(), Y = new Date().getFullYear(), from = Y - 5, yr = old ? '' : ' first_publish_year:[' + from + ' TO ' + Y + ']';
   const auth = Object.entries(M.au).filter(([a, o]) => a && o.n >= 2 && o.m >= M.base).sort((x, y) => (y[1].m - x[1].m) || (y[1].n - x[1].n)).slice(0, 5);
   const subs = Object.entries(M.su).filter(([s, o]) => o.n >= 5 && s.length < 32).sort((x, y) => y[1].m - x[1].m || y[1].n - x[1].n).slice(0, 5);
@@ -1123,7 +1124,7 @@ async function buildRecs(){
     Promise.all(auth.map(([a]) => olDocs('limit=20&sort=' + (old ? 'editions' : 'new') + '&author=' + encodeURIComponent(a) + (yr ? '&q=' + encodeURIComponent(yr.trim()) : '')).catch(() => []))),
     Promise.all(subs.map(([s]) => getJ(GBV + 'maxResults=40' + (old ? '' : '&orderBy=newest') + '&q=' + encodeURIComponent('subject:"' + s + '"')).then(j => (j.items || []).map(gbSug)).catch(() => []))),
     Promise.all(subs.map(([s]) => olDocs('limit=40&sort=' + (old ? 'rating' : 'new') + '&q=' + encodeURIComponent('subject:"' + s + '"' + yr + ' language:' + LG3)).then(ds => ds.map(d => sugOf(d))).catch(() => []))),
-    nytLists().catch(() => [])]);
+    bestLists().catch(() => [])]);
   const pool = new Map(), perA = {};
   const ok = s => s.t && s.a && !JUNK.test(s.t) && (old ? !s.y || s.y <= Y : s.y >= from && s.y <= Y);
   const put = (s, src, why, hit) => { const k = recKey(s); if (!norm(s.t)) return; let r = pool.get(k);
@@ -1132,8 +1133,9 @@ async function buildRecs(){
     if (hit) r.hits.add(hit); (s.subj || []).forEach(x => { x = String(x).toLowerCase(); if (topS.has(x)) r.hits.add(x); }); };
   A.forEach((docs, i) => { const a = auth[i][0]; docs.filter(d => byAuthor(d, a)).map(d => sugOf(d, { a })).filter(ok).forEach(s => put(s, 'au', 'You rate ' + a + ' ' + rateText(auth[i][1].m))); });
   subs.forEach(([sj], i) => { (SG[i] || []).concat(SO[i] || []).filter(s => ok(s) && (s.c || s.img) && !M.au[s.a]).forEach(s => put(s, 'su', '', sj)); });
-  const fit = nytFit();
-  NY.filter(l => fit(l.id)).forEach(l => l.books.forEach(b => { const s = { ...b, y: Y, c: 0, k: '', p: 0, subj: [] }; if (!M.au[s.a]) put(s, 'nyt', 'NYT bestseller'); }));
+  const fit = bestFit();
+  await Promise.all(NY.filter(l => fit(l.id)).flatMap(l => l.books).map(async b => { const e = await clubInfo(b).catch(() => ({})); b.c = e.c || 0; b.k = e.k || ''; b.subj = e.s || []; }));
+  NY.filter(l => fit(l.id)).forEach(l => l.books.forEach(b => { const s = { ...b, y: Y, p: 0 }; if (!M.au[s.a]) put(s, 'nyt', 'Bestseller'); }));
   let L = [...pool.values()].filter(r => !onShelf(r.s.t, r.s.a) && (r.src !== 'su' || r.hits.size));
   L.forEach(r => { if (r.src === 'su') { const h = [...r.hits].sort((x, y) => M.su[y].m - M.su[x].m); r.why = 'Because you like ' + cap(h[0]) + (h.length > 1 ? ' and ' + cap(h[1]) : ''); }
     r.sc = r.hits.size * 2 + (r.src === 'au' ? 3 : r.src === 'nyt' ? 2.5 - (r.s.rank || 15) / 15 : 0); });
@@ -1141,7 +1143,7 @@ async function buildRecs(){
   L.sort((a, b) => b.sc - a.sc); L = L.filter(r => { if (r.src === 'au') return true; const l = lastName(r.s.a); if (perA[l]) return false; perA[l] = 1; return true; });
   L.forEach(r => { r.new = !r.s.y || Y - r.s.y <= 2; });
   L.sort((a, b) => (b.s.y || 0) - (a.s.y || 0) || b.sc - a.sc);
-  const out = { id: ck, v: 16, at: Date.now(), L: L.map(r => ({ s: r.s, why: r.why, m: r.m, src: r.src, nw: r.new, sc: r.sc })), nyt: NY.length > 0, old };
+  const out = { id: ck, v: 161, at: Date.now(), L: L.map(r => ({ s: r.s, why: r.why, m: r.m, src: r.src, nw: r.new, sc: r.sc })), best: NY.length > 0, old };
   if (L.length) store.set('sl_recs', out);
   return out;
 }
@@ -1268,11 +1270,10 @@ async function drawGen(quick){
   box2.innerHTML = '<div class="ph"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3>'
     + (act.length ? '<button class="link" data-skiplist="1">' + (SKIPLIST ? 'Hide skipped' : 'Skipped (' + act.length + ')') + '</button>' : '') + '</div>'
     + (SKIPLIST && act.length ? '<div class="skiplist">' + act.map(x => '<div class="urow"><span><b>' + esc(x.t) + '</b>' + (x.a ? ' <small style="display:inline">by ' + esc(x.a) + '</small>' : '') + '<small>' + skipWhen(x) + '</small></span><button class="addbtn" data-unskip="' + SKIPS.indexOf(x) + '">Bring back</button></div>').join('') + '</div>' : '')
-    + '<p class="cdesc">' + (R.old ? 'New and older books' : 'New books, newest first') + ', from the authors and subjects ' + (SITE.mine ? 'you rate' : 'rated') + ' highest' + (R.nyt ? ' and the New York Times bestseller lists' : '') + '.' + (SITE.mine ? ' Tap + to add one to TBR, or Skip to hide it.' : '') + '</p>'
+    + '<p class="cdesc">' + (R.old ? 'New and older books' : 'New books, newest first') + ', from the authors and subjects ' + (SITE.mine ? 'you rate' : 'rated') + ' highest' + (R.best ? ' and this week’s bestseller lists' : '') + '.' + (SITE.mine ? ' Tap + to add one to TBR, or Skip to hide it.' : '') + '</p>'
     + (vis.length ? '<div class="rgrid">' + vis.map(p => pickCard(p.s, (p.s.y ? (p.s.y === Y ? 'This year' : p.s.y) + ' · ' : '') + p.why, 1, p.s.a)).join('') + '</div>'
       : show.length ? '<p class="small">No recommendations match that search.</p>'
-      : '<div class="olderq"><p>' + (R.L.length ? 'You’ve gone through every new recommendation.' : 'No new books turned up for this shelf yet.') + '</p>' + (R.old ? '<p class="small">New ones show up every few days.</p>' : '<p><b>Want to see older books too?</b></p><button class="pill hot" data-recold="1">Yes, show older books</button>') + '</div>')
-    + (R.nyt ? '<p class="nytattr"><a href="https://developer.nytimes.com" target="_blank" rel="noopener">Data provided by The New York Times</a></p>' : '');
+      : '<div class="olderq"><p>' + (R.L.length ? 'You’ve gone through every new recommendation.' : 'No new books turned up for this shelf yet.') + '</p>' + (R.old ? '<p class="small">New ones show up every few days.</p>' : '<p><b>Want to see older books too?</b></p><button class="pill hot" data-recold="1">Yes, show older books</button>') + '</div>');
   recCount();
 }
 function recCount(){ if (TAB !== 'recs') return; const n = document.querySelectorAll('#grid .pick').length; $('count').textContent = fmt(n) + (n === 1 ? ' book' : ' books'); }
@@ -1932,7 +1933,7 @@ async function saveClubs(on, fit){
 }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '16';
+const VERSION = '16.1';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2035,7 +2036,7 @@ function look(){
     ['Can people see my spreadsheet?', 'Your site reads the sheet through Google’s “anyone with the link can view” setting, so anyone who has the sheet’s own address could view it. Nobody can edit it but you. Keep anything private out of it.'],
     ['What can Shelf Life see in my Google Drive?', 'Only the files it made for you. Google’s permission screen calls this “only the specific Google Drive files you use with this app.” It can’t see or change anything else.'],
     ['How do I add a book?', 'Tap “+ Add a book” in the corner and search for it (or add it by hand). Tap the book, then where it goes: Read, Reading, TBR or Didn’t finish. For Read you can add a rating, the date and a review or private note. You can also tap “+ TBR” on anything in Recs.'],
-    ['What’s on the Recs tab?', 'New books picked for you: coming soon from authors you’ve read, picks from the book clubs you choose (Settings → Book clubs), then recommendations from the authors and subjects you rate highest and the New York Times bestseller lists. Tap Skip to hide one for 6 months, a year or for good.'],
+    ['What’s on the Recs tab?', 'New books picked for you: coming soon from authors you’ve read, picks from the book clubs you choose (Settings → Book clubs), then recommendations from the authors and subjects you rate highest and the current bestseller lists. Tap Skip to hide one for 6 months, a year or for good.'],
     ['Can I make the covers bigger or smaller?', 'Yes. Settings → Cover size. Phones pick 2, 3 or 4 covers across; computers pick Small, Medium or Large. It’s saved on each device, so your phone and computer can be different.'],
     ['How do I mark a book as started or finished?', 'Open a TBR book and tap “Start reading”: it moves to the Reading tab. When you’re done, open it and tap “I finished it”, then add the date (or just the year, or leave it blank) and your rating. It moves to Read.'],
     ['What is TBR?', 'Your want-to-read list, sorted by how much you’ll probably like each book. Shelf Life guesses from how you rated the same author, the same series, and books on similar subjects; open a book to see why. TBR means “to be read”.'],
