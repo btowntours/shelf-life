@@ -1025,7 +1025,7 @@ function addBtn(s){
 }
 const sugCov = s => s.c ? '<img src="https://covers.openlibrary.org/b/id/' + s.c + '-M.jpg" alt="" loading="lazy">' : s.img ? '<img src="' + esc(s.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
   : '<div class="blank" style="background:linear-gradient(160deg,#D9CBB5,#9c8f7c)"><b>' + esc(s.t) + '</b><i>' + esc(s.a) + '</i></div>';
-const pickCard = (s, why, sk, sub) => '<div class="pick"><div class="cov">' + sugCov(s) + '</div><b>' + esc(s.t) + '</b>' + (sub ? '<small class="pa">' + esc(sub) + '</small>' : '') + '<small>' + esc(why || ((s.y ? s.y : '') + (s.y && s.p ? ' · ' : '') + (s.p ? fmt(s.p) + ' pages' : ''))) + '</small>' + addBtn(s)
+const pickCard = (s, why, sk, sub) => '<div class="pick"' + (s.c || s.img ? '' : ' data-fix="' + (SUG.push(s) - 1) + '"') + '><div class="cov">' + sugCov(s) + '</div><b>' + esc(s.t) + '</b>' + (sub ? '<small class="pa">' + esc(sub) + '</small>' : '') + '<small>' + esc(why || ((s.y ? s.y : '') + (s.y && s.p ? ' · ' : '') + (s.p ? fmt(s.p) + ' pages' : ''))) + '</small>' + addBtn(s)
   + (sk && SITE.mine && SITE.id && !onShelf(s.t, s.a) ? '<div class="skipbox"><button class="skipb" data-skip="' + (SUG.push(s) - 1) + '">Skip</button></div>' : '') + '</div>';
 /* Skipped picks: kept in the sheet's Skipped tab so they stay hidden on every device */
 let SKIPS = [];
@@ -1222,6 +1222,33 @@ async function clubPicks(){
   await Promise.all(L.map(async x => { const e = await clubInfo(x); x.c = e.c; x.subj = e.s; if (!x.k) x.k = e.k; }));
   return L.sort((a, b) => b.m.localeCompare(a.m));
 }
+/* v16.3: cards with no cover look further: any Open Library edition with a cover, then Google Books.
+   Answers are kept on this device (sl_covfix: key → image address, or '' when nobody has one, retried after 2 weeks). */
+const COVFIX = store.get('sl_covfix', {}), COVQ = []; let covBusy = 0, covSaveT = 0;
+async function findCover(s){
+  const t = s.t.replace(/\s*\(.*?\)\s*/g, ' ').trim();
+  try { const d = (await olDocs('limit=5&title=' + encodeURIComponent(t) + (s.a ? '&author=' + encodeURIComponent(firstAuthor(s.a)) : ''))).find(x => x.cover_i); if (d) return 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg'; } catch (er) {}
+  if (!GBFULL) try { const q = (s.isbn ? 'isbn:' + s.isbn + ' OR ' : '') + 'intitle:' + t.replace(/[:"]/g, ' ') + (s.a ? ' inauthor:' + lastName(s.a) : '');
+    const g = await getJ('https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&key=' + GBKEY + '&q=' + encodeURIComponent(q));
+    const v = (g.items || []).find(x => { const i = x.volumeInfo || {}; return i.imageLinks && (!s.a || sameAuthor(i.authors, s.a) || (i.authors || []).some(a => lastName(a) === lastName(s.a))); });
+    if (v) return gbEntry(v).img; } catch (er) { if (er === 429) GBFULL = true; }
+  return '';
+}
+function paintCover(el, s, url){ el.removeAttribute('data-fix'); if (!url) return; s.img = url; const cv = el.querySelector('.cov'); if (cv) cv.innerHTML = '<img src="' + esc(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'; }
+function fixCovers(box){
+  if (!box) return;
+  box.querySelectorAll('.pick[data-fix]').forEach(el => { const s = SUG[el.dataset.fix]; if (!s) return; const k = recKey(s), c = COVFIX[k];
+    if (c && (c.u || Date.now() - c.at < 14 * 864e5)) { paintCover(el, s, c.u); return; }
+    if (!COVQ.some(q => q.k === k)) COVQ.push({ k, s }); });
+  covPump();
+}
+function covPump(){
+  while (covBusy < 3 && COVQ.length && navigator.onLine) { const q = COVQ.shift(); covBusy++;
+    findCover(q.s).then(u => { COVFIX[q.k] = { u, at: Date.now() }; clearTimeout(covSaveT); covSaveT = setTimeout(() => store.set('sl_covfix', COVFIX), 800);
+      document.querySelectorAll('#grid .pick[data-fix]').forEach(el => { const s = SUG[el.dataset.fix]; if (s && recKey(s) === q.k) paintCover(el, s, u); }); })
+      .finally(() => { covBusy--; covPump(); }); }
+}
+
 /* Drawing the tab. Each part fills in on its own as its answers arrive. */
 const q2 = () => query.trim().toLowerCase();
 const recHit = s => { const q = q2(); return !q || q[0] === '#' || (s.t + ' ' + s.a).toLowerCase().includes(q); };
@@ -1246,7 +1273,7 @@ function drawSoon(force){
     + (busy ? ' Checking ' + fmt(CS.done) + ' of ' + fmt(CS.total) + ' authors…' : CS.full ? ' Google Books is busy right now; more show up later.' : '') + '</p>'
     + (groups.length ? groups.map(g => '<h4 class="rmon">' + g.pre + monName(g.m) + '</h4><div class="rgrid">' + g.L.map(s => pickCard(s, when(s), 1, s.a)).join('') + '</div>').join('')
       : '<p class="small">' + (busy || !CS.run ? 'Nothing found yet.' : CS.total ? 'No new books found from your authors right now.' : 'Books you’ve read bring their authors’ new books here.') + '</p>');
-  recCount(); if (!busy) drawGen(true);
+  recCount(); fixCovers(box); if (!busy) drawGen(true);
 }
 async function drawClubs(){
   const box = $('rclubs'); if (!box) return;
@@ -1262,7 +1289,7 @@ async function drawClubs(){
   box.innerHTML = '<h3>Book club picks</h3><p class="cdesc">From the last 6 months: ' + P.on.map(id => CLUBS[id][0]).join(', ') + (P.fit ? '. Only picks that fit ' + (SITE.mine ? 'your' : 'this') + ' shelf.' : '.') + ' <button class="link" data-goclubs="1">Change</button></p>'
     + (vis.length ? '<div class="rgrid">' + vis.filter(x => { const k = recKey(x); if (seen.has(k)) return false; seen.add(k); return true; }).map(x => pickCard({ t: x.t, a: x.a, c: x.c || 0, k: x.k || '', y: +x.m.slice(0, 4), subj: x.subj || [] }, CLUBS[x.id][1] + ' · ' + MON[+x.m.slice(5, 7) - 1] + ' ' + x.m.slice(0, 4), 1, x.a)).join('') + '</div>'
       : '<p class="small">' + (all.length ? 'No new picks ' + (P.fit ? 'that fit your shelf ' : '') + 'right now.' + (P.fit ? ' <button class="link" data-clubfit="all">Show all picks</button>' : '') : 'No picks yet.') + '</p>');
-  recCount();
+  recCount(); fixCovers(box);
 }
 async function drawGen(quick){
   const box = $('rgen'); if (!box || (quick && box.querySelector('.skipq'))) return;
@@ -1282,7 +1309,7 @@ async function drawGen(quick){
     + (vis.length ? '<div class="rgrid">' + vis.map(p => pickCard(p.s, (p.s.y ? (p.s.y === Y ? 'This year' : p.s.y) + ' · ' : '') + p.why, 1, p.s.a)).join('') + '</div>'
       : show.length ? '<p class="small">No recommendations match that search.</p>'
       : '<div class="olderq"><p>' + (R.L.length ? 'You’ve gone through every new recommendation.' : 'No new books turned up for this shelf yet.') + '</p>' + (R.old ? '<p class="small">New ones show up every few days.</p>' : '<p><b>Want to see older books too?</b></p><button class="pill hot" data-recold="1">Yes, show older books</button>') + '</div>');
-  recCount();
+  recCount(); fixCovers(box2);
 }
 function recCount(){ if (TAB !== 'recs') return; const n = document.querySelectorAll('#grid .pick').length; $('count').textContent = fmt(n) + (n === 1 ? ' book' : ' books'); }
 
@@ -1941,7 +1968,7 @@ async function saveClubs(on, fit){
 }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '16.2';
+const VERSION = '16.3';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2186,6 +2213,7 @@ $('dbody').addEventListener('click', e => {
 addEventListener('resize', setBarH);
 document.addEventListener('error', e => { const im = e.target; if (im.tagName !== 'IMG') return;
   if (!navigator.onLine){ const t = im.closest('[data-b]'), cv = im.closest('.cov'), b = t && ALL[t.dataset.b]; if (b && cv) cv.innerHTML = blankCov(b) + (b.st === 'Reading' ? '<span class="rib">READING</span>' : ''); return; }   // offline and this cover wasn't saved yet
+  if (im.closest('.pick')) { const pk = im.closest('.pick'), cv = im.closest('.cov'), t = pk.querySelector('b'); if (cv) cv.innerHTML = '<div class="blank" style="background:linear-gradient(160deg,#D9CBB5,#9c8f7c)"><b>' + esc(t ? t.textContent : '') + '</b></div>'; return; }
   if (im.dataset.isbn){ const b = ALL[im.dataset.isbn]; if (b && !b.isbnBad){ b.isbnBad = 1; paint(b); want(b); } } }, true);
 
 let WANT = [];
