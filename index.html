@@ -155,7 +155,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;
 .sel{font-size:15px;padding:10px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);max-width:170px}
 .q:focus,.sel:focus{outline:2px solid var(--brass);outline-offset:1px}
 .count{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
-.note[hidden]{display:none}.note{padding:8px 16px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+.note[hidden]{display:none}.note.chk{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.chk .ct{flex:1;min-width:200px}.chk .link{font-size:13px}.chk .cx{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px;line-height:1}.note.chk.warn{background:color-mix(in srgb,#c0392b 16%,transparent);color:var(--ink);border-bottom-color:color-mix(in srgb,#c0392b 50%,var(--line))}.chk.warn .ct b{display:block;margin-bottom:2px}.chk .pill{min-height:34px;padding:5px 12px;font-size:13px;text-decoration:none}@media (max-width:600px){.chk.warn .ct{flex-basis:100%}}.opts.four{grid-template-columns:repeat(4,minmax(0,1fr))}.opts.four .opt{min-height:44px;text-align:center;padding:10px 6px}.note{padding:8px 16px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
 .note.off{background:color-mix(in srgb,var(--brass) 14%,transparent);color:var(--ink);font-weight:600}.note.off::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brass);margin-right:8px;vertical-align:1px}
 @media (max-width:700px){.bar{padding:10px 12px;gap:8px}.count{display:none}.sel{max-width:132px;font-size:14px}}
 .tabs{display:flex;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
@@ -187,6 +187,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:44px;letter-spacing:.06em;
 <button class="pill hot fab" id="addbtn" hidden>+ Add a book</button>
 <div class="note" id="note"></div>
 <div class="note off" id="offnote" role="status" hidden></div>
+<div class="note chk" id="chk" role="status" hidden></div>
 
 <style>
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:20px 14px;padding:18px 16px 40px}
@@ -2455,7 +2456,7 @@ function skipSetHtml(){
 $('lbody').addEventListener('click', e => { const us = e.target.closest('[data-unskip]'); if (us) unskip(us); });
 
 /* ---------- fill in my books ---------- */
-const VERSION = '21';
+const VERSION = '22';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2579,6 +2580,8 @@ function look(){
     ['Can I give a rating like 4.25?', 'Yes. Type any number on your rating scale, like 4.25 out of 5 or 8.7 out of 10. The exact number shows on the book; only stats and averages round it.'],
     ['How do I share one book?', 'Open it and tap “Share this book” near the bottom. The link opens your shelf straight to that book.'],
     ['How do I delete a book?', 'Open it and tap “Delete this book” at the bottom (TBR books have “Remove from TBR”). It asks first. Its row in your spreadsheet is emptied, along with its private note.'],
+    ['Is my shelf backed up?', 'Yes, if backups are on (Settings → Backups; weekly unless you change it). When you open your shelf and a backup is due, Shelf Life copies your spreadsheet and your private notes into a “Shelf Life backups” folder in your Google Drive. Only you can see the copies. The newest 4 are kept. Backups happen when you open the site, so if you’re away for a while, the next one happens next time. If your Google Drive is full, Google won’t allow a new copy: the old ones stay, and the site tells you. Google also keeps its own history of your sheet: in the spreadsheet, File → Version history.'],
+    ['What does “Since your last visit” mean?', 'Each time you open your shelf, Shelf Life compares your spreadsheet with how it looked the last time you opened it on that phone or computer, and tells you what changed: books added, changed, removed, or moved to another row (like after sorting the sheet). Changes you make on the site don’t count. If something looks wrong, like a lot of books gone at once, you get a warning with a link to your backups, and automatic backups wait until you say it’s fine, so they don’t copy a broken sheet.'],
     ['What does DNF mean?', 'Did Not Finish. Type DNF in the rating column for a book you gave up on.'],
     ['Does it work without a signal?', 'Yes, once you’ve opened your shelf on that phone or computer. Shelf Life saves itself and the last shelf you looked at, so you can browse, search, see stats and play games offline. Covers you’ve already seen are saved too. Adding or fixing books needs a connection. Tip: add the site to your home screen (browser menu → Add to Home screen) and it opens like an app.'],
     ['How do the games work?', 'Tap Games at the top. They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.'],
@@ -2590,6 +2593,7 @@ function look(){
       + libSetHtml()
       + fillHtml()
       + '<div class="set"><div><b>Import more books</b><span>Add books from Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. Books you already have only get blanks filled in.</span></div><button class="pill" id="impbtn">Import</button></div>'
+      + bkSetHtml()
       + '<div class="set"><div><b>Find duplicates</b><span>Books that are on your shelf more than once. Pick the copy to keep; it can take any details it’s missing from the other.</span></div><button class="pill" id="dupbtn">Find</button></div>'
       + '</div>' : '')
     + '<div class="h3"' + (mine ? '' : ' style="margin-top:0"') + '>Look</div><p class="small" style="margin:0 0 10px">' + (mine ? 'Changes how your site looks for everyone. It’s saved to the Settings tab of your spreadsheet.' : 'Try a different look on this device.') + '</p>'
@@ -2597,7 +2601,7 @@ function look(){
     + covGrp() + clubSetHtml() + genreSetHtml() + (mine && SITE.id ? skipSetHtml() : '')
     + (mine ? '<div class="h3">Questions</div><div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + (q[2] ? q[1] : esc(q[1])) + '</p></details>').join('') + '</div>' : '')
     + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
-  bindFill(); bindLib(); bindClubSet(); bindGenres();
+  bindFill(); bindLib(); bindClubSet(); bindGenres(); bindBk();
   if ($('impbtn')) $('impbtn').onclick = () => { if (!noNet()) importPanel(); };
   if ($('dupbtn')) $('dupbtn').onclick = () => { if (!noNet()) dupPanel(); };
   if ($('copylink')) $('copylink').onclick = () => { const t = SITE.link;
@@ -2668,7 +2672,7 @@ $('lbody').addEventListener('click', async e => { const o = e.target.closest('.o
   if (SITE.demo) { store.set('sl_site', { look: SITE.look, font: SITE.font, rating: SITE.rating }); return; }
   if (!SITE.mine || !SITE.id) { const m = store.get('sl_looks', {}); m[SITE.id || 'x'] = { look: SITE.look, font: SITE.font, rating: SITE.rating }; store.set('sl_looks', m); return; }
   if (!navigator.onLine) { SITE[k] = was; applyLook(); look(); render(); toast('You’re offline. Changes need a connection.'); return; }
-  try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.setSetting(SITE.id, k, v); toast('Saved for everyone'); }
+  try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.setSetting(SITE.id, k, v); toast(k === 'backup' ? 'Saved' : 'Saved for everyone'); if (k === 'backup') bkTick(); }
   catch (er) { SITE[k] = was; applyLook(); look(); render(); toast('Couldn’t save it: ' + er.message); } });
 document.addEventListener('click', e => { if (!e.target.closest('[data-gofill]')) return; look(); show('lov'); setTimeout(() => { const f = $('fillsec'); if (f) f.scrollIntoView({ block: 'center' }); }, 30); });
 /* The title plate goes back to the top of the main (Read) list */
@@ -2731,7 +2735,7 @@ function start(list, site){
   BOOKS = ALL.filter(b => b.st !== 'Want to read');
   TAB = 'read'; sortKey = 'date'; sortDir = -1; setSorts();
   for (const k of ['title', 'name', 'look', 'font', 'rating']) if (site[k]) SITE[k] = site[k];
-  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || '';
+  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || '';
   RECS = null; RECP = null; RECDONE = false; RECG++; CLUBP = null; CS.run = null; CS.cache = null;
   if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
   if (site.demo) Object.assign(SITE, store.get('sl_site', {}));
@@ -2751,6 +2755,7 @@ function start(list, site){
   $('addbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('addbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
   if (SITE.mine && SITE.id && navigator.onLine) notesLoad(false);
+  chkStart(site);
   header();
   if (!BOOKS.length && !WANT.length){ setBarH(); $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (site.mine ? 'Your shelf is empty. Add books you’ve read in your spreadsheet, or tap “+ Add a book”.' : 'This shelf is empty so far.') + '</p>'; return; }
   document.body.classList.toggle('list', LIST); $('viewbtn').textContent = LIST ? 'Gallery' : 'List Mode'; $('mview').textContent = LIST ? 'Gallery' : 'List mode';
@@ -2782,6 +2787,105 @@ function fitTabs(){ const t = $('tabrecs'); if (!t || phoneMQ.matches) return; t
 function cycLabel(){ const c = $('cyc'), on = cycTabs().find(x => x.dataset.tab === TAB); c.hidden = $('tabs').hidden || !on; if (c.hidden) return;
   c.innerHTML = '<span class="cl"><b>' + esc(tabName(on)) + '</b><span>' + esc(on.lastChild.textContent) + '</span></span><i>▾</i>';
   c.setAttribute('aria-label', 'Showing ' + tabName(on) + '. Tap to pick a list'); }
+/* ---------- v22: health check ("Since your last visit") and backups (owner) ---------- */
+const HR = 3600000, BKMS = { daily: 20 * HR, weekly: 7 * 24 * HR - 4 * HR, monthly: 30 * 24 * HR - 4 * HR };
+const bkFreq = () => SITE.backup === 'off' ? 'off' : BKMS[SITE.backup] ? SITE.backup : 'weekly';
+const bkKey = () => 'sl_bk_' + SITE.id, fpwKey = () => 'sl_fpw_' + SITE.id;
+let CHK = null, CHKX = 0, BK = { run: 0, due: 0, err: '' };
+const ago = t => { const d = new Date(t), days = Math.floor((Date.now() - t) / 864e5); return days < 1 && d.getDate() === new Date().getDate() ? 'today' : days < 2 ? 'yesterday' : MON[d.getMonth()] + ' ' + d.getDate(); };
+const plural = (n, w) => fmt(n) + ' ' + w + (n === 1 ? '' : 's');
+function chkStart(site){
+  CHK = null; CHKX = 0; BK = { run: 0, due: 0, err: '' };
+  if (!SITE.mine || !SITE.id || SITE.demo || site.copyAt) { checkLine(); return; }
+  const c = site.check; CHK = c || null;
+  if (c && !c.first) {
+    const w = [], bad = Math.max(5, Math.ceil(c.before * .05));
+    if (c.before && !c.total) w.push('Your sheet has no books now (it had ' + fmt(c.before) + ').');
+    else if (c.removed >= bad) w.push(plural(c.removed, 'book') + ' are gone from your sheet.');
+    if (c.changed >= Math.max(25, Math.ceil(c.before * .1))) w.push(plural(c.changed, 'book') + ' changed.');
+    const nn = Object.keys(NOTES || {}).length;
+    if (c.moved >= 5 && nn) w.push(plural(c.moved, 'book') + ' moved to different rows (was the sheet sorted?). Private notes follow row numbers, so some notes may now be on the wrong book.');
+    if (w.length) store.set(fpwKey(), { at: Date.now(), msg: w });
+  }
+  checkLine();
+  bkTick(false);
+}
+/* The line under the bar: always a short summary for the owner, or a warning that stays until they say it's fine */
+function checkLine(){
+  const el = $('chk'); if (!el) return;
+  if (!SITE.mine || !SITE.id || SITE.demo || COPYAT || CHKX) { el.hidden = true; setBarH(); return; }
+  const warn = store.get(fpwKey(), null), s = store.get(bkKey(), {}) || {}, D = window.ShelfDataActive, f = bkFreq();
+  const folder = s.folder && D && D.folderUrl ? '<a class="pill" href="' + esc(D.folderUrl(s.folder)) + '" target="_blank" rel="noopener">Open backups</a>' : '';
+  let bk = '';
+  if (BK.run) bk = 'Backing up…';
+  else if (BK.err === 'full') bk = 'Your Google Drive is full, so this backup was skipped. Your books are fine, but Google may not save new changes to your sheet until you free up space.';
+  else if (BK.err) bk = 'The backup didn’t work this time (' + esc(BK.err.replace(/^Google said: /, '')) + '). It will try again tomorrow. <button class="link" data-bknow="1">Try now</button>';
+  else if (f === 'off') bk = 'Backups are off.';
+  else if (warn) bk = 'Automatic backups are paused until you tap “It’s fine”, so they keep a good copy.';
+  else if (BK.due) bk = (s.at ? 'Last backup ' + ago(s.at) + '. ' : '') + 'A backup is due. <button class="link" data-bknow="1">Back up now</button>';
+  else if (s.at) bk = 'Backed up ' + ago(s.at) + '.';
+  let h;
+  if (warn) {
+    el.classList.add('warn');
+    h = '<span class="ct"><b>⚠ Something may be wrong with your spreadsheet</b>Since your last visit: ' + warn.msg.map(esc).join(' ') + ' If you didn’t do this, your backups have earlier copies' + (folder ? '' : ' (and in the sheet, File → Version history)') + '. ' + bk + '</span>'
+      + folder + '<a class="pill" href="' + esc(SITE.sheetUrl || '#') + '" target="_blank" rel="noopener">Open sheet</a><button class="pill hot" data-chkok="1">It’s fine</button>';
+  } else {
+    el.classList.remove('warn');
+    const c = CHK, parts = [];
+    if (c && !c.first) { if (c.added) parts.push(fmt(c.added) + ' added'); if (c.changed) parts.push(fmt(c.changed) + ' changed'); if (c.removed) parts.push(fmt(c.removed) + ' removed'); if (c.moved) parts.push(fmt(c.moved) + ' moved rows'); }
+    const what = !c ? '' : c.first ? 'Shelf Life checks your sheet each time you open it here. ' : parts.length ? 'Since your last visit: ' + parts.join(' · ') + '. ' : 'No changes since your last visit. ';
+    if (!what && !bk) { el.hidden = true; setBarH(); return; }
+    h = '<span class="ct">' + what + bk + '</span><button class="cx" data-chkx="1" aria-label="Hide">×</button>';
+  }
+  el.innerHTML = h; el.hidden = false; setBarH();
+}
+/* Make a backup if one is due (or now, when asked). A tap can sign in; on its own it only runs when already signed in. */
+async function bkTick(force){
+  const D = window.ShelfDataActive; if (!SITE.mine || !SITE.id || SITE.demo || COPYAT || !D || !D.backupNow || BK.run) return;
+  const f = bkFreq(), s = store.get(bkKey(), {}) || {};
+  if (!force) {
+    if (f === 'off' || store.get(fpwKey(), null) || !navigator.onLine) return;
+    if (s.at && Date.now() - s.at < BKMS[f]) return;
+    if (s.fail && Date.now() - s.fail < 20 * HR) { BK.err = s.full ? 'full' : ''; checkLine(); return; }
+    if (!D.signedIn()) { BK.due = 1; checkLine(); return; }
+  } else {
+    if (noNet()) return;
+    if (!D.signedIn()) { try { await D.signIn(); } catch (er) { toast(er.message); return; } if (BK.run) return; }
+  }
+  BK.run = 1; BK.err = ''; checkLine(); bkSetRefresh();
+  try {
+    const nid = NID || store.get(nidKey(), '') || await D.findNotes(SITE.id).catch(() => '');
+    const r = await D.backupNow(SITE.id, nid, SITE.title, force ? 0 : BKMS[f]);
+    store.set(bkKey(), { at: r.at, folder: r.folder, n: r.count }); BK.due = 0;
+    if (force) toast('Backed up to your Google Drive');
+  } catch (er) {
+    store.set(bkKey(), { ...s, fail: Date.now(), full: !!er.full }); BK.err = er.full ? 'full' : er.message || 'unknown';
+    if (force) toast(er.full ? 'Your Google Drive is full, so the backup was skipped.' : 'Backup didn’t work: ' + er.message);
+  }
+  BK.run = 0; checkLine(); bkSetRefresh();
+}
+addEventListener('sl-signin', () => { if (BK.due) bkTick(false); });
+function bkStatus(){
+  const s = store.get(bkKey(), {}) || {};
+  if (BK.run) return 'Backing up…';
+  if (BK.err === 'full' || (s.fail && s.full && !(s.at > s.fail))) return 'Last try: your Google Drive was full, so no copy was made. Older backups are kept.';
+  return s.at ? 'Last backup: ' + ago(s.at) + (s.n ? ' (' + plural(s.n, 'backup') + ' kept)' : '') + '.' : 'No backups yet.';
+}
+function bkSetHtml(){
+  const f = bkFreq(), s = store.get(bkKey(), {}) || {}, D = window.ShelfDataActive;
+  return '<div class="set" style="display:block" id="bkset"><b>Backups</b><span>Copies of your spreadsheet and private notes go to a “Shelf Life backups” folder in your Google Drive. Only you can see them. The newest ' + ((D && D.BK_KEEP) || 4) + ' are kept. A backup is made when you open your shelf and one is due.</span>'
+    + '<div class="opts four" style="margin:10px 0 0">' + [['off', 'Off'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']].map(([id, n]) => '<button class="opt' + (f === id ? ' on' : '') + '" data-k="backup" data-v="' + id + '"><b>' + n + '</b></button>').join('') + '</div>'
+    + '<p class="small" id="bkst" style="margin:8px 0 0">' + bkStatus() + '</p>'
+    + '<div class="libbox" style="margin-top:8px"><button class="pill hot" id="bknow"' + (BK.run ? ' disabled' : '') + '>Back up now</button>'
+    + (s.folder && D && D.folderUrl ? '<a class="pill" href="' + esc(D.folderUrl(s.folder)) + '" target="_blank" rel="noopener">Open backups folder</a>' : '') + '</div></div>';
+}
+function bindBk(){ if ($('bknow')) $('bknow').onclick = () => bkTick(true); }
+function bkSetRefresh(){ const b = $('bkset'); if (!b) return; const t = document.createElement('div'); t.innerHTML = bkSetHtml(); b.replaceWith(t.firstChild); bindBk(); }
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-bknow]')) { bkTick(true); return; }
+  if (e.target.closest('[data-chkx]')) { CHKX = 1; checkLine(); return; }
+  if (e.target.closest('[data-chkok]')) { store.set(fpwKey(), null); CHK = CHK && { ...CHK }; checkLine(); bkTick(false); }
+});
 /* ---------- offline ---------- */
 let COPYAT = 0;
 function offNote(){
@@ -2800,8 +2904,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=21"></script>
-<script src="js/data.js?v=21"></script>
-<script src="js/games.js?v=21"></script>
-<script src="js/setup.js?v=21"></script>
+<script src="js/import.js?v=22"></script>
+<script src="js/data.js?v=22"></script>
+<script src="js/games.js?v=22"></script>
+<script src="js/setup.js?v=22"></script>
 </body></html>
