@@ -138,22 +138,37 @@
     const r = await fetch('https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/export?format=csv&gid=' + gid + '&t=' + Date.now());
     const type = r.headers.get('content-type') || '';
     if (!r.ok || !/csv/.test(type)) throw new Error('This shelf isn’t shared, or the link is wrong.');
-    return root.ShelfImport.parseCSV(await r.text());
+    return root.ShelfImport.parseCSV(await r.text(), true);   // v20: blank rows kept, so row numbers match the sheet
   }
   async function loadShelf(id) {
     const [bt, st, kt] = await Promise.all([csvTab(id, 0), csvTab(id, 1).catch(() => []), csvTab(id, SKIP_GID).catch(() => [])]);
     const books = bt.slice(1).map(bookOf).filter(b => b.t);
+    known[id] = {}; books.forEach(b => { known[id][b.row] = b.t; });
     const site = {};
     st.slice(1).forEach(r => { const k = String(r[0] || '').trim().toLowerCase(), v = String(r[1] || '').trim();
       const m = SETTING_ROWS.find(x => x[0].toLowerCase() === k); if (m && v) site[m[1]] = v; });
     site.skips = skipsOf(kt);
     return { books, site };
   }
+  /* v20 safety check: before anything is written to or cleared from a Books row, make sure that row still holds the title this
+     page thinks it does. If the sheet changed (or the page counted rows wrong), nothing is saved. */
+  const known = {};
+  const cellRow = c => { const m = String(c).match(/^([A-Z]+)(\d+)/); return m ? [m[1], +m[2]] : ['', 0]; };
+  async function checkRows(id, rows) {
+    const K = known[id];
+    if (!K) throw new Error('This page is showing a saved copy of your shelf. Reload it with a connection, then try again. Nothing was saved.');
+    rows = [...new Set(rows)].filter(r => r > 1); if (!rows.length) return;
+    const got = (await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Books!B1:B' + Math.max(...rows)))).values || [];
+    const t = r => String((got[r - 1] || [])[0] || '').trim(), bad = rows.find(r => t(r) !== String(K[r] || '').trim());
+    if (bad) throw new Error('Your spreadsheet changed since this page opened (row ' + bad + ' isn’t “' + K[bad] + '” any more). Nothing was saved. Reload the page and try again.');
+  }
   /* Save looked-up covers back into the sheet (owner only, when signed in) */
   async function saveCells(id, updates) {
     if (!signedIn() || !updates.length) return;
+    await checkRows(id, updates.map(u => cellRow(u.cell)[1]));
     await api(SHEETS + '/' + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW',
       data: updates.map(u => ({ range: 'Books!' + u.cell, values: [u.values] })) }) });
+    if (known[id]) updates.forEach(u => { const [c, r] = cellRow(u.cell); if (c === 'A' && u.values.length > 1) known[id][r] = u.values[1]; else if (c === 'B') known[id][r] = u.values[0]; });
   }
   const sheetUrl = (id, who) => 'https://docs.google.com/spreadsheets/d/' + id + '/edit' + ((who || email) ? '?authuser=' + encodeURIComponent(who || email) : '');
   /* Older shelves have fewer columns: add the new headings (and the Google account setting) once */
@@ -185,16 +200,21 @@
       { appendDimension: { sheetId: tab.properties.sheetId, dimension: 'ROWS', length: end - rows + 100 } }] }) });
     await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Books!A' + start + ':T' + end) + '?valueInputOption=RAW', { method: 'PUT',
       body: JSON.stringify({ values: books.map(rowOf) }) });
+    if (known[id]) books.forEach((b, i) => { known[id][start + i] = b.t; });
     return start;
   }
   /* Empty one book's row (rows below don't move, so every other book keeps its row number) */
   async function clearRow(id, row) {
+    await checkRows(id, [row]);
     await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Books!A' + row + ':T' + row) + ':clear', { method: 'POST', body: '{}' });
+    if (known[id]) known[id][row] = '';
   }
   /* Empty several rows in one go (Find duplicates) */
   async function clearRows(id, rows) {
     if (!rows.length) return;
+    await checkRows(id, rows);
     await api(SHEETS + '/' + id + '/values:batchClear', { method: 'POST', body: JSON.stringify({ ranges: rows.map(r => 'Books!A' + r + ':T' + r) }) });
+    if (known[id]) rows.forEach(r => { known[id][r] = ''; });
   }
   /* Suggestions the owner skipped live in a "Skipped" tab (sheet id 2, made the first time). Older versions ignore it. */
   const SKIP_GID = 2, SKIP_COLS = ['Title', 'Author', 'Skip until', 'Skipped on', 'Open Library'];

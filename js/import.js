@@ -7,7 +7,8 @@
   'use strict';
 
   /* A CSV reader that copes with quotes, commas and line breaks inside fields, and Excel's ="0441" ISBNs */
-  function parseCSV(text) {
+  /* keep: keep blank lines too (the Books and Skipped tabs, where a row's place in the file is its row number in the sheet) */
+  function parseCSV(text, keep) {
     text = String(text || '').replace(/^﻿/, '');
     const rows = []; let row = [], f = '', q = false;
     for (let i = 0; i < text.length; i++) {
@@ -21,7 +22,7 @@
       else f += c;
     }
     if (f !== '' || row.length) { row.push(f); rows.push(row); }
-    return rows.filter(r => r.some(x => String(x).trim() !== ''));
+    return keep ? rows : rows.filter(r => r.some(x => String(x).trim() !== ''));
   }
   const clean = v => String(v == null ? '' : v).replace(/^="?|"$/g, '').trim();
   const num = v => { const n = parseFloat(String(v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : null; };
