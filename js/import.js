@@ -119,6 +119,52 @@
     return b;
   }
 
+  /* Libby's Timeline export (Shelf → Timeline → Actions → Export Timeline), as Data (json) or a spreadsheet (csv).
+     JSON: { timeline: [ { title: { text }, author, isbn, activity, timestamp (ms), cover: { format, url } } ] }.
+     Libby only knows what you borrowed, so every borrowed book comes out as Read (the import screen lets you change each),
+     and books you only put on hold come out as TBR. b.lib = { fm: 'ebook'|'audiobook', n: times borrowed, held: hold only } */
+  function libbyEvents(text) {
+    const t = String(text || '').replace(/^\uFEFF/, '').trim();
+    if (t[0] === '{' || t[0] === '[') {
+      let j; try { j = JSON.parse(t); } catch (e) { return null; }
+      const list = Array.isArray(j) ? j : (j.timeline || []);
+      if (!Array.isArray(list) || !list.length || !list.some(x => x && x.activity)) return null;
+      return list.map(x => ({ t: typeof x.title === 'object' && x.title ? x.title.text : x.title, a: x.author, isbn: x.isbn, act: x.activity,
+        when: x.timestamp, fm: (x.cover && x.cover.format) || x.format || '', img: (x.cover && x.cover.url) || '' }));
+    }
+    const rows = parseCSV(t); if (rows.length < 2) return null;
+    const h = lc(rows[0]); if (!(h.includes('activity') && h.includes('timestamp'))) return null;
+    const C = n => col(h, n), iT = C('title'), iA = C('author'), iI = C('isbn'), iAc = C('activity'), iW = C('timestamp'), iF = C('format'), iC = C('cover');
+    return rows.slice(1).map(r => ({ t: clean(r[iT]), a: clean(r[iA]), isbn: clean(r[iI]), act: clean(r[iAc]), when: clean(r[iW]), fm: iF >= 0 ? clean(r[iF]) : '', img: iC >= 0 ? clean(r[iC]) : '' }));
+  }
+  function whenIso(v) {
+    if (typeof v === 'number' || /^\d{11,}$/.test(String(v || ''))) { const d = new Date(+v); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    return isoDate(v);
+  }
+  function fromLibby(ev) {
+    const g = new Map();
+    ev.forEach(e => {
+      const t = clean(e.t); if (!t || /magazine/i.test(e.fm)) return;
+      const a = clean(e.a).split(/\s*(?:,|;|\band\b|&)\s*/)[0] || '';
+      const k = t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + '|' + a.toLowerCase().replace(/[^a-z]+/g, '');
+      let b = g.get(k); if (!b) g.set(k, b = { t, a, isbn: '', img: '', fm: '', bor: [], hold: [] });
+      const d = whenIso(e.when), act = String(e.act || '').toLowerCase();
+      if (/borrow|return|checked|renew|loan/.test(act)) b.bor.push({ d, ret: /return|checked/.test(act) }); else if (/hold|reserv|wish|tag|notify/.test(act)) b.hold.push(d);
+      const isbn = clean(e.isbn).replace(/[^0-9X]/gi, ''); if (isbn && !b.isbn) b.isbn = isbn;
+      if (/^https:\/\//.test(clean(e.img)) && !b.img) b.img = clean(e.img);
+      if (e.fm && (!b.fm || /audio/i.test(e.fm))) b.fm = /audio/i.test(e.fm) ? 'audiobook' : 'ebook';
+    });
+    const out = [];
+    g.forEach(b => {
+      if (!b.bor.length && !b.hold.length) return;
+      const ds = (b.bor.some(x => x.ret) ? b.bor.filter(x => x.ret) : b.bor).map(x => x.d).filter(Boolean).sort();
+      const held = !b.bor.length;
+      out.push(finish({ ...splitSeries(b.t), a: b.a, r: null, st: held ? 'Want to read' : 'Read', d: held ? '' : (ds.pop() || ''), isbn: b.isbn, img: b.img,
+        added: held ? (b.hold.filter(Boolean).sort()[0] || '') : '', src: 'Libby', lib: { fm: b.fm, n: b.bor.filter(x => !x.ret).length || (b.bor.length ? 1 : 0), held } }));
+    });
+    return out.sort((x, y) => String(y.d).localeCompare(String(x.d)));
+  }
+
   /* Which service made this file? */
   function detect(rows) {
     const h = lc(rows[0] || []).join('|');
@@ -126,9 +172,12 @@
     if (/read status/.test(h) && /star rating/.test(h)) return 'storygraph';
     return 'generic';
   }
-  const NAMES = { goodreads: 'Goodreads', storygraph: 'StoryGraph', generic: 'your spreadsheet' };
+  const NAMES = { goodreads: 'Goodreads', storygraph: 'StoryGraph', generic: 'your spreadsheet', libby: 'Libby' };
   function importText(text, hint) {
     if (hint === 'list') return { kind: 'list', name: 'your list', books: fromList(text).filter(b => b.t) };
+    const lev = libbyEvents(text);
+    if (lev) return { kind: 'libby', name: NAMES.libby, books: fromLibby(lev) };
+    if (/^\s*[\[{]/.test(String(text || ''))) return { kind: 'list', name: 'that file', books: [] };
     const rows = parseCSV(text);
     if (rows.length < 2) {
       // Not a CSV with a heading row: treat it as a pasted list
@@ -150,6 +199,6 @@
       reviews: books.filter(b => b.v).length, series: books.filter(b => b.s).length, noAuthor: books.filter(b => !b.a).length };
   }
 
-  const api = { parseCSV, splitSeries, isoDate, importText, dedupe, summary, fromList };
+  const api = { parseCSV, splitSeries, isoDate, importText, dedupe, summary, fromList, fromLibby, libbyEvents };
   if (typeof module !== 'undefined') module.exports = api; else root.ShelfImport = api;
 })(this);

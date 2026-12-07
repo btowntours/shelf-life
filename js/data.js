@@ -191,6 +191,11 @@
   async function clearRow(id, row) {
     await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Books!A' + row + ':T' + row) + ':clear', { method: 'POST', body: '{}' });
   }
+  /* Empty several rows in one go (Find duplicates) */
+  async function clearRows(id, rows) {
+    if (!rows.length) return;
+    await api(SHEETS + '/' + id + '/values:batchClear', { method: 'POST', body: JSON.stringify({ ranges: rows.map(r => 'Books!A' + r + ':T' + r) }) });
+  }
   /* Suggestions the owner skipped live in a "Skipped" tab (sheet id 2, made the first time). Older versions ignore it. */
   const SKIP_GID = 2, SKIP_COLS = ['Title', 'Author', 'Skip until', 'Skipped on', 'Open Library'];
   function skipsOf(rows) {
@@ -254,5 +259,5 @@
   }
   const whoAmI = () => email;
 
-  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, addSkip, removeSkip, setSetting, findNotes, makeNotes, loadNotes, saveNote, whoAmI, rowOf, bookOf, BOOK_COLS };
+  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, clearRows, addSkip, removeSkip, setSetting, findNotes, makeNotes, loadNotes, saveNote, whoAmI, rowOf, bookOf, BOOK_COLS };
 })(this);

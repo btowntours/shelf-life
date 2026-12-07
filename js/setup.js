@@ -20,6 +20,7 @@
       removeSkip: async (id, row) => { const m = store.get('sl_mock', { site: {}, books: [] }); (m.skips || [])[row - 2] = { t: '' }; store.set('sl_mock', m); },
       addBooks: async (id, books) => { await new Promise(r => setTimeout(r, 250)); const m = store.get('sl_mock', { site: {}, books: [] }); const start = m.books.length + 2; m.books.push(...books.map(b => ({ ...b, row: undefined }))); store.set('sl_mock', m); return start; },
       clearRow: async (id, row) => { const m = store.get('sl_mock', { site: {}, books: [] }); m.books[row - 2] = { t: '' }; store.set('sl_mock', m); },
+      clearRows: async (id, rows) => { await new Promise(r => setTimeout(r, 200)); const m = store.get('sl_mock', { site: {}, books: [] }); rows.forEach(row => { m.books[row - 2] = { t: '' }; }); store.set('sl_mock', m); },
       sheetUrl: () => '#',
       saveCells: async (id, ups) => { await new Promise(r => setTimeout(r, 200)); const m = store.get('sl_mock', { site: {}, books: [] });
         const F = { A: 'd', B: 't', C: 'a', D: 's', E: 'n', F: 'r', G: 'st', H: 'v', I: 'p', J: 'y', K: 'f', L: 'isbn', M: 'c', N: 'k', O: 'added', P: 'subj', Q: 'pl', R: 'desc', S: 'fs', T: 'img' };
@@ -48,6 +49,8 @@
       '<ol><li>Open <a href="https://www.goodreads.com/review/import" target="_blank" rel="noopener">Goodreads’ Import and export page</a>. It opens in a new tab, so this page stays put. Sign in if it asks.</li><li><b>On a phone:</b> if the Goodreads app opens instead of your browser, its download link won’t work. Open the page in a private (Incognito) tab, which keeps it in the browser, or use a computer. If you don’t see an <b>Export Library</b> button, turn on <b>Desktop site</b> in the browser menu (⋮).</li><li><small><b>Tip:</b> on many Android phones you can long-press that link and open it in split screen, so you can export and come back here without switching apps.</small></li><li>Tap <b>Export Library</b>. A big library can take a minute: wait for a dated link (“Your export from …”) to appear, then tap it to save the file.</li><li>Come back to this tab and pick the file below. It’s usually in Downloads, named goodreads_library_export.csv.</li></ol>'],
     storygraph: ['StoryGraph', 'Your StoryGraph books, with star ratings, read status and reviews.',
       '<ol><li>Open <a href="https://app.thestorygraph.com/" target="_blank" rel="noopener">The StoryGraph</a> in a new tab, open your profile menu and tap <b>Manage Account</b>.</li><li>Scroll to <b>Manage Your Data</b> and tap <b>Export StoryGraph Library</b>.</li><li>A big library can take a few minutes. When the file is ready, save it, then pick it below.</li></ol>'],
+    libby: ['Libby', 'Everything you’ve borrowed from your library in Libby. You choose which ones you finished.',
+      '<ol><li>Open the <b>Libby</b> app (or <a href="https://libbyapp.com/" target="_blank" rel="noopener">libbyapp.com</a>) and tap <b>Shelf</b>, then <b>Timeline</b> at the top.</li><li>Tap <b>Actions</b> → <b>Export Timeline</b>.</li><li>Choose the spreadsheet (CSV) option and save the file. On some phones you choose <b>Data (JSON)</b> instead, then save the page that opens (⋮ → Download): that works too.</li><li>Come back to this tab and pick the file below. It’s usually in Downloads, named something like libbytimeline-all-loans.</li></ol>'],
     csv: ['Another spreadsheet', 'Your own list in Google Sheets, Excel or anything that saves a CSV file.',
       '<ol><li>In your spreadsheet, choose <b>File → Download → CSV</b> (Excel: <b>Save As → CSV</b>).</li><li>Pick the file below. Shelf Life looks for columns like Title, Author, Rating, Date read, Status, Series and Review.</li></ol>'],
     list: ['Paste a list', 'Type or paste titles, one per line. Add “by Author” to help find covers.', ''],
@@ -136,7 +139,7 @@
         body: '<p>Where are the books you’ve already read?</p><div class="opts one">' + Object.entries(SOURCES).map(([k, v]) =>
           '<button class="opt' + (W.source === k ? ' on' : '') + '" data-src="' + k + '"><b>' + v[0] + '</b><span>' + v[1] + '</span></button>').join('') + '</div>'
           + (s && (W.source === 'goodreads' || W.source === 'storygraph' || W.source === 'csv') ? '<div class="how" id="how"><div class="h3">How to get your file</div>' + s[2]
-            + '<label class="filebtn">Choose file<input type="file" id="file" accept=".csv,text/csv,text/plain"></label><span class="small" id="fname"></span></div>' : '')
+            + '<label class="filebtn">Choose file<input type="file" id="file" accept=".csv,.json,text/csv,application/json,text/plain"></label><span class="small" id="fname"></span></div>' : '')
           + (W.source === 'list' ? '<div class="how" id="how"><label class="fld">One book per line<textarea id="paste" rows="8" placeholder="Project Hail Mary by Andy Weir&#10;The Hobbit by J.R.R. Tolkien&#10;Dune">' + esc(W.paste || '') + '</textarea></label></div>' : ''),
         back: 'look', next: W.source === 'empty' ? 'Next' : W.source === 'list' ? 'Check my list' : null,
         go: () => {
