@@ -137,6 +137,53 @@
     const C = n => col(h, n), iT = C('title'), iA = C('author'), iI = C('isbn'), iAc = C('activity'), iW = C('timestamp'), iF = C('format'), iC = C('cover');
     return rows.slice(1).map(r => ({ t: clean(r[iT]), a: clean(r[iA]), isbn: clean(r[iI]), act: clean(r[iAc]), when: clean(r[iW]), fm: iF >= 0 ? clean(r[iF]) : '', img: iC >= 0 ? clean(r[iC]) : '' }));
   }
+  /* v19: Libby's other exports.
+     Reading Journey (a title's Reading Journey → Actions → Export Reading Data → Data): { readingJourney: { title: { text }, author, isbn, cover: { url, format } },
+       circulation: [ { activity, timestamp } ], highlights: [ { quote, note, chapter, timestamp } ], notes?, bookmarks }
+     Tag (Tags → a tag → Actions → Export Tag): the titles saved to one tag, as Data (json) or a spreadsheet (csv). The tag's name comes from
+     the file if it says, or from the file name (libbytag-beach-reads.csv → beach-reads).
+     libbyFile → { kind: 'timeline', ev } | { kind: 'journey', ev, j: { t, a, isbn, hl: [ { q, n, ch } ] } } | { kind: 'tag', ev, tag: { name, n } } | null */
+  const titleText = x => typeof x === 'object' && x ? (x.text || x.title || '') : (x || '');
+  const authorText = x => Array.isArray(x) ? x.map(y => typeof y === 'object' && y ? y.name || y.text || '' : y).filter(Boolean).join(', ') : typeof x === 'object' && x ? x.name || x.text || '' : (x || '');
+  function tagName(j, file) {
+    let n = '';
+    if (j) { const tg = j.tag; n = typeof tg === 'string' ? tg : tg && typeof tg === 'object' ? (tg.name || tg.text || tg.title || '') : (j.tagName || j.name || ''); }
+    if (!n && file) n = String(file).replace(/\.[a-z0-9]+$/i, '').replace(/^libby[\s_-]*tag[\s_-]*/i, '').replace(/^libby[\s_-]*/i, '').replace(/[\s_-]*\(\d+\)$/, '');
+    return String(n || '').trim();
+  }
+  function libbyFile(text, file) {
+    const t = String(text || '').replace(/^﻿/, '').trim();
+    const tl = libbyEvents(t); if (tl) return { kind: 'timeline', ev: tl };
+    if (t[0] === '{' || t[0] === '[') {
+      let j; try { j = JSON.parse(t); } catch (e) { return null; }
+      if (j && j.readingJourney) {
+        const rj = j.readingJourney, ti = clean(titleText(rj.title)), au = clean(authorText(rj.author)), isbn = clean(rj.isbn).replace(/[^0-9X]/gi, ''),
+          img = rj.cover && rj.cover.url || '', fm = rj.cover && rj.cover.format || '';
+        if (!ti) return null;
+        let ev = (j.circulation || []).map(c => ({ t: ti, a: au, isbn, act: c.activity || c.action || '', when: c.timestamp || c.date || '', fm, img }));
+        if (!ev.some(e => /borrow|return|checked|renew|loan/i.test(e.act))) ev.push({ t: ti, a: au, isbn, act: 'Borrowed', when: '', fm, img });
+        const hl = [].concat(j.highlights || [], j.notes || []).map(h => ({ q: clean(h.quote || h.text || '').replace(/\s+/g, ' '), n: clean(h.note || h.comment || ''), ch: clean(h.chapter || ''), when: h.timestamp || 0 }))
+          .filter(h => h.q || h.n).sort((x, y) => (+x.when || 0) - (+y.when || 0));
+        return { kind: 'journey', ev, j: { t: ti, a: au, isbn, hl } };
+      }
+      const list = Array.isArray(j) ? j : [j.tagged, j.titles, j.items, j.tag && j.tag.titles, j.tag && j.tag.items].find(Array.isArray) || Object.values(j || {}).find(v => Array.isArray(v) && v.some(x => x && x.title));
+      if (!Array.isArray(list) || !list.some(x => x && x.title)) return null;
+      const name = tagName(Array.isArray(j) ? null : j, file);
+      const ev = list.filter(x => x && x.title).map(x => ({ t: clean(titleText(x.title)), a: clean(authorText(x.author || x.creator || x.firstCreatorName)), isbn: clean(x.isbn), act: 'tagged',
+        when: x.timestamp || x.tagged || '', fm: (x.cover && x.cover.format) || x.format || '', img: (x.cover && x.cover.url) || '' }));
+      return { kind: 'tag', ev, tag: { name, n: ev.length } };
+    }
+    const rows = parseCSV(t); if (rows.length < 2) return null;
+    const h = lc(rows[0]), C = n => col(h, n), iT = C('title'); if (iT < 0) return null;
+    const iA = C('author'), iI = C('isbn'), iF = C('format'), iC = C('cover'), iTag = h.findIndex(x => /^tag/.test(x));
+    const ev = rows.slice(1).map(r => ({ t: clean(r[iT]), a: iA >= 0 ? clean(r[iA]) : '', isbn: iI >= 0 ? clean(r[iI]) : '', act: 'tagged', when: '', fm: iF >= 0 ? clean(r[iF]) : '', img: iC >= 0 ? clean(r[iC]) : '' })).filter(e => e.t);
+    if (!ev.length) return null;
+    const name = (iTag >= 0 && clean(rows[1][iTag])) || tagName(null, file);
+    return { kind: 'tag', ev, tag: { name, n: ev.length } };
+  }
+  /* A tag name as a #hashtag: "Beach Reads!" → beach-reads */
+  const hashOf = n => { let x = String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '');
+    if (x && !/^\p{L}/u.test(x)) x = 'libby-' + x; return x.slice(0, 40); };
   function whenIso(v) {
     if (typeof v === 'number' || /^\d{11,}$/.test(String(v || ''))) { const d = new Date(+v); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
     return isoDate(v);
@@ -149,7 +196,7 @@
       const k = t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() + '|' + a.toLowerCase().replace(/[^a-z]+/g, '');
       let b = g.get(k); if (!b) g.set(k, b = { t, a, isbn: '', img: '', fm: '', bor: [], hold: [] });
       const d = whenIso(e.when), act = String(e.act || '').toLowerCase();
-      if (/borrow|return|checked|renew|loan/.test(act)) b.bor.push({ d, ret: /return|checked/.test(act) }); else if (/hold|reserv|wish|tag|notify/.test(act)) b.hold.push(d);
+      if (/borrow|return|checked|renew|loan/.test(act)) b.bor.push({ d, ret: /return|checked/.test(act) }); else if (/hold|reserv|wish|tag|notify/.test(act)) { b.hold.push(d); if (/tag/.test(act)) b.tagged = 1; else b.realHold = 1; }
       const isbn = clean(e.isbn).replace(/[^0-9X]/gi, ''); if (isbn && !b.isbn) b.isbn = isbn;
       if (/^https:\/\//.test(clean(e.img)) && !b.img) b.img = clean(e.img);
       if (e.fm && (!b.fm || /audio/i.test(e.fm))) b.fm = /audio/i.test(e.fm) ? 'audiobook' : 'ebook';
@@ -160,7 +207,7 @@
       const ds = (b.bor.some(x => x.ret) ? b.bor.filter(x => x.ret) : b.bor).map(x => x.d).filter(Boolean).sort();
       const held = !b.bor.length;
       out.push(finish({ ...splitSeries(b.t), a: b.a, r: null, st: held ? 'Want to read' : 'Read', d: held ? '' : (ds.pop() || ''), isbn: b.isbn, img: b.img,
-        added: held ? (b.hold.filter(Boolean).sort()[0] || '') : '', src: 'Libby', lib: { fm: b.fm, n: b.bor.filter(x => !x.ret).length || (b.bor.length ? 1 : 0), held } }));
+        added: held ? (b.hold.filter(Boolean).sort()[0] || '') : '', src: 'Libby', lib: { fm: b.fm, n: b.bor.filter(x => !x.ret).length || (b.bor.length ? 1 : 0), held, tagOnly: held && !!b.tagged && !b.realHold } }));
     });
     return out.sort((x, y) => String(y.d).localeCompare(String(x.d)));
   }
@@ -199,6 +246,6 @@
       reviews: books.filter(b => b.v).length, series: books.filter(b => b.s).length, noAuthor: books.filter(b => !b.a).length };
   }
 
-  const api = { parseCSV, splitSeries, isoDate, importText, dedupe, summary, fromList, fromLibby, libbyEvents };
+  const api = { parseCSV, splitSeries, isoDate, importText, dedupe, summary, fromList, fromLibby, libbyEvents, libbyFile, hashOf };
   if (typeof module !== 'undefined') module.exports = api; else root.ShelfImport = api;
 })(this);

@@ -257,7 +257,19 @@
     await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Notes!A' + row + ':E' + row) + '?valueInputOption=RAW', { method: 'PUT',
       body: JSON.stringify({ values: [text ? [row, b.t || '', b.a || '', text, when || ''] : ['', '', '', '', '']] }) });
   }
+  /* v19: several notes in one go (Libby highlights and tags on import). items = [{ row, b, text }] */
+  async function saveNotes(id, items, when) {
+    if (!items.length) return;
+    const top = Math.max(...items.map(x => x.row));
+    if (!noteRows[id]) { const m = await api(SHEETS + '/' + id + '?fields=sheets(properties(gridProperties))'); noteRows[id] = (((m.sheets || [])[0] || {}).properties || {}).gridProperties.rowCount || 0; }
+    if (top > noteRows[id]) { await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
+      { appendDimension: { sheetId: 0, dimension: 'ROWS', length: top - noteRows[id] + 500 } }] }) }); noteRows[id] = top + 500; }
+    for (let i = 0; i < items.length; i += 300) {
+      await api(SHEETS + '/' + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW',
+        data: items.slice(i, i + 300).map(x => ({ range: 'Notes!A' + x.row + ':E' + x.row, values: [x.text ? [x.row, x.b.t || '', x.b.a || '', x.text, when || ''] : ['', '', '', '', '']] })) }) });
+    }
+  }
   const whoAmI = () => email;
 
-  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, clearRows, addSkip, removeSkip, setSetting, findNotes, makeNotes, loadNotes, saveNote, whoAmI, rowOf, bookOf, BOOK_COLS };
+  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, clearRows, addSkip, removeSkip, setSetting, findNotes, makeNotes, loadNotes, saveNote, saveNotes, whoAmI, rowOf, bookOf, BOOK_COLS };
 })(this);
