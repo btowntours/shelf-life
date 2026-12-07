@@ -80,6 +80,8 @@ body[data-look=paperback] .err{background:#fde8e8;color:#7a1414}
 .filebtn:focus-within{outline:2px solid var(--ink);outline-offset:3px}
 .tick{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-weight:600;cursor:pointer}.tick input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--brass);flex:none}
 .tick small{display:block;font-weight:400;color:var(--muted)}
+.lrows .lrow{display:flex;gap:10px;align-items:center;justify-content:space-between}.lrow>div{min-width:0}.lrow small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}.lrow select{flex:none;width:132px;max-width:44%;padding:8px 6px;border-radius:8px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);font:inherit;font-size:14px}
+.dgrp{border-top:1px solid var(--line);padding:14px 0 10px}.dcopies{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:6px}.dcopy{position:relative;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel2);display:flex;flex-direction:column}.dcopy.best{border-color:var(--brass)}.dcopy p{margin:0 0 6px}.dcopy p span{color:var(--muted)}.dcopy ul{list-style:none;padding:0;margin:0 0 10px;font-size:14px;flex:1}.dcopy li{margin:2px 0}.dcopy .pill{align-self:flex-start}.dbadge{position:absolute;top:8px;right:10px;font-style:normal;font-size:11px;font-weight:800;color:var(--brass);text-transform:uppercase;letter-spacing:.04em}
 .peek{list-style:none;padding:0;margin:0}.peek li{padding:8px 0;border-bottom:1px solid var(--line)}.peek span{color:var(--muted)}.peek em{font-style:normal;color:var(--brass);font-weight:700;white-space:nowrap}
 .prog{list-style:none;padding:0;margin:6px 0 0}.prog li{padding:10px 0 10px 32px;position:relative;font-weight:600}
 .prog li::before{content:"";position:absolute;left:4px;top:13px;width:16px;height:16px;border-radius:50%;border:2px solid var(--brass)}
@@ -1664,63 +1666,119 @@ function addFinish(b){
   }, 120);
 }
 
+/* ---------- v18: is it the same book? (Find duplicates and Import both use this) ----------
+   Same cleaned title (case, punctuation, leading The/A/An and anything after ":" or "(" ignored) and an author that matches
+   allowing small spelling differences, or the same ISBN. A blank author matches any author. */
+const authW = a => { a = String(a || ''); if (/,/.test(a) && !/,.*,/.test(a)) a = a.split(',').reverse().join(' ');
+  return a.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|phd|md)\b\.?/g, '').replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).filter(Boolean); };
+/* typing slips between two names: a letter added, dropped, changed, or two letters swapped (Weir / Wier) each count 1 */
+function editDist(x, y){ if (Math.abs(x.length - y.length) > 2) return 9; let q = null, p = Array.from({ length: y.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= x.length; i++){ const c = [i]; for (let j = 1; j <= y.length; j++) { c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
+    if (q && i > 1 && j > 1 && x[i - 1] === y[j - 2] && x[i - 2] === y[j - 1]) c[j] = Math.min(c[j], q[j - 2] + 1); } q = p; p = c; } return p[y.length]; }
+function dupAuthor(x, y){
+  const a = authW(x), b = authW(y); if (!a.length || !b.length) return true;
+  const la = a[a.length - 1], lb = b[b.length - 1];
+  if (la !== lb && editDist(la, lb) > (Math.min(la.length, lb.length) >= 4 ? 1 : 0)) return false;
+  return a.length < 2 || b.length < 2 || a[0][0] === b[0][0];
+}
+const isbnOf = b => String(b.isbn || '').replace(/[^0-9X]/gi, '');
+const sameBook = (x, y) => (isbnOf(x) && isbnOf(x) === isbnOf(y)) || (norm(x.t) !== '' && norm(x.t) === norm(y.t) && dupAuthor(x.a, y.a));
+/* Index the shelf so each incoming book only checks books with the same cleaned title or ISBN */
+function bookIndex(list){ const T = {}, I = {}; list.forEach(b => { (T[norm(b.t)] = T[norm(b.t)] || []).push(b); const i = isbnOf(b); if (i) (I[i] = I[i] || []).push(b); });
+  return x => { const o = (T[norm(x.t)] || []).filter(b => dupAuthor(b.a, x.a)), i = isbnOf(x); if (i) (I[i] || []).forEach(b => { if (o.indexOf(b) < 0) o.push(b); }); return o; }; }
+
 /* ---------- import more books (merge into this shelf) ---------- */
-const COLL = { d: 'A', s: 'D', n: 'E', r: 'F', st: 'G', v: 'H', p: 'I', y: 'J', f: 'K', isbn: 'L' };
+const COLL = { d: 'A', s: 'D', n: 'E', r: 'F', st: 'G', v: 'H', p: 'I', y: 'J', f: 'K', isbn: 'L', img: 'T' };
+const blankV = v => v === undefined || v === null || v === '' || v === 0;
+/* What an incoming copy can fill in on a book you have. Never changes a rating, date or review you already have. */
+function fillCh(m, x, noDate){
+  const ch = {};
+  if (m.st === 'Want to read' && x.st !== 'Want to read' && x.src !== 'List' && x.src !== 'Libby') { ch.st = x.st; if (x.st === 'DNF') ch.r = 0; }
+  if (!m.d && x.d && !noDate) ch.d = x.d;
+  ['s', 'n', 'v', 'p', 'y', 'isbn'].forEach(f => { if (blankV(m[f]) && x[f]) ch[f] = x[f]; });
+  if (!m.img && !m.c && x.img) ch.img = x.img;
+  if ((m.r === undefined || m.r === null) && m.st !== 'DNF' && !('r' in ch) && x.r) ch.r = x.r;
+  if (!m.f && x.f) ch.f = 1;
+  return ch;
+}
+/* add: new books. fill: [book, changes]. maybe: same book but a different date read (a re-read, or one of the copies has the
+   wrong date), so the person chooses. tbr: Libby books that are on your TBR (Libby can't say if you finished them). */
 function mergePlan(inc){
-  const idx = {}; live().forEach(b => { const k = norm(b.t) + '|' + lastName(b.a); (idx[k] = idx[k] || []).push(b); });
-  const used = new Set(), add = [], fill = []; let same = 0;
-  const blank = v => v === undefined || v === null || v === '' || v === 0;
+  const find = bookIndex(live()), used = new Set(), add = [], fill = [], maybe = [], tbr = []; let same = 0;
+  const dateOk = (b, x) => x.src === 'Libby' || !b.d || !x.d || b.d === x.d || b.st === 'Want to read' || b.d.slice(0, 4) === x.d || x.d.slice(0, 4) === b.d;
   inc.forEach(x => {
-    let m = (idx[norm(x.t) + '|' + lastName(x.a)] || []).find(b => !used.has(b) && (!b.d || !x.d || b.d === x.d || b.st === 'Want to read'));
-    if (!m && !x.a) { const c = live().filter(b => !used.has(b) && norm(b.t) === norm(x.t)); if (c.length === 1) m = c[0]; }
-    if (!m) { add.push(x); return; }
+    const c = find(x);
+    let m = c.find(b => !used.has(b) && dateOk(b, x));
+    if (!m && !x.a) { const cc = live().filter(b => !used.has(b) && norm(b.t) === norm(x.t)); if (cc.length === 1) m = cc[0]; }
+    if (!m) { if (c.length) { const mm = c.find(b => !used.has(b)) || c[0]; used.add(mm); maybe.push([mm, x, fillCh(mm, x, true)]); } else add.push(x); return; }
     used.add(m);
-    const ch = {};
-    if (m.st === 'Want to read' && x.st !== 'Want to read' && x.src !== 'List') { ch.st = x.st; if (x.st === 'DNF') ch.r = 0; }
-    if (!m.d && x.d) ch.d = x.d;
-    ['s', 'n', 'v', 'p', 'y', 'isbn'].forEach(f => { if (blank(m[f]) && x[f]) ch[f] = x[f]; });
-    if ((m.r === undefined || m.r === null) && m.st !== 'DNF' && !('r' in ch) && x.r) ch.r = x.r;
-    if (!m.f && x.f) ch.f = 1;
+    const ch = fillCh(m, x);
+    if (x.src === 'Libby' && m.st === 'Want to read' && !x.lib.held) { tbr.push([m, x, ch]); return; }
     if (Object.keys(ch).length) fill.push([m, ch]); else same++;
   });
-  return { add, fill, same };
+  return { add, fill, same, maybe, tbr };
 }
 function importPanel(){
   OPEN = null; UNREAD_FOR = null;
   const S = (window.ShelfSetup || {}).SOURCES || {};
   $('dtitle').textContent = 'Import more books';
   $('dbody').innerHTML = '<p style="margin-top:0">Bring in books from somewhere else. New books are added. Books you already have only get blanks filled in: your ratings, dates and reviews are never changed. Nothing is saved until you say so.</p>'
-    + '<div class="srcs">' + ['goodreads', 'storygraph', 'csv', 'list'].filter(k => S[k]).map(k => '<button class="opt" data-imp="' + k + '"><b>' + S[k][0] + '</b><span>' + S[k][1] + '</span></button>').join('') + '</div><div id="imphow"></div>';
+    + '<div class="srcs">' + ['goodreads', 'storygraph', 'libby', 'csv', 'list'].filter(k => S[k]).map(k => '<button class="opt" data-imp="' + k + '"><b>' + S[k][0] + '</b><span>' + S[k][1] + '</span></button>').join('') + '</div><div id="imphow"></div>';
   $('dbody').scrollTop = 0; show('dov');
   $('dbody').querySelectorAll('[data-imp]').forEach(o => o.onclick = () => {
     const k = o.dataset.imp; $('dbody').querySelectorAll('[data-imp]').forEach(x => x.classList.toggle('on', x === o));
     $('imphow').innerHTML = k === 'list' ? '<label class="fld">One book per line<textarea id="imppaste" rows="7" placeholder="Project Hail Mary by Andy Weir&#10;The Hobbit by J.R.R. Tolkien"></textarea></label><button class="pill hot" id="impgo">Check my list</button>'
-      : '<div class="how"><div class="h3" style="margin-top:0">How to get your file</div>' + S[k][2] + '<label class="filebtn">Choose file<input type="file" id="impfile" accept=".csv,text/csv,text/plain"></label><span class="small" id="impname"></span></div>';
+      : '<div class="how"><div class="h3" style="margin-top:0">How to get your file</div>' + S[k][2] + '<label class="filebtn">Choose file<input type="file" id="impfile" accept=".csv,.json,text/csv,application/json,text/plain"></label><span class="small" id="impname"></span></div>';
     if ($('impgo')) $('impgo').onclick = () => { const r = ShelfImport.importText($('imppaste').value, 'list'); r.books.length ? impCheck(r) : toast('Type at least one title.'); };
     if ($('impfile')) $('impfile').onchange = e => { const f = e.target.files[0]; if (!f) return; $('impname').textContent = 'Reading ' + f.name + '…';
-      const rd = new FileReader(); rd.onload = () => { const r = ShelfImport.importText(String(rd.result)); if (!r.books.length) { $('impname').textContent = 'Couldn’t find any books in that file. Is it the CSV export?'; return; } r.books = ShelfImport.dedupe(r.books); impCheck(r); };
+      const rd = new FileReader(); rd.onload = () => { const r = ShelfImport.importText(String(rd.result)); if (!r.books.length) { $('impname').textContent = r.kind === 'libby' ? 'That Libby file has no borrowed books in it. Is your Timeline filtered?' : 'Couldn’t find any books in that file. Is it the export file?'; return; } r.books = ShelfImport.dedupe(r.books); impCheck(r); };
       rd.onerror = () => { $('impname').textContent = 'Couldn’t read that file.'; }; rd.readAsText(f); };
     setTimeout(() => $('imphow') && $('imphow').scrollIntoView({ behavior: 'smooth', block: 'start' }), 40);
   });
 }
+/* Libby can't tell finished from not: each new borrowed book (and each borrowed TBR book) gets a choice. LIBC[i] = read | dnf | tbr | skip */
+const LIBOPT = { read: 'Read', dnf: 'Didn’t finish', tbr: 'TBR', skip: 'Leave out' };
 function impCheck(r){
-  const plan = mergePlan(r.books); let wantToo = true;
+  const plan = mergePlan(r.books), lib = r.kind === 'libby'; let wantToo = true, maybeDo = 'fill';
+  // Libby rows to decide: new books, then borrowed books that are on your TBR
+  const LR = lib ? plan.add.map(x => ({ x, c: x.lib.held ? 'tbr' : 'read' })).concat(plan.tbr.map(([m, x, ch]) => ({ x, m, ch, c: 'read' }))) : [];
+  const libRow = (o, i) => '<li class="lrow"><div><b>' + esc(o.x.t) + '</b>' + (o.x.a ? ' <span>by ' + esc(o.x.a) + '</span>' : '')
+    + '<small>' + [o.m ? 'On your TBR' : '', o.x.lib.fm === 'audiobook' ? 'Audiobook' : o.x.lib.fm === 'ebook' ? 'eBook' : '', o.x.lib.held ? 'Hold only' : o.x.d ? 'Returned ' + esc(o.x.d) : '', o.x.lib.n > 1 ? 'Borrowed ' + o.x.lib.n + ' times' : ''].filter(Boolean).join(' · ') + '</small></div>'
+    + '<select data-lc="' + i + '" aria-label="What to do with ' + esc(o.x.t) + '">' + Object.entries(LIBOPT).map(([k, v]) => '<option value="' + k + '"' + (o.c === k ? ' selected' : '') + '>' + (o.m && k === 'tbr' ? 'Keep on TBR' : o.m && k === 'skip' ? 'Leave as is' : v) + '</option>').join('') + '</select></li>';
   const draw = () => {
-    const add = plan.add.filter(b => wantToo || b.st !== 'Want to read'), nw = plan.add.filter(b => b.st === 'Want to read').length;
-    const moved = plan.fill.filter(([, ch]) => ch.st).length;
+    let add, fills = plan.fill.slice(), moved = plan.fill.filter(([, ch]) => ch.st).length;
+    if (lib) {
+      add = LR.filter(o => !o.m && o.c !== 'skip').map(o => ({ ...o.x, st: o.c === 'tbr' ? 'Want to read' : o.c === 'dnf' ? 'DNF' : 'Read', r: o.c === 'dnf' ? 0 : null, d: o.c === 'tbr' ? '' : o.x.d, added: o.x.added || (o.c === 'tbr' ? today() : '') }));
+      LR.filter(o => o.m && (o.c === 'read' || o.c === 'dnf')).forEach(o => { const ch = { ...o.ch, st: o.c === 'dnf' ? 'DNF' : 'Read' }; if (o.c === 'dnf') ch.r = 0; fills.push([o.m, ch]); moved++; });
+      LR.filter(o => o.m && o.c === 'tbr' && Object.keys(o.ch).length).forEach(o => fills.push([o.m, o.ch]));
+    } else add = plan.add.filter(b => wantToo || b.st !== 'Want to read');
+    if (maybeDo === 'fill') plan.maybe.forEach(([m, , ch]) => { if (Object.keys(ch).length && !fills.some(f => f[0] === m)) fills.push([m, ch]); });
+    if (maybeDo === 'add') add = add.concat(plan.maybe.map(([, x]) => x));
+    const nw = lib ? 0 : plan.add.filter(b => b.st === 'Want to read').length;
     $('dbody').innerHTML = '<p style="margin-top:0">From ' + esc(r.name) + ', ' + fmt(r.books.length) + ' books:</p><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
-      + '<div class="st"><b>' + fmt(add.length) + '</b><span>new to add</span></div><div class="st"><b>' + fmt(plan.fill.length) + '</b><span>get blanks filled in</span></div><div class="st"><b>' + fmt(plan.same) + '</b><span>already up to date</span></div></div>'
-      + (moved ? '<p class="small">' + fmt(moved) + ' of those were on your TBR and are marked read now.</p>' : '')
+      + '<div class="st"><b>' + fmt(add.length) + '</b><span>new to add</span></div><div class="st"><b>' + fmt(fills.length) + '</b><span>get blanks filled in</span></div><div class="st"><b>' + fmt(plan.same) + '</b><span>already up to date</span></div></div>'
+      + (moved ? '<p class="small">' + fmt(moved) + ' of those ' + (moved === 1 ? 'is' : 'are') + ' on your TBR and will be marked ' + (lib ? 'the way you choose below' : 'read') + '.</p>' : '')
+      + (plan.maybe.length ? '<div class="finbox"><b>' + fmt(plan.maybe.length) + ' look like ' + (plan.maybe.length === 1 ? 'a book' : 'books') + ' you already have, with a different date read</b>'
+        + '<ul class="peek">' + plan.maybe.slice(0, 4).map(([m, x]) => '<li><b>' + esc(m.t) + '</b> <span>yours: ' + esc(m.d || 'no date') + ' · this file: ' + esc(x.d || 'no date') + '</span></li>').join('') + (plan.maybe.length > 4 ? '<li><span>and ' + fmt(plan.maybe.length - 4) + ' more</span></li>' : '') + '</ul>'
+        + [['fill', 'Fill in blanks on the book I have', 'Keeps your date. Best if they’re the same read.'], ['skip', 'Skip them', 'Leaves your books exactly as they are.'], ['add', 'Add them anyway', 'For re-reads: each read gets its own entry.']].map(([k, a, b]) =>
+          '<label class="tick"><input type="radio" name="impmb" value="' + k + '"' + (maybeDo === k ? ' checked' : '') + '><span>' + a + '<small>' + b + '</small></span></label>').join('') + '</div>' : '')
       + (nw ? '<label class="tick"><input type="checkbox" id="impwant"' + (wantToo ? ' checked' : '') + '><span>Add the ' + fmt(nw) + ' new “want to read” ' + (nw === 1 ? 'book' : 'books') + ' to TBR</span></label>' : '')
-      + (add.length ? '<div class="h3">New books, a few of them</div><ul class="peek">' + add.slice(0, 6).map(b => '<li><b>' + esc(b.t) + '</b>' + (b.a ? ' <span>by ' + esc(b.a) + '</span>' : '') + (b.st === 'Want to read' ? ' <em>TBR</em>' : b.r === 0 ? ' <em>DNF</em>' : b.r ? ' <em>' + Math.round(b.r * 10) / 10 + '/10</em>' : '') + '</li>').join('') + '</ul>' : '')
-      + '<p id="imperr" role="alert"></p><div class="acts">' + (add.length || plan.fill.length ? '<button class="pill hot" id="impsave">' + [add.length ? 'Add ' + fmt(add.length) : '', plan.fill.length ? 'fill in ' + fmt(plan.fill.length) : ''].filter(Boolean).join(' and ').replace(/^f/, 'F') + '</button>' : '<p class="small">Nothing new to bring in.</p>')
+      + (lib && LR.length ? '<div class="h3">Libby only knows what you borrowed. Did you finish them?</div><p class="small" style="margin:0 0 8px">The date is when it went back to the library. Set all borrowed books to: '
+        + '<button class="link" data-lall="read">Read</button> · <button class="link" data-lall="dnf">Didn’t finish</button> · <button class="link" data-lall="skip">Leave out</button></p><ul class="peek lrows">' + LR.map(libRow).join('') + '</ul>'
+        : !lib && add.length ? '<div class="h3">New books, a few of them</div><ul class="peek">' + add.slice(0, 6).map(b => '<li><b>' + esc(b.t) + '</b>' + (b.a ? ' <span>by ' + esc(b.a) + '</span>' : '') + (b.st === 'Want to read' ? ' <em>TBR</em>' : b.r === 0 ? ' <em>DNF</em>' : b.r ? ' <em>' + Math.round(b.r * 10) / 10 + '/10</em>' : '') + '</li>').join('') + '</ul>' : '')
+      + '<p id="imperr" role="alert"></p><div class="acts">' + (add.length || fills.length ? '<button class="pill hot" id="impsave">' + [add.length ? 'Add ' + fmt(add.length) : '', fills.length ? 'fill in ' + fmt(fills.length) : ''].filter(Boolean).join(' and ').replace(/^f/, 'F') + '</button>' : '<p class="small">Nothing new to bring in.</p>')
       + '<button class="pill" id="impback">Start over</button></div>';
-    $('dbody').scrollTop = 0;
-    if ($('impwant')) $('impwant').onchange = e => { wantToo = e.target.checked; draw(); };
+    if ($('impwant')) $('impwant').onchange = e => { wantToo = e.target.checked; keep(draw); };
+    $('dbody').querySelectorAll('[name=impmb]').forEach(i => i.onchange = () => { maybeDo = i.value; keep(draw); });
+    $('dbody').querySelectorAll('[data-lc]').forEach(sl => sl.onchange = () => { LR[sl.dataset.lc].c = sl.value; keep(draw); });
+    $('dbody').querySelectorAll('[data-lall]').forEach(bt => bt.onclick = () => { LR.forEach(o => { if (!o.x.lib.held) o.c = bt.dataset.lall; }); keep(draw); });
     $('impback').onclick = importPanel;
-    if ($('impsave')) $('impsave').onclick = () => impRun(plan, add);
+    const RP = { fill: fills };   // one plan per screen, so “Try again” carries on without doubles
+    if ($('impsave')) $('impsave').onclick = () => impRun(RP, add);
   };
-  draw();
+  // redraw without jumping back to the top
+  const keep = f => { const y = $('dbody').scrollTop; f(); $('dbody').scrollTop = y; };
+  draw(); $('dbody').scrollTop = 0;
 }
 async function impRun(plan, add){
   const D = window.ShelfDataActive, btn = $('impsave'), say = m => { btn.textContent = m; };
@@ -1748,6 +1806,121 @@ async function impRun(plan, add){
     if (plan.added) rebuild();
     btn.disabled = false; $('impback').disabled = false; say('Try again');
     $('imperr').className = 'err'; $('imperr').textContent = 'Something went wrong: ' + er.message + ' Anything already saved stays saved; trying again picks up where it stopped, without doubles.';
+  }
+}
+
+/* ---------- v18: find duplicates (owner, from Settings) ----------
+   Groups books that look like the same book (sameBook). Pick the copy to keep; it can take any details it's missing from the
+   other copies. The others are cleared the way Delete does (rows never shift, so private notes stay matched). Private notes
+   are never lost: if more than one copy has one, they're combined on the kept copy. "Not the same" groups (re-reads) are
+   remembered on this device. */
+const ndKey = () => 'sl_notdup_' + SITE.id;
+const dupSig = g => g.map(b => b.row).sort((x, y) => x - y).join('|');
+function dupGroups(){
+  const L = live(), find = bookIndex(L), seen = new Set(), out = [], nd = new Set(store.get(ndKey(), []));
+  L.forEach(b => {
+    if (seen.has(b)) return;
+    const g = [b]; seen.add(b);
+    for (let i = 0; i < g.length; i++) find(g[i]).forEach(o => { if (!seen.has(o)) { seen.add(o); g.push(o); } });
+    if (g.length > 1 && !nd.has(dupSig(g))) out.push(g.sort((x, y) => x.row - y.row));
+  });
+  return out;
+}
+/* How much a copy holds: the default pick keeps the fullest copy (then read over TBR, then the older row) */
+const fullness = b => (b.v ? 3 : 0) + (b.r !== undefined && b.r !== null ? 3 : 0) + (b.d ? 2 : 0) + (noteOf(b) ? 3 : 0) + (b.st !== 'Want to read' ? 2 : 0)
+  + ['s', 'n', 'p', 'y', 'isbn', 'c', 'k', 'desc', 'fs', 'img', 'f'].filter(f => !blankV(b[f])).length + ((b.subj || []).length ? 1 : 0);
+const dupBest = g => g.slice().sort((x, y) => fullness(y) - fullness(x) || x.row - y.row)[0];
+/* The kept copy with blanks filled from the others (only blanks; a review that differs is added below yours) */
+function dupMerged(k, others, fill){
+  const m = { ...k };
+  if (!fill) return m;
+  others.forEach(o => {
+    if (m.st === 'Want to read' && o.st !== 'Want to read') { m.st = o.st; if (o.st === 'DNF') m.r = 0; }
+    ['d', 's', 'n', 'p', 'y', 'isbn', 'c', 'k', 'desc', 'fs', 'img', 'added'].forEach(f => { if (blankV(m[f]) && !blankV(o[f])) m[f] = o[f]; });
+    if ((m.r === undefined || m.r === null) && m.st !== 'DNF' && o.r !== undefined && o.r !== null && o.st !== 'DNF') m.r = o.r;
+    if (!m.f && o.f) m.f = 1;
+    if (!(m.subj || []).length && (o.subj || []).length) m.subj = o.subj;
+    if (!(m.pl || []).length && (o.pl || []).length) m.pl = o.pl;
+    if (o.v && o.v.trim() !== String(m.v || '').trim()) m.v = m.v ? m.v + '\n\n' + o.v : o.v;
+  });
+  return m;
+}
+let DUPS = [], DUPFILL = true;
+function dupCopy(b, best){
+  const n = noteOf(b), rt = b.st === 'DNF' ? 'Didn’t finish' : b.r !== undefined && b.r !== null ? Math.round(b.r * 10) / 10 + '/10' : 'no rating';
+  return '<div class="dcopy' + (b === best ? ' best' : '') + '">' + (b === best ? '<em class="dbadge">Most details</em>' : '')
+    + '<p><b>' + esc(b.t) + '</b><br><span>' + esc(b.a || 'no author') + '</span></p><ul>'
+    + '<li>' + esc(b.st === 'Want to read' ? 'TBR' : b.st) + ' · ' + esc(b.d || 'no date') + ' · ' + rt + '</li>'
+    + (b.v ? '<li>Review: “' + esc(b.v.length > 90 ? b.v.slice(0, 90) + '…' : b.v) + '”</li>' : '')
+    + (n ? '<li>🔒 Private note</li>' : '')
+    + '<li class="small">' + [b.s ? esc(b.s) + (b.n ? ' #' + esc(b.n) : '') : '', b.p ? b.p + ' pages' : '', b.isbn ? 'ISBN ' + esc(b.isbn) : '', 'row ' + b.row].filter(Boolean).join(' · ') + '</li>'
+    + '</ul><button class="pill' + (b === best ? ' hot' : '') + '" data-dkeep="' + b.i + '">Keep this one</button></div>';
+}
+async function dupPanel(){
+  OPEN = null; UNREAD_FOR = null;
+  $('dtitle').textContent = 'Find duplicates';
+  $('dbody').innerHTML = '<p class="small" style="margin-top:0">Loading your private notes first, so none get lost…</p>'; $('dbody').scrollTop = 0; show('dov');
+  if (NST !== 'ok') { try { await notesLoad(true); } catch (er) {} }
+  if (NST !== 'ok') { $('dbody').innerHTML = '<p class="err">Couldn’t load your private notes, so merging is off for now (a note could get lost). Check your connection and try again.</p><div class="acts"><button class="pill" id="dupagain">Try again</button></div>'; $('dupagain').onclick = dupPanel; return; }
+  dupDraw();
+}
+function dupDraw(msg){
+  DUPS = dupGroups();
+  const n = DUPS.length;
+  $('dbody').innerHTML = (msg ? '<p class="ok">' + msg + '</p>' : '')
+    + (n ? '<p style="margin-top:0">' + fmt(n) + (n === 1 ? ' book looks' : ' books look') + ' like ' + (n === 1 ? 'it’s' : 'they’re') + ' on your shelf more than once. Pick the copy to keep; the other copy is deleted. Nothing changes until you pick.</p>'
+      + '<label class="tick"><input type="checkbox" id="dupfill"' + (DUPFILL ? ' checked' : '') + '><span>Fill in what the kept copy is missing from the other copy<small>Date, rating, pages, ISBN, cover and so on. Your own date and rating are never replaced. A different review is added below yours, and private notes are always kept.</small></span></label>'
+      + (n > 1 ? '<div class="finbox"><b>Merge all ' + fmt(n) + ' at once</b><p class="small" style="margin:2px 0 8px">Keeps the copy with the most details in each (marked “Most details”).</p><button class="pill" id="dupall">Merge all ' + fmt(n) + '</button></div>' : '')
+      + DUPS.map((g, gi) => { const best = dupBest(g); return '<div class="dgrp"><div class="dcopies">' + g.map(b => dupCopy(b, best)).join('') + '</div><button class="link" data-dnot="' + gi + '">Not the same book (a re-read, or a different edition I want to keep)</button></div>'; }).join('')
+      : '<p style="margin-top:0">No duplicates found. Every book on your shelf is there once.</p>')
+    + (store.get(ndKey(), []).length ? '<p class="small">' + fmt(store.get(ndKey(), []).length) + ' marked “not the same” on this device. <button class="link" id="dupreset">Show them again</button></p>' : '')
+    + '<p id="duperr" role="alert"></p><div class="acts"><button class="pill" data-close>Done</button></div>';
+  if ($('dupfill')) $('dupfill').onchange = e => { DUPFILL = e.target.checked; };
+  if ($('dupreset')) $('dupreset').onclick = () => { store.set(ndKey(), []); dupDraw(); };
+  if ($('dupall')) $('dupall').onclick = e => { const b = e.target;
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to merge all ' + fmt(n); b.classList.add('hot'); return; }
+    dupRun(DUPS.map(g => [dupBest(g), g]), b); };
+  $('dbody').querySelectorAll('[data-dnot]').forEach(b => b.onclick = () => { const l = store.get(ndKey(), []); l.push(dupSig(DUPS[b.dataset.dnot])); store.set(ndKey(), l); const y = $('dbody').scrollTop; dupDraw(); $('dbody').scrollTop = y; });
+  $('dbody').querySelectorAll('[data-dkeep]').forEach(b => b.onclick = () => { const k = ALL[b.dataset.dkeep], g = DUPS.find(x => x.indexOf(k) >= 0); if (g) dupRun([[k, g]], b); });
+}
+/* jobs: [[keep, group]] */
+async function dupRun(jobs, btn){
+  if (noNet()) return;
+  const D = window.ShelfDataActive, rowOf = window.ShelfData.rowOf, y = $('dbody').scrollTop;
+  $('dbody').querySelectorAll('button').forEach(b => { b.disabled = true; }); btn.textContent = 'Merging…';
+  let done = 0;
+  try {
+    if (!D.signedIn()) await D.signIn();
+    if (NST !== 'ok') await notesLoad(true);
+    if (NST !== 'ok') throw new Error('couldn’t reach your private notes.');
+    for (let i = 0; i < jobs.length; i += 100) {
+      const part = jobs.slice(i, i + 100), ups = [], clear = [], after = [];
+      part.forEach(([k, g]) => {
+        const others = g.filter(b => b !== k), m = dupMerged(k, others, DUPFILL);
+        if (JSON.stringify(rowOf(m)) !== JSON.stringify(rowOf(k))) ups.push({ cell: 'A' + k.row, values: rowOf(m) });
+        others.forEach(o => clear.push(o.row));
+        after.push([k, others, m]);
+      });
+      if (ups.length) await D.saveCells(SITE.id, ups);
+      // private notes: move or combine onto the kept copy before its twin's row is emptied
+      for (const [k, others] of after) {
+        const ns = others.map(noteOf).filter(Boolean);
+        if (!ns.length) continue;
+        const text = [noteOf(k)].concat(ns).filter(Boolean).join('\n\n');
+        await D.saveNote(NID, k.row, k, text, today()); NOTES[k.row] = { t: k.t, a: k.a || '', v: text };
+        for (const o of others) if (noteOf(o)) { await D.saveNote(NID, o.row, o, ''); delete NOTES[o.row]; }
+        store.set(ncKey(), NOTES);
+      }
+      if (D.clearRows) await D.clearRows(SITE.id, clear); else for (const r of clear) await D.clearRow(SITE.id, r);
+      after.forEach(([k, others, m]) => { Object.assign(k, m); others.forEach(o => { o.gone = 1; }); });
+      done += part.length; btn.textContent = 'Merging… ' + fmt(done) + ' of ' + fmt(jobs.length);
+    }
+    recsReset(); rebuild();
+    dupDraw(jobs.length === 1 ? 'Merged “' + esc(jobs[0][0].t) + '”.' : 'Merged ' + fmt(jobs.length) + ' books.'); $('dbody').scrollTop = jobs.length === 1 ? y : 0;
+  } catch (er) {
+    if (done) { recsReset(); rebuild(); }
+    dupDraw(done ? 'Merged ' + fmt(done) + ' before it stopped.' : '');
+    $('duperr').className = 'err'; $('duperr').textContent = 'Something went wrong: ' + er.message + ' Anything already merged stays merged. Try again.';
   }
 }
 
@@ -2101,7 +2274,7 @@ function skipSetHtml(){
 $('lbody').addEventListener('click', e => { const us = e.target.closest('[data-unskip]'); if (us) unskip(us); });
 
 /* ---------- fill in my books ---------- */
-const VERSION = '17.1';
+const VERSION = '18';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2210,7 +2383,9 @@ function look(){
     ['Can I make the covers bigger or smaller?', 'Yes. Settings → Cover size. Phones pick 2, 3 or 4 covers across; computers pick Small, Medium or Large. It’s saved on each device, so your phone and computer can be different.'],
     ['How do I mark a book as started or finished?', 'Open a TBR book and tap “Start reading”: it moves to the Reading tab. When you’re done, open it and tap “I finished it”, then add the date (or just the year, or leave it blank) and your rating. It moves to Read.'],
     ['What is TBR?', 'Your want-to-read list, sorted by how much you’ll probably like each book. Shelf Life guesses from how you rated the same author, the same series, and books on similar subjects; open a book to see why. TBR means “to be read”.'],
-    ['Can I bring in books from somewhere else later?', 'Yes. “Import more books” above takes a Goodreads, StoryGraph or spreadsheet file, or a pasted list. It adds the books you don’t have and fills in blanks on the ones you do. It never changes a rating, date or review you already have.'],
+    ['Can I bring in books from somewhere else later?', 'Yes. “Import more books” above takes a Goodreads, StoryGraph, Libby or spreadsheet file, or a pasted list. It adds the books you don’t have and fills in blanks on the ones you do. It never changes a rating, date or review you already have. If a book matches one you have but with a different date read, it asks what to do.'],
+    ['How do I bring in my Libby history?', 'In Libby, tap Shelf, then Timeline, then Actions → Export Timeline, and save it as a spreadsheet (CSV) or Data (JSON). Then use “Import more books” → Libby. Libby only knows what you borrowed, not whether you finished, so you choose Read, Didn’t finish, TBR or Leave out for each book. The date is when the book went back to the library.'],
+    ['Some books show up twice. How do I fix that?', '“Find duplicates” above lists books that look like the same book (same title and author, small spelling differences allowed, or the same ISBN). Pick the copy to keep. It can take any details it’s missing from the other copy, and private notes are always kept. If two copies are really a re-read, tap “Not the same book”.'],
     ['A book has the wrong cover, or none.', 'Open the book and tap “Wrong book or no cover? Fix it” at the bottom, then pick the right one from Open Library or Google Books. If neither has it, add your own cover image link and description. The fix is saved to your spreadsheet.'],
     ['Why is opening a book slow sometimes?', 'The first time, Shelf Life looks the book up online, which can take a few seconds. “Fill in my books” (above) looks up your whole shelf once and saves the details to your spreadsheet, so books open instantly after that, on every device. Missing page counts have their own button there too.'],
     ['Where do covers and descriptions come from?', 'Open Library (openlibrary.org), a free, non-profit book catalog, with Google Books as a backup. Your ratings, dates and reviews come from you.'],
@@ -2228,7 +2403,8 @@ function look(){
       + '<div class="set"><div><b>Your spreadsheet</b><span>Opens the Google Sheet your books live in, to fix or add things by hand.</span></div><a class="pill" href="' + esc(SITE.sheetUrl || '#') + '" target="_blank" rel="noopener">Open</a></div>'
       + libSetHtml()
       + fillHtml()
-      + '<div class="set"><div><b>Import more books</b><span>Add books from Goodreads, StoryGraph, another spreadsheet or a pasted list. Books you already have only get blanks filled in.</span></div><button class="pill" id="impbtn">Import</button></div>'
+      + '<div class="set"><div><b>Import more books</b><span>Add books from Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. Books you already have only get blanks filled in.</span></div><button class="pill" id="impbtn">Import</button></div>'
+      + '<div class="set"><div><b>Find duplicates</b><span>Books that are on your shelf more than once. Pick the copy to keep; it can take any details it’s missing from the other.</span></div><button class="pill" id="dupbtn">Find</button></div>'
       + '</div>' : '')
     + '<div class="h3"' + (mine ? '' : ' style="margin-top:0"') + '>Look</div><p class="small" style="margin:0 0 10px">' + (mine ? 'Changes how your site looks for everyone. It’s saved to the Settings tab of your spreadsheet.' : 'Try a different look on this device.') + '</p>'
     + grp('Theme', LOOKS, SITE.look, 'look') + grp('Title font', FONTS, SITE.font, 'font') + grp('Ratings show as', RATES, SITE.rating, 'rating')
@@ -2237,6 +2413,7 @@ function look(){
     + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
   bindFill(); bindLib(); bindClubSet(); bindGenres();
   if ($('impbtn')) $('impbtn').onclick = () => { if (!noNet()) importPanel(); };
+  if ($('dupbtn')) $('dupbtn').onclick = () => { if (!noNet()) dupPanel(); };
   if ($('copylink')) $('copylink').onclick = () => { const t = SITE.link;
     if (navigator.share) { navigator.share({ title: SITE.title, text: (SITE.name ? SITE.name + '’s' : 'My') + ' books on Shelf Life', url: t }).catch(() => {}); return; }
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('copylink').textContent = 'Copied'; }, () => {
@@ -2426,8 +2603,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=17.1"></script>
-<script src="js/data.js?v=17.1"></script>
-<script src="js/games.js?v=17.1"></script>
-<script src="js/setup.js?v=17.1"></script>
+<script src="js/import.js?v=18"></script>
+<script src="js/data.js?v=18"></script>
+<script src="js/games.js?v=18"></script>
+<script src="js/setup.js?v=18"></script>
 </body></html>
