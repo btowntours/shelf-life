@@ -583,6 +583,15 @@ td .libw{position:static;display:inline;margin-left:8px}td .libb{margin:0;font-s
 .set .pill{flex:none;text-decoration:none;min-width:84px;text-align:center}
 .faq details{border-bottom:1px solid var(--line);padding:4px 0}.faq summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px;display:flex;align-items:center}
 .faq p{margin:0 0 12px;color:var(--muted);font-size:15px}
+/* v30: Settings sections fold up (owner) */
+.sfold{border-bottom:1px solid var(--line)}.sfold:first-child{border-top:1px solid var(--line)}
+.sfold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 2px;font-weight:700;font-size:17px;color:var(--ink)}
+.sfold>summary::-webkit-details-marker{display:none}
+.sfold>summary small{font-weight:400;font-size:13px;color:var(--muted);margin-left:8px}
+.sfold>summary::after{content:'';flex:none;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:-4px 6px 0 0;transition:transform .15s}
+.sfold[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.sfold>summary:hover,.sfold>summary:focus-visible{color:var(--brass);outline:none}
+.sfb{padding:0 0 16px}.sfb>.h3:first-child,.sfb>.sets:first-child,.sfb>p:first-child{margin-top:0}
 </style>
 <div class="ov" id="lov" role="dialog" aria-modal="true" aria-label="Settings"><div class="panel">
   <div class="phead"><h2 id="ltitle">Look</h2><button class="x" data-close aria-label="Close">×</button></div>
@@ -2689,9 +2698,9 @@ async function saveLib(v){
 function clubSetHtml(){
   if (!CLUBSHEET) return '';
   const P = clubPrefs();
-  return '<div class="h3" id="clubsec">Book clubs</div><p class="small" style="margin:0 0 10px">Their picks show on the Recs tab. ' + (SITE.mine ? 'Saved to your spreadsheet.' : 'Saved on this device.') + '</p>'
+  return sfold('clubs', 'Book clubs', '<p class="small" style="margin:0 0 10px">Their picks show on the Recs tab. ' + (SITE.mine ? 'Saved to your spreadsheet.' : 'Saved on this device.') + '</p>'
     + '<div class="chips clubchips">' + Object.entries(CLUBS).map(([id, v]) => '<button type="button" class="chip tap clubc' + (P.on.includes(id) ? ' on' : '') + '" data-club="' + id + '" aria-pressed="' + P.on.includes(id) + '">' + (P.on.includes(id) ? '✓ ' : '') + esc(v[0]) + '</button>').join('') + '</div>'
-    + '<div class="seg" style="margin-top:12px"><button type="button" data-cfit="fit" class="' + (P.fit ? 'on' : '') + '">Only picks that fit my shelf</button><button type="button" data-cfit="all" class="' + (P.fit ? '' : 'on') + '">All picks</button></div>';
+    + '<div class="seg" style="margin-top:12px"><button type="button" data-cfit="fit" class="' + (P.fit ? 'on' : '') + '">Only picks that fit my shelf</button><button type="button" data-cfit="all" class="' + (P.fit ? '' : 'on') + '">All picks</button></div>', 'clubsec', P.on.length + ' of ' + Object.keys(CLUBS).length + ' on');
 }
 function bindClubSet(){
   const sec = $('clubsec'); if (!sec) return;
@@ -2713,9 +2722,9 @@ async function saveClubs(on, fit){
 function genreSetHtml(){
   const P = genrePrefs(), row = (kind, arr) => '<div class="chips genchips">' + Object.entries(GENRES).map(([id, v]) => { const on = arr.includes(id);
     return '<button type="button" class="chip tap' + (on ? (kind === 'f' ? ' on' : ' no') : '') + '" data-genre="' + id + '" data-gk="' + kind + '" aria-pressed="' + on + '">' + (on ? (kind === 'f' ? '★ ' : '✕ ') : '') + esc(v[0]) + '</button>'; }).join('') + '</div>';
-  return '<div class="h3" id="gensec">Genres</div><p class="small" style="margin:0 0 4px">For the Recs tab. ' + (SITE.mine ? 'Saved to your spreadsheet.' : 'Saved on this device.') + ' A genre can be a favorite or hidden, not both.</p>'
+  return sfold('genres', 'Genres', '<p class="small" style="margin:0 0 4px">For the Recs tab. ' + (SITE.mine ? 'Saved to your spreadsheet.' : 'Saved on this device.') + ' A genre can be a favorite or hidden, not both.</p>'
     + '<div class="genlbl">Favorite genres <small class="hint">show up first</small></div>' + row('f', P.fav)
-    + '<div class="genlbl">Genres to hide <small class="hint">never shown</small></div>' + row('h', P.hide);
+    + '<div class="genlbl">Genres to hide <small class="hint">never shown</small></div>' + row('h', P.hide), 'gensec', (P.fav.length || P.hide.length) ? P.fav.length + ' favorite' + (P.fav.length === 1 ? '' : 's') + (P.hide.length ? ', ' + P.hide.length + ' hidden' : '') : 'none picked');
 }
 function bindGenres(){
   const sec = $('gensec'); if (!sec) return;
@@ -2735,14 +2744,24 @@ async function saveGenres(fav, hide){
 }
 function skipSetHtml(){
   const act = SKIPS.filter(skipOn);
-  return '<div class="h3" id="skipsec">Skipped Recommendations</div>' + (act.length ? '<p class="small" style="margin:0 0 6px">Hidden from the Recs tab. Unskip one to let it show up again.</p><div class="skiplist">'
+  return sfold('skips', 'Skipped Recommendations', (act.length ? '<p class="small" style="margin:0 0 6px">Hidden from the Recs tab. Unskip one to let it show up again.</p><div class="skiplist">'
     + act.map(x => '<div class="urow"><span><b>' + esc(x.t) + '</b>' + (x.a ? ' <small style="display:inline">by ' + esc(x.a) + '</small>' : '') + '<small>' + skipWhen(x) + '</small></span><button class="addbtn" data-unskip="' + SKIPS.indexOf(x) + '">Unskip</button></div>').join('') + '</div>'
-    : '<p class="small" style="margin:0 0 6px">Books you skip on the Recs tab show up here, so you can bring them back.</p>');
+    : '<p class="small" style="margin:0 0 6px">Books you skip on the Recs tab show up here, so you can bring them back.</p>'), 'skipsec', act.length ? fmt(act.length) : '');
 }
 $('lbody').addEventListener('click', e => { const us = e.target.closest('[data-unskip]'); if (us) unskip(us); });
+/* v30: owner Settings sections fold up; tap a heading to open it. Which ones are open is remembered while the page is open.
+   Visitors keep the plain headings. The id goes on the summary so the bind functions' parentElement is the whole section. */
+const SFOPEN = new Set();
+function sfold(key, title, inner, id, note){
+  if (!(SITE.mine && SITE.id)) return '<div class="h3"' + (id ? ' id="' + id + '"' : '') + '>' + title + '</div>' + inner;
+  return '<details class="sfold" data-sf="' + key + '"' + (SFOPEN.has(key) ? ' open' : '') + '><summary' + (id ? ' id="' + id + '"' : '') + '><span>' + title + (note ? '<small>' + note + '</small>' : '') + '</span></summary><div class="sfb">' + inner + '</div></details>';
+}
+$('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classList || !d.classList.contains('sfold')) return; if (d.open) SFOPEN.add(d.dataset.sf); else SFOPEN.delete(d.dataset.sf); }, true);
+/* open a section, then scroll to it (Recs links to Genres and Book clubs, Fill in my books) */
+function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '29';
+const VERSION = '30';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2906,10 +2925,9 @@ function look(){
     ['What does “Since your last visit” mean?', 'Each time you open your shelf, a small pop-up near the top says what changed. Shelf Life compares your spreadsheet with how it looked the last time you opened it on that phone or computer, and lists it: books added, changed, removed, or moved to another row (like after sorting the sheet). Changes you make on the site don’t count. If something looks wrong, like a lot of books gone at once, you get a warning with a link to your backups, and automatic backups wait until you say it’s fine, so they don’t copy a broken sheet.'],
     ['What does DNF mean?', 'Did Not Finish. Type DNF in the rating column for a book you gave up on.'],
     ['Does it work without a signal?', 'Yes, once you’ve opened your shelf on that phone or computer. Shelf Life saves itself and the last shelf you looked at, so you can browse, search, see stats and play games offline. Covers you’ve already seen are saved too. Adding or fixing books needs a connection. Tip: add the site to your home screen (browser menu → Add to Home screen) and it opens like an app.'],
-    ['How do the games work?', 'Tap Games at the top. They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.'],
-    ['Does it cost anything?', 'No. Shelf Life is free, with no ads. Your books stay in your own Google account.']
+    ['How do the games work?', 'Tap Games at the top. They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.']
   ];
-  $('lbody').innerHTML = (mine ? '<div class="h3" style="margin-top:0">Your shelf</div><div class="sets">'
+  $('lbody').innerHTML = (mine ? sfold('shelf', 'Your shelf', '<div class="sets">'
       + '<div class="set"><div><b>Your link</b><span>Share it with anyone, or send it to yourself. They can look, not change.</span><code id="mylink">' + esc(SITE.link || '') + '</code></div><button class="pill hot" id="copylink">' + (navigator.share ? 'Share' : 'Copy') + '</button></div>'
       + '<div class="set"><div><b>Your spreadsheet</b><span>Opens the Google Sheet your books live in, to fix or add things by hand.</span></div><a class="pill" href="' + esc(SITE.sheetUrl || '#') + '" target="_blank" rel="noopener">Open</a></div>'
       + libSetHtml()
@@ -2917,11 +2935,13 @@ function look(){
       + '<div class="set"><div><b>Import more books</b><span>Add books from Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. Books you already have only get blanks filled in.</span></div><button class="pill" id="impbtn">Import</button></div>'
       + bkSetHtml()
       + '<div class="set"><div><b>Find duplicates</b><span>Books that are on your shelf more than once. Pick the copy to keep; it can take any details it’s missing from the other.</span></div><button class="pill" id="dupbtn">Find</button></div>'
-      + '</div>' : '')
-    + '<div class="h3"' + (mine ? '' : ' style="margin-top:0"') + '>Look</div><p class="small" style="margin:0 0 10px">' + (mine ? 'Changes how your site looks for everyone. It’s saved to the Settings tab of your spreadsheet.' : 'Try a different look on this device.') + '</p>'
-    + grp('Theme', LOOKS, SITE.look, 'look') + grp('Title font', FONTS, SITE.font, 'font') + grp('Body font', BFONTS, SITE.bfont, 'bfont') + grp('Ratings show as', RATES, SITE.rating, 'rating')
-    + covGrp() + clubSetHtml() + genreSetHtml() + (mine && SITE.id ? skipSetHtml() : '')
-    + (mine ? '<div class="h3">Questions</div><div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + (q[2] ? q[1] : esc(q[1])) + '</p></details>').join('') + '</div>' : '')
+      + '</div>') : '')
+    + (mine ? sfold('look', 'Look', '<p class="small" style="margin:0 0 10px">Changes how your site looks for everyone. It’s saved to the Settings tab of your spreadsheet. Cover size is for this device only.</p>'
+        + grp('Theme', LOOKS, SITE.look, 'look') + grp('Title font', FONTS, SITE.font, 'font') + grp('Body font', BFONTS, SITE.bfont, 'bfont') + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp(), '', LOOKS[SITE.look][0])
+      : '<div class="h3" style="margin-top:0">Look</div><p class="small" style="margin:0 0 10px">Try a different look on this device.</p>'
+        + grp('Theme', LOOKS, SITE.look, 'look') + grp('Title font', FONTS, SITE.font, 'font') + grp('Body font', BFONTS, SITE.bfont, 'bfont') + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp())
+    + clubSetHtml() + genreSetHtml() + (mine && SITE.id ? skipSetHtml() : '')
+    + (mine ? sfold('faq', 'Questions', '<div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + (q[2] ? q[1] : esc(q[1])) + '</p></details>').join('') + '</div>') : '')
     + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
   bindFill(); bindLib(); bindClubSet(); bindGenres(); bindBk();
   if ($('impbtn')) $('impbtn').onclick = () => { if (!noNet()) importPanel(); };
@@ -2998,7 +3018,7 @@ $('lbody').addEventListener('click', async e => { const o = e.target.closest('.o
   if (!navigator.onLine) { SITE[k] = was; applyLook(); look(); render(); toast('You’re offline. Changes need a connection.'); return; }
   try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.setSetting(SITE.id, k, v); toast(k === 'backup' ? 'Saved' : 'Saved for everyone'); if (k === 'backup') bkTick(); }
   catch (er) { SITE[k] = was; applyLook(); look(); render(); toast('Couldn’t save it: ' + er.message); } });
-document.addEventListener('click', e => { if (!e.target.closest('[data-gofill]')) return; look(); show('lov'); setTimeout(() => { const f = $('fillsec'); if (f) f.scrollIntoView({ block: 'center' }); }, 30); });
+document.addEventListener('click', e => { if (!e.target.closest('[data-gofill]')) return; goSet('shelf', 'fillsec'); });
 /* The title plate goes back to the top of the main (Read) list */
 const plateGo = () => { if (!document.body.classList.contains('mode-shelf')) return; if (TAB !== 'read' && !$('tabs').hidden) selectTab('read'); scrollTo({ top: 0, behavior: 'smooth' }); };
 $('plate').onclick = plateGo; $('plate').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); plateGo(); } };
@@ -3012,10 +3032,10 @@ $('grid').addEventListener('click', e => { if (e.target.closest('#addtile')) { i
   const sk = e.target.closest('[data-skip]'); if (sk) { skipAsk(sk); return; } const sf = e.target.closest('[data-skipfor]'); if (sf) { skipSave(sf); return; }
   if (e.target.closest('[data-skipcancel]')) { const sec = e.target.closest('.rsec'); if (sec && sec.id === 'rsoon') drawSoon(true); else if (sec && sec.id === 'rclubs') drawClubs(); else if (sec && sec.id === 'raw') drawAw(); else drawGen(); return; }
   const us = e.target.closest('[data-unskip]'); if (us) { unskip(us); return; }
-  if (e.target.closest('[data-gogenres]')) { look(); show('lov'); setTimeout(() => { const f = $('gensec'); if (f) f.scrollIntoView({ block: 'center' }); }, 30); return; }
+  if (e.target.closest('[data-gogenres]')) { goSet('genres', 'gensec'); return; }
   const inf = e.target.closest('.rgrid .pick[data-info]'); if (inf && (e.target.closest('.cov') || e.target.closest('.ptx b'))) { recInfo(SUG[inf.dataset.info]); return; }
   if (e.target.closest('[data-recold]')) { const m = store.get('sl_recold', {}); m[SITE.id || 'demo'] = 1; store.set('sl_recold', m); recsReset(); $('rgen').innerHTML = '<h3>Recommendations</h3>' + stillLine('Finding older books too…'); drawGen(); return; }
-  if (e.target.closest('[data-goclubs]')) { look(); show('lov'); setTimeout(() => { const f = $('clubsec'); if (f) f.scrollIntoView({ block: 'center' }); }, 30); return; }
+  if (e.target.closest('[data-goclubs]')) { goSet('clubs', 'clubsec'); return; }
   const cf = e.target.closest('[data-clubfit]'); if (cf) { saveClubs(null, 'all'); return; }
   const t = e.target.closest('.tile[data-b]'); if (t) detail(ALL[t.dataset.b]); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === TAB) return;
@@ -3250,8 +3270,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=29"></script>
-<script src="js/data.js?v=29"></script>
-<script src="js/games.js?v=29"></script>
-<script src="js/setup.js?v=29"></script>
+<script src="js/import.js?v=30"></script>
+<script src="js/data.js?v=30"></script>
+<script src="js/games.js?v=30"></script>
+<script src="js/setup.js?v=30"></script>
 </body></html>
