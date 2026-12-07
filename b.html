@@ -687,8 +687,9 @@ body[data-look=paperback] .xc,body[data-look=bright] .xc{background:#fff;box-sha
   .bts .qw{max-width:none}
   .bts .q{background:var(--panel)}
   .qtags{top:var(--bth,61px);bottom:auto;border-top:0;border-bottom:1px solid var(--line);background:var(--bg)}
-  body.mode-shelf .btedge{display:flex;position:fixed;left:0;top:46%;z-index:4;width:16px;height:84px;padding:0;border:0;border-radius:0 10px 10px 0;background:var(--brass);box-shadow:2px 0 10px rgba(0,0,0,.35);cursor:pointer;align-items:center;justify-content:center}
-  .btedge span{width:3px;height:34px;border-radius:2px;background:color-mix(in srgb,var(--on) 45%,transparent)}
+  body.mode-shelf .btedge{display:flex;position:fixed;left:0;top:44%;z-index:4;width:24px;height:112px;padding:0;border:0;border-radius:0 14px 14px 0;-webkit-tap-highlight-color:transparent;background:var(--brass);box-shadow:2px 0 10px rgba(0,0,0,.35);cursor:pointer;align-items:center;justify-content:center}
+  .btedge::before{content:"";position:absolute;left:0;top:-12px;bottom:-12px;width:48px}
+  .btedge span{width:4px;height:44px;border-radius:2px;margin-left:2px;background:color-mix(in srgb,var(--on) 45%,transparent)}
   body.bdo .btedge{opacity:0}
   body.mode-shelf .bdscrim{display:block;position:fixed;inset:0;z-index:20;background:rgba(8,4,2,.5);opacity:0;pointer-events:none;transition:opacity .3s}
   body.bdo .bdscrim{opacity:1;pointer-events:auto}
@@ -3172,7 +3173,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote();
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · B test'; $('ver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · B test 2'; $('ver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('addbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('addbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
