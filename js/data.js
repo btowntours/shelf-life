@@ -103,9 +103,16 @@
     }) });
     const id = ss.spreadsheetId, booksId = ss.sheets[0].properties.sheetId, setId = ss.sheets[1].properties.sheetId;
     step('Adding your books');
-    const data = [{ range: 'Books!A1', values: [BOOK_COLS].concat(books.map(rowOf)) },
+    /* v26: imported reviews start private: they go to the private notes sheet (row N = Books row N), not the Review column */
+    const rv = books.map((b, i) => ({ row: i + 2, b, text: String(b.v || '').trim().slice(0, 49000) })).filter(x => x.text);
+    const data = [{ range: 'Books!A1', values: [BOOK_COLS].concat(books.map(b => rowOf({ ...b, v: '' }))) },
                   { range: 'Settings!A1', values: [['Setting', 'Value', 'What it’s for']].concat(settingsRows(site)) }];
     await api(SHEETS + '/' + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data }) });
+    if (rv.length) {
+      step('Putting your reviews in your private notes');
+      const d = new Date(), when = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      await saveNotes(await makeNotes(id, site.title || 'Shelf Life'), rv, when);
+    }
     step('Tidying it up');
     await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
       { repeatCell: { range: { sheetId: booksId, startRowIndex: 0, endRowIndex: 1 }, cell: { userEnteredFormat: { textFormat: { bold: true }, backgroundColor: { red: .85, green: .66, blue: .31 } } }, fields: 'userEnteredFormat(textFormat,backgroundColor)' } },

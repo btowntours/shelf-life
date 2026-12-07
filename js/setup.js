@@ -13,8 +13,9 @@
   if (params.has('mock')) {
     Data = {
       signIn: () => new Promise(r => setTimeout(r, 300)), signedIn: () => true, findShelf: async () => null,
-      createShelf: async (site, books, step) => { for (const s of ['Making your spreadsheet', 'Adding your books', 'Tidying it up', 'Opening it to people with your link']) { step(s); await new Promise(r => setTimeout(r, 350)); }
-        store.set('sl_mock', { site, books }); return 'MOCK'; },
+      createShelf: async (site, books, step) => { const rv = books.some(b => b.v); for (const s of ['Making your spreadsheet', 'Adding your books'].concat(rv ? ['Putting your reviews in your private notes'] : [], ['Tidying it up', 'Opening it to people with your link'])) { step(s); await new Promise(r => setTimeout(r, 350)); }
+        const notes = {}; books.forEach((b, i) => { if (b.v) notes[i + 2] = { t: b.t, a: b.a || '', v: b.v }; });
+        store.set('sl_mock', { site, books: books.map(b => ({ ...b, v: '' })), notes, notesId: rv ? 'MOCKNOTES' : undefined }); return 'MOCK'; },
       loadShelf: async () => { const m = store.get('sl_mock', { site: {}, books: [] }); return { site: { ...m.site, skips: (m.skips || []).map((x, i) => ({ ...x, row: i + 2 })).filter(x => x.t) }, books: m.books.map((b, i) => ({ ...b, row: i + 2 })).filter(b => b.t) }; },
       addSkip: async (id, sk) => { await new Promise(r => setTimeout(r, 200)); const m = store.get('sl_mock', { site: {}, books: [] }); m.skips = m.skips || []; m.skips.push(sk); store.set('sl_mock', m); return m.skips.length + 1; },
       removeSkip: async (id, row) => { const m = store.get('sl_mock', { site: {}, books: [] }); (m.skips || [])[row - 2] = { t: '' }; store.set('sl_mock', m); },
@@ -177,6 +178,7 @@
           : '<p>From ' + esc(W.kindName) + ':</p><div class="tiles">' + [['Read', s.Read], ['Reading now', s.Reading], ['Want to read', s['Want to read']], ['Didn’t finish', s.DNF]].map(t =>
             '<div class="st"><b>' + fmt(t[1]) + '</b><span>' + t[0] + '</span></div>').join('') + '</div>'
             + '<p class="small">' + [fmt(s.rated) + ' with ratings', fmt(s.dated) + ' with the date you read them', fmt(s.reviews) + ' with reviews', fmt(s.series) + ' in a series'].join(' · ') + '</p>'
+            + (s.reviews ? '<p class="small">Your reviews go into your private notes, so only you see them. You can make any of them public later from the book’s Edit box.</p>' : '')
             + (s['Want to read'] ? '<label class="tick"><input type="checkbox" id="want"' + (W.wantToo ? ' checked' : '') + '><span>Bring my ' + fmt(s['Want to read']) + ' “want to read” ' + (s['Want to read'] === 1 ? 'book' : 'books') + ' too<small>They’ll fill your TBR, not your cover wall.</small></span></label>' : '')
             + '<div class="h3">A few of them</div><ul class="peek">' + B.filter(b => b.st !== 'Want to read').slice(0, 6).concat(B.filter(b => b.st !== 'Want to read').length ? [] : B.slice(0, 6)).map(b =>
               '<li><b>' + esc(b.t) + '</b>' + (b.a ? ' <span>by ' + esc(b.a) + '</span>' : '') + (b.r === 0 ? ' <em>DNF</em>' : b.r ? ' <em>' + (Math.round(b.r * 10) / 10) + '/10</em>' : '') + '</li>').join('') + '</ul>'
