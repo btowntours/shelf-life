@@ -9,7 +9,7 @@
   const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets', DRIVE = 'https://www.googleapis.com/drive/v3/files';
   const BOOK_COLS = ['Date read', 'Title', 'Author', 'Series', '#', 'Rating (0-10 or DNF)', 'Status', 'Review', 'Pages', 'Published',
     'Favorite', 'ISBN', 'Cover', 'Open Library', 'Added', 'Subjects', 'Set in', 'Description', 'First line', 'Cover image'];
-  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating'], ['Google account', 'email'], ['Libby library', 'libby'], ['Book clubs', 'clubs'], ['Club picks', 'clubfit'], ['Favorite genres', 'favg'], ['Hidden genres', 'hideg']];
+  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating'], ['Google account', 'email'], ['Libby library', 'libby'], ['Book clubs', 'clubs'], ['Club picks', 'clubfit'], ['Favorite genres', 'favg'], ['Hidden genres', 'hideg'], ['Backups', 'backup']];
   let token = null, tokenExp = 0, tokenClient = null, gisReady = null, email = '';
   try { email = JSON.parse(localStorage.getItem('sl_email') || '""'); } catch (e) {}
   /* Remember sign-in across reloads: Google's access token lasts about an hour, so keep it (and when it runs out)
@@ -41,7 +41,7 @@
           token = r.access_token; tokenExp = Date.now() + (r.expires_in - 60) * 1000; keepToken();
           fetch(DRIVE.replace('/files', '/about') + '?fields=user(emailAddress)', { headers: { Authorization: 'Bearer ' + token } })
             .then(x => x.ok ? x.json() : null).then(j => { const e = j && j.user && j.user.emailAddress; if (e) { email = e; try { localStorage.setItem('sl_email', JSON.stringify(e)); } catch (er) {} } })
-            .catch(() => {}).finally(() => res(token));
+            .catch(() => {}).finally(() => { res(token); try { root.dispatchEvent(new Event('sl-signin')); } catch (er) {} });
         },
         error_callback: e => rej(new Error(e && e.type === 'popup_closed' ? 'The Google window was closed before signing in.' : 'Google sign-in was blocked. If your browser blocks pop-ups, allow them for this site.'))
       });
@@ -61,7 +61,9 @@
     if (r.status === 401) { forgetToken(); throw new Error('Your Google sign-in ran out. Please try again.'); }
     if (!r.ok) {
       let m = ''; try { m = (await r.json()).error.message; } catch (e) {}
-      throw new Error('Google said: ' + (m || r.status));
+      const er = new Error('Google said: ' + (m || r.status));
+      if (/quota|storage/i.test(m) && !/rate|per minute|per user/i.test(m)) er.full = true;   // Drive is full (not a speed limit)
+      throw er;
     }
     return r.status === 204 ? null : r.json();
   }
@@ -120,7 +122,7 @@
   const HELP = { name: 'Shown on your site ("read by …").', title: 'The big title at the top of your site.', look: 'Library, Leather, Ink or Paperback.',
     font: 'Marquee, Art Deco, Elegant or Typewriter.', rating: '10 stars, 5 stars, Number or Thumbs. Your sheet always keeps 0 to 10.',
     libby: 'Your library in Libby, picked in Settings on your site.', clubs: 'Book clubs whose picks show on Recs (blank = all, none = off). Picked in Settings on your site.',
-    clubfit: 'fit = only picks that fit your shelf, all = every pick.', favg: 'Genres that come first on Recs (ids like fantasy,mystery). Picked in Settings on your site.', hideg: 'Genres never shown on Recs (ids like romance). Picked in Settings on your site.', email: 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.' };
+    clubfit: 'fit = only picks that fit your shelf, all = every pick.', favg: 'Genres that come first on Recs (ids like fantasy,mystery). Picked in Settings on your site.', hideg: 'Genres never shown on Recs (ids like romance). Picked in Settings on your site.', backup: 'How often your site copies this sheet and your private notes to a “Shelf Life backups” folder: off, daily, weekly or monthly (blank = weekly).', email: 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.' };
   function settingsRows(site) {
     site = { ...site, email: site.email || email };
     return SETTING_ROWS.map(([label, k]) => [label, site[k] || '', HELP[k]]);
@@ -144,10 +146,12 @@
     const [bt, st, kt] = await Promise.all([csvTab(id, 0), csvTab(id, 1).catch(() => []), csvTab(id, SKIP_GID).catch(() => [])]);
     const books = bt.slice(1).map(bookOf).filter(b => b.t);
     known[id] = {}; books.forEach(b => { known[id][b.row] = b.t; });
+    cells[id] = {}; bt.forEach((r, i) => { if (i && String(r[1] || '').trim()) cells[id][i + 1] = r.map(v => String(v == null ? '' : v)); });
+    let check = null; try { check = fpCheck(id); } catch (e) {}
     const site = {};
     st.slice(1).forEach(r => { const k = String(r[0] || '').trim().toLowerCase(), v = String(r[1] || '').trim();
       const m = SETTING_ROWS.find(x => x[0].toLowerCase() === k); if (m && v) site[m[1]] = v; });
-    site.skips = skipsOf(kt);
+    site.skips = skipsOf(kt); site.check = check;   // v22: what changed since the owner's last visit (null for visitors)
     return { books, site };
   }
   /* v20 safety check: before anything is written to or cleared from a Books row, make sure that row still holds the title this
@@ -169,6 +173,8 @@
     await api(SHEETS + '/' + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW',
       data: updates.map(u => ({ range: 'Books!' + u.cell, values: [u.values] })) }) });
     if (known[id]) updates.forEach(u => { const [c, r] = cellRow(u.cell); if (c === 'A' && u.values.length > 1) known[id][r] = u.values[1]; else if (c === 'B') known[id][r] = u.values[0]; });
+    if (cells[id]) { updates.forEach(u => { const [c, r] = cellRow(u.cell); let col = 0; for (const ch of c) col = col * 26 + ch.charCodeAt(0) - 64;
+      const row = cells[id][r] || (cells[id][r] = []); u.values.forEach((v, j) => { row[col - 1 + j] = v == null ? '' : String(v); }); }); fpSave(id); }
   }
   const sheetUrl = (id, who) => 'https://docs.google.com/spreadsheets/d/' + id + '/edit' + ((who || email) ? '?authuser=' + encodeURIComponent(who || email) : '');
   /* Older shelves have fewer columns: add the new headings (and the Google account setting) once */
@@ -201,6 +207,7 @@
     await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Books!A' + start + ':T' + end) + '?valueInputOption=RAW', { method: 'PUT',
       body: JSON.stringify({ values: books.map(rowOf) }) });
     if (known[id]) books.forEach((b, i) => { known[id][start + i] = b.t; });
+    if (cells[id]) { books.forEach((b, i) => { cells[id][start + i] = rowOf(b).map(v => v == null ? '' : String(v)); }); fpSave(id); }
     return start;
   }
   /* Empty one book's row (rows below don't move, so every other book keeps its row number) */
@@ -208,6 +215,7 @@
     await checkRows(id, [row]);
     await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Books!A' + row + ':T' + row) + ':clear', { method: 'POST', body: '{}' });
     if (known[id]) known[id][row] = '';
+    if (cells[id]) { delete cells[id][row]; fpSave(id); }
   }
   /* Empty several rows in one go (Find duplicates) */
   async function clearRows(id, rows) {
@@ -215,6 +223,7 @@
     await checkRows(id, rows);
     await api(SHEETS + '/' + id + '/values:batchClear', { method: 'POST', body: JSON.stringify({ ranges: rows.map(r => 'Books!A' + r + ':T' + r) }) });
     if (known[id]) rows.forEach(r => { known[id][r] = ''; });
+    if (cells[id]) { rows.forEach(r => { delete cells[id][r]; }); fpSave(id); }
   }
   /* Suggestions the owner skipped live in a "Skipped" tab (sheet id 2, made the first time). Older versions ignore it. */
   const SKIP_GID = 2, SKIP_COLS = ['Title', 'Author', 'Skip until', 'Skipped on', 'Open Library'];
@@ -289,7 +298,79 @@
         data: items.slice(i, i + 300).map(x => ({ range: 'Notes!A' + x.row + ':E' + x.row, values: [x.text ? [x.row, x.b.t || '', x.b.a || '', x.text, when || ''] : ['', '', '', '', '']] })) }) });
     }
   }
+  /* v22 health check: a tiny fingerprint (hash) of every book row, kept on this device for the owner's own shelf.
+     When the shelf opens, the new fingerprints are compared with the last visit's, so the site can say what changed:
+     added, changed, removed, or moved to another row (the sheet was sorted). The site's own saves keep the fingerprints
+     up to date, so only changes made elsewhere (or by mistake) show up. */
+  const cells = {};
+  const FPK = id => 'sl_fp_' + id;
+  const isMine = id => { try { return JSON.parse(localStorage.getItem('sl_mine') || '""') === id; } catch (e) { return false; } };
+  function hash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); }
+  function fpOf(id) {
+    const m = {}; Object.entries(cells[id] || {}).forEach(([r, c]) => { const v = c.slice(0, BOOK_COLS.length).map(x => String(x).trim());
+      while (v.length && !v[v.length - 1]) v.pop(); if (v[1]) m[r] = hash(v.join('\u0001')); });
+    return m;
+  }
+  function fpSave(id) { if (!isMine(id)) return; try { localStorage.setItem(FPK(id), JSON.stringify({ at: Date.now(), rows: fpOf(id) })); } catch (e) {} }
+  function fpDiff(prev, now) {
+    const pl = {}, restNow = [], restPrev = {};
+    Object.entries(prev).forEach(([r, h]) => { if (now[r] !== h) (pl[h] = pl[h] || []).push(r); });
+    let moved = 0;
+    Object.entries(now).forEach(([r, h]) => { if (prev[r] === h) return; if (pl[h] && pl[h].length) { pl[h].pop(); moved++; } else restNow.push(r); });
+    Object.values(pl).forEach(a => a.forEach(r => { restPrev[r] = 1; }));
+    let changed = 0, added = 0; restNow.forEach(r => { if (restPrev[r]) { changed++; delete restPrev[r]; } else added++; });
+    return { added, changed, removed: Object.keys(restPrev).length, moved, total: Object.keys(now).length, before: Object.keys(prev).length };
+  }
+  function fpCheck(id) {
+    if (!isMine(id)) return null;
+    let old = null; try { old = JSON.parse(localStorage.getItem(FPK(id)) || 'null'); } catch (e) {}
+    const now = fpOf(id);
+    try { localStorage.setItem(FPK(id), JSON.stringify({ at: Date.now(), rows: now })); } catch (e) {}
+    return old && old.rows ? { ...fpDiff(old.rows, now), since: old.at || 0 } : { first: true, total: Object.keys(now).length };
+  }
+
+  /* v22 backups: copies of the shelf sheet (and the private notes sheet) go to a "Shelf Life backups" folder in the owner's Drive.
+     Copies aren't shared with anyone. The newest BK_KEEP sets are kept; older ones are deleted only after a new copy worked.
+     If Drive is full, Google refuses the copy (err.full) and the old backups stay as they are. */
+  const BK_KEEP = 4;
+  const sid = id => String(id).replace(/[^\w-]/g, '');
+  async function backupList(shelfId) {
+    const q = encodeURIComponent("appProperties has { key='shelflife' and value='backup' } and appProperties has { key='shelf' and value='" + sid(shelfId) + "' } and trashed=false");
+    const r = await api(DRIVE + '?q=' + q + '&fields=files(id,name,createdTime,appProperties,parents)&orderBy=createdTime desc&pageSize=100');
+    const sets = {}; let folder = '';
+    (r.files || []).forEach(f => { const p = f.appProperties || {}, k = p.set || String(f.createdTime).slice(0, 16), at = Date.parse(f.createdTime) || 0;
+      const s = sets[k] || (sets[k] = { set: k, at: 0, files: [] }); s.at = Math.max(s.at, at); s.files.push({ id: f.id, kind: p.kind || '', name: f.name });
+      if (!folder && f.parents && f.parents[0]) folder = f.parents[0]; });
+    if (!folder) folder = await backupFolder(shelfId, false);
+    return { folder, sets: Object.values(sets).sort((a, b) => b.at - a.at) };
+  }
+  async function backupFolder(shelfId, make) {
+    const q = encodeURIComponent("appProperties has { key='shelflife' and value='backups' } and appProperties has { key='shelf' and value='" + sid(shelfId) + "' } and mimeType='application/vnd.google-apps.folder' and trashed=false");
+    const r = await api(DRIVE + '?q=' + q + '&fields=files(id)&pageSize=1');
+    const got = ((r.files || [])[0] || {}).id || '';
+    if (got || !make) return got;
+    const f = await api(DRIVE + '?fields=id', { method: 'POST', body: JSON.stringify({ name: 'Shelf Life backups', mimeType: 'application/vnd.google-apps.folder',
+      appProperties: { shelflife: 'backups', shelf: sid(shelfId) }, description: 'Backup copies of your Shelf Life spreadsheet and private notes. Made by your Shelf Life site; the newest ' + BK_KEEP + ' are kept.' }) });
+    return f.id;
+  }
+  /* minAge (ms): if a backup newer than this already exists (maybe made on another device), don't make another. Returns { at, folder, made } */
+  async function backupNow(shelfId, notesId, title, minAge) {
+    let L = await backupList(shelfId);
+    if (minAge && L.sets[0] && Date.now() - L.sets[0].at < minAge) return { at: L.sets[0].at, folder: L.folder, made: false, count: L.sets.length };
+    const folder = L.folder || await backupFolder(shelfId, true);
+    const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const set = day + 'T' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + '-' + d.getTime().toString(36);
+    const copy = (id, kind, name) => api(DRIVE + '/' + encodeURIComponent(id) + '/copy?fields=id,createdTime', { method: 'POST', body: JSON.stringify({ name, parents: [folder],
+      appProperties: { shelflife: 'backup', shelf: sid(shelfId), kind, set }, description: 'A backup made by Shelf Life on ' + day + '. Not shared. Your site doesn’t read this copy.' }) });
+    await copy(shelfId, 'shelf', (title || 'Shelf Life') + ' backup ' + day);
+    if (notesId) await copy(notesId, 'notes', 'Private notes backup ' + day);
+    L = await backupList(shelfId);
+    for (const old of L.sets.slice(BK_KEEP)) for (const f of old.files) { try { await api(DRIVE + '/' + encodeURIComponent(f.id), { method: 'DELETE' }); } catch (e) {} }
+    return { at: (L.sets[0] || {}).at || Date.now(), folder: L.folder || folder, made: true, count: Math.min(L.sets.length, BK_KEEP) };
+  }
+  const folderUrl = (id, who) => 'https://drive.google.com/drive/folders/' + id + ((who || email) ? '?authuser=' + encodeURIComponent(who || email) : '');
+
   const whoAmI = () => email;
 
-  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, clearRows, addSkip, removeSkip, setSetting, findNotes, makeNotes, loadNotes, saveNote, saveNotes, whoAmI, rowOf, bookOf, BOOK_COLS };
+  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, clearRows, addSkip, removeSkip, setSetting, findNotes, makeNotes, loadNotes, saveNote, saveNotes, whoAmI, rowOf, bookOf, BOOK_COLS, backupNow, backupList, folderUrl, BK_KEEP, fpDiff };
 })(this);
