@@ -250,6 +250,7 @@ tr.fav td{background:#FFD64D!important;color:#664000}
 @media (max-width:700px){.hm{display:none}td{padding:8px 5px;font-size:13px}th{padding:9px 5px;font-size:12px}}
 </style>
 <section id="list" aria-label="Your books as a list"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table><button class="pill more" id="more" hidden>Show more</button></section>
+<section class="rsec" id="asec" aria-live="polite" hidden></section>
 
 <style>
 .ov{position:fixed;inset:0;z-index:10;display:none;background:rgba(8,4,2,.72)}
@@ -450,6 +451,8 @@ body.recs #grid{display:block;padding:14px 16px 40px}
 .rgrid .ptx b{min-height:2.6em}.rgrid .ptx small.pa{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:1.35em}
 .rgrid .ptx small.pw{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:2.7em}
 .rgrid .pf{margin-top:auto}
+#asec{margin:0 16px 40px}body.recs #asec{display:none!important}#asec .rgrid .pick[data-info] .cov,#asec .rgrid .pick[data-info] .ptx b{cursor:pointer}
+@media (max-width:700px){#asec{margin:0 8px 24px}}
 .rmore{font-size:13px;color:var(--muted);margin:2px 0 8px;display:flex;align-items:center;gap:8px}
 .rmore::before{content:'';width:12px;height:12px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--brass);animation:rspin 1s linear infinite;flex:none}
 @keyframes rspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.rmore::before{animation:none}}
@@ -981,7 +984,7 @@ function val(b, k){
   if (k === 'added') return b.added || '';
 }
 function filtered(){
-  const q = query.trim().toLowerCase(), tq = SITE.mine && q[0] === '#' ? q.slice(1) : null;
+  const q = query.trim().toLowerCase().replace(/\s+/g, ' '), tq = SITE.mine && q[0] === '#' ? q.slice(1) : null;
   /* #robots = books with that tag (owner only). Plain words = title, author, series, subjects, review, and the owner's notes and tags. */
   const hit = b => !q || (tq !== null ? tagsOf(b).some(t => t.startsWith(tq)) && (tq || tagsOf(b).length)
     : (b.t + ' ' + b.a + ' ' + (b.s || '') + ' ' + ((OL[key(b)] || {}).s || b.subj || []).join(' ') + ' ' + (b.v || '') + (SITE.mine ? ' ' + noteOf(b) : '')).toLowerCase().includes(q));
@@ -999,7 +1002,7 @@ function setSorts(){ $('sort').innerHTML = (TAB === 'next' ? SORTSN : TAB === 'n
 function render(){
   MS = null;
   const rc = TAB === 'recs'; document.body.classList.toggle('recs', rc); $('sort').hidden = rc;
-  if (rc) { shown = []; $('count').textContent = ''; if (!$('rgen')) $('grid').innerHTML = recsHtml(); loadRecs(); return; }
+  if (rc) { $('asec').hidden = true; shown = []; $('count').textContent = ''; if (!$('rgen')) $('grid').innerHTML = recsHtml(); loadRecs(); return; }
   shown = filtered(); availBar();
   const nx = TAB === 'next', nw = TAB === 'now', cols = nx ? COLSN : nw ? COLSR : COLS, bare = !query.trim() && !(nx && AVAIL);
   if (nx && SITE.mine && libby()) (AVAIL ? WANT : shown.slice(0, LIST ? listLimit : 400)).forEach(libaWant);
@@ -1024,6 +1027,7 @@ function render(){
         + '</td><td class="r"' + (s ? ' style="background:' + color(s) + '"' : '') + '>' + rateMine(s) + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>'; }).join('');
     $('more').hidden = shown.length <= listLimit;
   }
+  asDraw();
 }
 
 /* ---------- book details ---------- */
@@ -1236,7 +1240,7 @@ async function skipSave(btn){
   btn.closest('.skipq').querySelectorAll('button').forEach(b => b.disabled = true); btn.textContent = 'Saving…';
   try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); sk.row = await D.addSkip(SITE.id, sk); SKIPS.push(sk);
     toast('Skipped “' + s.t + '”' + (n ? ' for ' + (n === 6 ? '6 months' : 'a year') : ' for good'));
-    if (inSer) { if (UNREAD_FOR) seriesUnread(UNREAD_FOR); } else if (RBACK && inPanel && $('dov').classList.contains('open')) RBACK.go(); else if (inPanel && $('dov').classList.contains('open')) hide(); loadRecs(); }
+    if (inSer) { if (UNREAD_FOR) seriesUnread(UNREAD_FOR); } else if (RBACK && inPanel && $('dov').classList.contains('open')) RBACK.go(); else if (inPanel && $('dov').classList.contains('open')) hide(); loadRecs(); asDraw(); }
   catch (er) { toast('Couldn’t skip it: ' + er.message); loadRecs(); }
 }
 const skipRedraw = () => { if ($('lov').classList.contains('open')) { const st = $('lbody').scrollTop; look(); $('lbody').scrollTop = st; } };
@@ -1295,6 +1299,62 @@ async function moreBy(name){
     .filter(s => { const n = norm(s.t); if (!n || seen.has(n)) return false; seen.add(n); return !onShelf(s.t, s.a); }).slice(0, 8);
   box.innerHTML = L.length ? '<div class="h3">More by ' + esc(name) + ' <small class="hint">best known first · tap a cover for more</small></div><div class="prow">' + L.map(s => pickCard(s, '', 2)).join('') + '</div>' : '';
   fixCovers(box);
+}
+
+/* v26: author search. When the search box holds exactly the name of an author on the shelf (case, accents, dots and extra spaces ignored),
+   a "More by <author>" section under the results lists their books from the last 5 years that aren't on the shelf, newest first.
+   Owner only, online, not on a saved copy. Google Books (relevance, not newest-first) plus Open Library; the author list must hold the exact name.
+   Answers are kept 11–17 days per author (sl_as); Google's 429/403 sets the same hour-long pause as Coming soon. */
+const fold = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[.\s]+/g, ' ').trim();
+const ASKEY = 'sl_as', ASP = {};
+function asName(){
+  const q = fold(query); if (!q || q[0] === '#' || !SITE.mine || !SITE.id || SITE.copyAt || SITE.demo) return '';
+  const m = {}; ALL.filter(b => !b.gone && b.a).forEach(b => String(b.a).split(/,| and | & /).forEach(x => { x = x.trim(); if (x && fold(x) === q) m[x] = (m[x] || 0) + 1; }));
+  const L = Object.entries(m).sort((x, y) => y[1] - x[1]); return L.length ? L[0][0] : '';
+}
+async function asFetch(a){
+  const fa = fold(a), lo = ymd(monthsFrom(-60)), out = [];
+  let gbErr = null;
+  const busy = Date.now() - store.get('sl_csbusy', 0) < 36e5, gb = busy ? Promise.resolve([]) : getJ(GBA + 'maxResults=40&q=' + encodeURIComponent('inauthor:"' + a + '"'))
+    .then(j => (j.items || []).filter(v => ((v.volumeInfo || {}).authors || []).some(x => fold(x) === fa)).map(gbSug))
+    .catch(er => { gbErr = er; if (er === 429 || er === 403) store.set('sl_csbusy', Date.now()); return []; });
+  const ol = olDocs('limit=60&sort=new&author=' + encodeURIComponent(a)).then(D => D.filter(d => (d.author_name || []).some(x => fold(x) === fa))
+    .map(d => ({ ...sugOf(d, { a }), date: d.first_publish_year ? String(d.first_publish_year) : '' }))).catch(er => null);
+  const [G, O] = await Promise.all([gb, ol]);
+  if (O === null && gbErr) throw gbErr;
+  /* a reissue isn't new: the earliest date seen for a title (Open Library's first year counts) must be inside the window */
+  const first = {}, all = (O || []).concat(G);
+  all.forEach(s => { const n = norm(s.t); if (/^\d{4}/.test(s.date) && (!first[n] || s.date.slice(0, 4) < first[n].slice(0, 4) || (s.date.slice(0, 4) === first[n].slice(0, 4) && s.date.length > first[n].length))) first[n] = s.date; });
+  const pick = {};
+  all.forEach(s => { const n = norm(s.t); if (!n || JUNK.test(s.t) || BUNDLE.test(s.t) || !langOk(s)) return; const f = first[n] || '';
+    if (!f || f.slice(0, 4) < lo.slice(0, 4) || (f.length >= 7 && f < lo)) return;
+    const was = pick[n]; if (!was) { pick[n] = { ...s, a, date: f, y: +f.slice(0, 4) }; return; }
+    if (!was.c && !was.img && (s.c || s.img)) { was.c = s.c; was.img = s.img; }
+    if (!was.p && s.p) was.p = s.p; });
+  Object.values(pick).forEach(s => out.push(s));
+  out.sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+  return { L: out, partial: busy || !!gbErr || O === null };
+}
+function asGet(a){
+  const c = store.get(ASKEY, {}); if (c[a] && Date.now() - c[a].at < csTtl(a)) return Promise.resolve(c[a].L);
+  if (!ASP[a]) ASP[a] = asFetch(a).then(r => { if (!r.partial) { const m = store.get(ASKEY, {}); Object.keys(m).forEach(k => { if (Date.now() - m[k].at > 18 * 864e5) delete m[k]; }); m[a] = { at: Date.now(), L: r.L }; store.set(ASKEY, m); } else delete ASP[a]; return r.L; })
+    .catch(er => { delete ASP[a]; throw er; });
+  return ASP[a];
+}
+function asDraw(){
+  const box = $('asec'); if (!box) return;
+  const a = TAB === 'recs' ? '' : asName();
+  if (!a) { box.hidden = true; box.innerHTML = ''; box.dataset.a = ''; return; }
+  if (!navigator.onLine) { box.hidden = true; return; }
+  box.hidden = false;
+  const head = '<div class="ph"><h3>More by ' + esc(a) + '</h3></div><p class="cdesc">Their books from the last 5 years that aren’t on your shelf yet, newest first. Tap a cover for more, or + TBR to add one.</p>';
+  if (box.dataset.a !== a) { box.dataset.a = a; box.innerHTML = head + stillLine('Looking for newer books by ' + esc(a) + '…'); }
+  asGet(a).then(L => { if (asName() !== a || TAB === 'recs') return;
+    const V = L.filter(s => !onShelf(s.t, s.a) && !isSkipped(s));
+    box.innerHTML = head + (V.length ? '<div class="rgrid">' + V.map(s => pickCard(s, s.date && s.date.length >= 7 ? pubFmt(s.date) : s.y ? String(s.y) : '', 2)).join('') + '</div>'
+      : '<p class="small">No books by ' + esc(a) + ' from the last 5 years that aren’t on your shelf yet.</p>');
+    fixCovers(box); })
+    .catch(() => { if (asName() === a) box.innerHTML = head + '<p class="small">Couldn’t reach the book lookups right now. Try again later.</p>'; });
 }
 const SERC = {};
 /* v24: box sets, omnibus editions and bundles ("Books 1-3", "Book 1-3", "Box Set", "Omnibus", "Collection", "Trilogy") */
@@ -1892,7 +1952,7 @@ function importPanel(){
   OPEN = null; UNREAD_FOR = null;
   const S = (window.ShelfSetup || {}).SOURCES || {};
   $('dtitle').textContent = 'Import more books';
-  $('dbody').innerHTML = '<p style="margin-top:0">Bring in books from somewhere else. New books are added. Books you already have only get blanks filled in: your ratings, dates and reviews are never changed. Nothing is saved until you say so.</p>'
+  $('dbody').innerHTML = '<p style="margin-top:0">Bring in books from somewhere else. New books are added. Books you already have only get blanks filled in: your ratings, dates and reviews are never changed. Reviews you bring in go to your private notes, where only you see them; unlock any of them later in Edit to make it public. Nothing is saved until you say so.</p>'
     + '<div class="srcs">' + ['goodreads', 'storygraph', 'libby', 'csv', 'list'].filter(k => S[k]).map(k => '<button class="opt" data-imp="' + k + '"><b>' + S[k][0] + '</b><span>' + S[k][1] + '</span></button>').join('') + '</div><div id="imphow"></div>';
   dTop(); show('dov');
   $('dbody').querySelectorAll('[data-imp]').forEach(o => o.onclick = () => {
@@ -2001,8 +2061,13 @@ async function impRun(plan, add){
   btn.disabled = true; $('impback').disabled = true;
   try {
     if (!D.signedIn()) await D.signIn();
+    /* v26: imported reviews go to private notes, not the Review column. Notes must load first, or nothing is saved. */
+    const hasRv = plan.fill.some(([, ch]) => ch.v) || add.some(b => b.v);
+    if (hasRv && !plan.filled && !plan.added && NST !== 'ok') { say('Opening your private notes…'); await notesLoad(true); if (NST !== 'ok') throw new Error('Couldn’t reach your private notes, where imported reviews go. Nothing was saved.'); }
+    plan.rv = plan.rv || [];
     await D.upgradeSheet(SITE.id);
     if (!plan.filled){
+      plan.fill.forEach(([m, ch]) => { if (ch.v) { plan.rv.push([m, ch.v]); delete ch.v; } });
       const ups = [];
       plan.fill.forEach(([m, ch]) => Object.entries(ch).forEach(([f, v]) => ups.push({ cell: COLL[f] + m.row, values: [f === 'f' ? 'Yes' : f === 'r' && ch.st === 'DNF' ? 'DNF' : v] })));
       for (let i = 0; i < ups.length; i += 400) { say('Filling in… ' + Math.round(i / ups.length * 100) + '%'); await D.saveCells(SITE.id, ups.slice(i, i + 400)); }
@@ -2011,16 +2076,19 @@ async function impRun(plan, add){
     plan.added = plan.added || 0;
     while (add.length) {
       say('Adding books… ' + fmt(plan.added) + ' of ' + fmt(plan.added + add.length));
-      const chunk = add.slice(0, 400).map(b => ({ ...b, added: b.added || today() })), row = await D.addBooks(SITE.id, chunk);
-      chunk.forEach((b, j) => { b.row = row + j; b.i = ALL.length; ALL.push(b); });
+      const chunk = add.slice(0, 400).map(b => ({ ...b, v: '', added: b.added || today() })), row = await D.addBooks(SITE.id, chunk);
+      chunk.forEach((b, j) => { b.row = row + j; b.i = ALL.length; ALL.push(b); if (add[j].v) plan.rv.push([b, add[j].v]); });
       add.splice(0, chunk.length); plan.added += chunk.length;
     }
     let noted = 0;
-    if (plan.ex && !plan.noted && ((plan.ex.hlOn && plan.ex.hl.length) || plan.ex.tags.some(t => t.on && t.hash))) {
+    const exGo = plan.ex && ((plan.ex.hlOn && plan.ex.hl.length) || plan.ex.tags.some(t => t.on && t.hash));
+    if (!plan.noted && (exGo || plan.rv.length)) {
       say('Saving to your private notes…');
       if (NST !== 'ok') await notesLoad(true);
       if (NST !== 'ok') throw new Error('Couldn’t reach your private notes.');
-      const todo = libExtraPlan(plan.ex);
+      const todo = exGo ? libExtraPlan(plan.ex) : new Map();
+      plan.rv.forEach(([b, v]) => { v = String(v).trim(); const base = todo.has(b) ? todo.get(b) : noteOf(b); if (!v || base.includes(v)) return;
+        todo.set(b, ((base ? base.replace(/\s+$/, '') + '\n\n' : '') + v).slice(0, 49000)); });
       if (todo.size) {
         if (!NID) { NID = await D.makeNotes(SITE.id, SITE.title); store.set(nidKey(), NID); }
         const items = [...todo].map(([b, text]) => ({ row: b.row, b, text }));
@@ -2534,7 +2602,7 @@ function skipSetHtml(){
 $('lbody').addEventListener('click', e => { const us = e.target.closest('[data-unskip]'); if (us) unskip(us); });
 
 /* ---------- fill in my books ---------- */
-const VERSION = '25';
+const VERSION = '26';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2676,6 +2744,7 @@ function look(){
     ['Where do covers and descriptions come from?', 'Most book details (covers, descriptions, subjects, page counts) come from <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a>, a free, non-profit book catalog, with Google Books as a backup. Anyone can add or fix books there: if a book is missing or wrong, you can <a href="https://openlibrary.org/help/faq/editing" target="_blank" rel="noopener">make an account and edit it</a>, and it helps every reader who uses it. Your ratings, dates and reviews come from you.', 1],
     ['How do I change the look for everyone?', 'Pick a theme, title font or rating style here. It’s saved to the Settings tab of your spreadsheet, so every device and visitor sees it. Visitors can try a different look, but only on their own device.'],
     ['What are private notes?', 'Open any book and tap “✎ Edit” (or “+ Add a review or notes”). The Review & notes box has a lock: 🔒 Private (the way new text starts) or 🔓 Public, which shows on your shelf as your review. Tap the lock to switch. Private notes are kept in a second spreadsheet in your Google Drive called “Private notes”, which is never shared, so visitors can’t see them, even with your sheet’s link. Your search finds words in your notes too.'],
+    ['Where do reviews go when I import books?', 'Into your private notes, so only you see them. That goes for Goodreads, StoryGraph, other spreadsheets and pasted lists, and for the books you bring in when you first set up your shelf. To share one, open the book, tap “✎ Edit”, and tap the lock on its Review & notes box to make it 🔓 Public. Reviews already on your shelf stay as they are.'],
     ['Why does Google ask me to choose an account now and then?', 'Shelf Life keeps your Google sign-in for about an hour at a time. When it runs out, the next thing you add or change asks Google for a fresh one. Usually that happens without any screen. If you have more than one Google account signed in on the device, Google may show the account list. Pick the account your shelf is in.'],
     ['How do #tags work?', 'Type a # word in a review or a private note, like #beach or #bookclub, or tap one of the tag buttons under the note box. It turns into a tap-able tag (only you see tags). Tap one to see every book with it, type # in search to pick a tag, or see your tags in Stats → My favorites. Capitals don’t matter.'],
     ['Can I make my own lists?', 'Yes, with #hashtags. Add a word like #beach, #bookclub or #favorites-2026 to a book’s review or private note (open the book, tap ✎ Edit). Every hashtag works like a list: type it in the search box to see just those books, tap a hashtag on any book to see them all, and find your most-used ones in Stats → My favorites → Tags. A book can be on as many lists as you like. Only you see hashtags.'],
@@ -2788,6 +2857,8 @@ document.addEventListener('click', e => { if (!e.target.closest('[data-gofill]')
 /* The title plate goes back to the top of the main (Read) list */
 const plateGo = () => { if (!document.body.classList.contains('mode-shelf')) return; if (TAB !== 'read' && !$('tabs').hidden) selectTab('read'); scrollTo({ top: 0, behavior: 'smooth' }); };
 $('plate').onclick = plateGo; $('plate').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); plateGo(); } };
+$('asec').addEventListener('click', e => { const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
+  const inf = e.target.closest('.pick[data-info]'); if (inf && (e.target.closest('.cov') || e.target.closest('.ptx b'))) recInfo(SUG[inf.dataset.info]); });
 $('grid').addEventListener('click', e => { if (e.target.closest('#addtile')) { if (!noNet()) addPanel(); return; } const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
   const sk = e.target.closest('[data-skip]'); if (sk) { skipAsk(sk); return; } const sf = e.target.closest('[data-skipfor]'); if (sf) { skipSave(sf); return; }
   if (e.target.closest('[data-skipcancel]')) { const sec = e.target.closest('.rsec'); if (sec && sec.id === 'rsoon') drawSoon(true); else if (sec && sec.id === 'rclubs') drawClubs(); else drawGen(); return; }
@@ -3028,8 +3099,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=25"></script>
-<script src="js/data.js?v=25"></script>
-<script src="js/games.js?v=25"></script>
-<script src="js/setup.js?v=25"></script>
+<script src="js/import.js?v=26"></script>
+<script src="js/data.js?v=26"></script>
+<script src="js/games.js?v=26"></script>
+<script src="js/setup.js?v=26"></script>
 </body></html>
