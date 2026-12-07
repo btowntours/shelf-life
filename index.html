@@ -1982,10 +1982,10 @@ const dupBest = g => g.slice().sort((x, y) => fullness(y) - fullness(x) || x.row
 function dupMerged(k, others, fill){
   const m = { ...k };
   if (!fill) return m;
+  const tbr = m.st === 'Want to read';   // v20: the copy you keep keeps its own status. A TBR copy stays TBR (no date or rating from a Read copy).
   others.forEach(o => {
-    if (m.st === 'Want to read' && o.st !== 'Want to read') { m.st = o.st; if (o.st === 'DNF') m.r = 0; }
-    ['d', 's', 'n', 'p', 'y', 'isbn', 'c', 'k', 'desc', 'fs', 'img', 'added'].forEach(f => { if (blankV(m[f]) && !blankV(o[f])) m[f] = o[f]; });
-    if ((m.r === undefined || m.r === null) && m.st !== 'DNF' && o.r !== undefined && o.r !== null && o.st !== 'DNF') m.r = o.r;
+    [...(tbr ? [] : ['d']), 's', 'n', 'p', 'y', 'isbn', 'c', 'k', 'desc', 'fs', 'img', 'added'].forEach(f => { if (blankV(m[f]) && !blankV(o[f])) m[f] = o[f]; });
+    if (!tbr && (m.r === undefined || m.r === null) && m.st !== 'DNF' && o.r !== undefined && o.r !== null && o.st !== 'DNF') m.r = o.r;
     if (!m.f && o.f) m.f = 1;
     if (!(m.subj || []).length && (o.subj || []).length) m.subj = o.subj;
     if (!(m.pl || []).length && (o.pl || []).length) m.pl = o.pl;
@@ -2017,7 +2017,7 @@ function dupDraw(msg){
   const n = DUPS.length;
   $('dbody').innerHTML = (msg ? '<p class="ok">' + msg + '</p>' : '')
     + (n ? '<p style="margin-top:0">' + fmt(n) + (n === 1 ? ' book looks' : ' books look') + ' like ' + (n === 1 ? 'it’s' : 'they’re') + ' on your shelf more than once. Pick the copy to keep; the other copy is deleted. Nothing changes until you pick.</p>'
-      + '<label class="tick"><input type="checkbox" id="dupfill"' + (DUPFILL ? ' checked' : '') + '><span>Fill in what the kept copy is missing from the other copy<small>Date, rating, pages, ISBN, cover and so on. Your own date and rating are never replaced. A different review is added below yours, and private notes are always kept.</small></span></label>'
+      + '<label class="tick"><input type="checkbox" id="dupfill"' + (DUPFILL ? ' checked' : '') + '><span>Fill in what the kept copy is missing from the other copy<small>Date, rating, pages, ISBN, cover and so on. The copy you keep stays Read or TBR as it is, and its own date and rating are never replaced. A different review is added below yours, and private notes are always kept.</small></span></label>'
       + (n > 1 ? '<div class="finbox"><b>Merge all ' + fmt(n) + ' at once</b><p class="small" style="margin:2px 0 8px">Keeps the copy with the most details in each (marked “Most details”).</p><button class="pill" id="dupall">Merge all ' + fmt(n) + '</button></div>' : '')
       + DUPS.map((g, gi) => { const best = dupBest(g); return '<div class="dgrp"><div class="dcopies">' + g.map(b => dupCopy(b, best)).join('') + '</div><button class="link" data-dnot="' + gi + '">Not the same book (a re-read, or a different edition I want to keep)</button></div>'; }).join('')
       : '<p style="margin-top:0">No duplicates found. Every book on your shelf is there once.</p>')
@@ -2452,7 +2452,7 @@ function skipSetHtml(){
 $('lbody').addEventListener('click', e => { const us = e.target.closest('[data-unskip]'); if (us) unskip(us); });
 
 /* ---------- fill in my books ---------- */
-const VERSION = '19';
+const VERSION = '20';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2752,7 +2752,7 @@ function start(list, site){
   if (!BOOKS.length && !WANT.length){ setBarH(); $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (site.mine ? 'Your shelf is empty. Add books you’ve read in your spreadsheet, or tap “+ Add a book”.' : 'This shelf is empty so far.') + '</p>'; return; }
   document.body.classList.toggle('list', LIST); $('viewbtn').textContent = LIST ? 'Gallery' : 'List Mode'; $('mview').textContent = LIST ? 'Gallery' : 'List mode';
   render(); setBarH();
-  $('q').placeholder = SITE.mine ? (innerWidth < 600 ? 'Title, author, #tag or notes' : 'Search your books by title, author, #hashtag or notes') : (innerWidth < 600 ? 'Search your books' : 'Search your books…');
+  $('q').placeholder = SITE.mine ? (innerWidth < 600 ? 'Search title, author, #tag...' : 'Search your books by title, author, #hashtag or notes') : (innerWidth < 600 ? 'Search your books' : 'Search your books…');
   // v19: a shared book link (?book=row) opens that book; a second start (fresh copy after the saved one) keeps it open
   const bk = +new URLSearchParams(location.search).get('book');
   if (OPEN && $('dov').classList.contains('open')) { const nb = ALL.find(x => x.row === OPEN.row && !x.gone); if (nb && !EDIT) detail(nb, true); }
@@ -2797,8 +2797,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=19"></script>
-<script src="js/data.js?v=19"></script>
-<script src="js/games.js?v=19"></script>
-<script src="js/setup.js?v=19"></script>
+<script src="js/import.js?v=20"></script>
+<script src="js/data.js?v=20"></script>
+<script src="js/games.js?v=20"></script>
+<script src="js/setup.js?v=20"></script>
 </body></html>
