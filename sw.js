@@ -4,8 +4,8 @@
    - Covers and fonts are saved as they're seen, so a shelf you've browsed looks right offline.
    - Google sign-in, the spreadsheet and the book lookups are never saved here; they always go to the network.
    The shelf's books themselves are saved by setup.js (cache "shelf-copies"). */
-const VERSION = '27';
-const APP = 'shelf-v' + VERSION, COVERS = 'shelf-covers', OPAQUE = 'shelf-covers-o', FONTS = 'shelf-fonts';
+const VERSION = '28';
+const APP = 'shelf-v' + VERSION, AWARDS = 'shelf-awards', COVERS = 'shelf-covers', OPAQUE = 'shelf-covers-o', FONTS = 'shelf-fonts';
 const FILES = ['./', './js/import.js?v=' + VERSION, './js/data.js?v=' + VERSION, './js/setup.js?v=' + VERSION, './js/games.js?v=' + VERSION,
   './manifest.json', './icon-192.png', './icon-512.png'];
 const MAX_COVERS = 2500, MAX_OPAQUE = 300;
@@ -30,7 +30,8 @@ self.addEventListener('fetch', e => {
   if (url.origin === scope.origin) {
     if (!url.pathname.startsWith(scope.pathname)) return;
     if (req.mode === 'navigate') { e.respondWith(page(req)); return; }
-    if (/\/(js\/[\w-]+\.js|manifest\.json|awards\.json|icon-\d+\.png)$/.test(url.pathname)) { e.respondWith(appFile(req)); return; }
+    if (/\/(js\/[\w-]+\.js|manifest\.json|icon-\d+\.png)$/.test(url.pathname)) { e.respondWith(appFile(req)); return; }
+    if (/\/awards\.json$/.test(url.pathname)) { e.respondWith(awardsFile(req)); return; }
     return;
   }
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') { e.respondWith(font(req)); return; }
@@ -58,6 +59,14 @@ async function appFile(req) {
   const r = await fetch(req);
   if (r.ok) c.put(req, r.clone());
   return r;
+}
+/* awards.json (v28): the saved copy straight away, and a fresh copy fetched in the background for next time.
+   It's updated a few times a year on its own, without a new site version, so it isn't tied to ?v=N. */
+async function awardsFile(req) {
+  const c = await caches.open(AWARDS), key = new URL('awards.json', scope).href, hit = await c.match(key);
+  const net = fetch(key, { cache: 'no-cache' }).then(r => { if (r.ok) c.put(key, r.clone()); return r; });
+  if (hit) { net.catch(() => {}); return hit; }
+  return net;
 }
 async function font(req) {
   const c = await caches.open(FONTS), hit = await c.match(req);

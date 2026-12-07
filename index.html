@@ -2713,7 +2713,7 @@ function skipSetHtml(){
 $('lbody').addEventListener('click', e => { const us = e.target.closest('[data-unskip]'); if (us) unskip(us); });
 
 /* ---------- fill in my books ---------- */
-const VERSION = '27';
+const VERSION = '28';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -3216,8 +3216,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=27"></script>
-<script src="js/data.js?v=27"></script>
-<script src="js/games.js?v=27"></script>
-<script src="js/setup.js?v=27"></script>
+<script src="js/import.js?v=28"></script>
+<script src="js/data.js?v=28"></script>
+<script src="js/games.js?v=28"></script>
+<script src="js/setup.js?v=28"></script>
 </body></html>
