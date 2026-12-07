@@ -1756,7 +1756,7 @@ function addFinish(b){
 
 /* ---------- v18: is it the same book? (Find duplicates and Import both use this) ----------
    Same cleaned title (case, punctuation, leading The/A/An and anything after ":" or "(" ignored) and an author that matches
-   allowing small spelling differences, or the same ISBN. A blank author matches any author. */
+   allowing small spelling differences, or the same ISBN (v21: or the same title and the same Open Library ID, for pen names). A blank author matches any author. */
 const authW = a => { a = String(a || ''); if (/,/.test(a) && !/,.*,/.test(a)) a = a.split(',').reverse().join(' ');
   return a.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(jr|sr|ii|iii|phd|md)\b\.?/g, '').replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).filter(Boolean); };
 /* typing slips between two names: a letter added, dropped, changed, or two letters swapped (Weir / Wier) each count 1 */
@@ -1770,10 +1770,13 @@ function dupAuthor(x, y){
   return a.length < 2 || b.length < 2 || a[0][0] === b[0][0];
 }
 const isbnOf = b => String(b.isbn || '').replace(/[^0-9X]/gi, '');
-const sameBook = (x, y) => (isbnOf(x) && isbnOf(x) === isbnOf(y)) || (norm(x.t) !== '' && norm(x.t) === norm(y.t) && dupAuthor(x.a, y.a));
+/* v21: same title + same Open Library / Google Books ID also counts, whatever the author says (pen names: Leinad Zeraus = Daniel Suarez) */
+const workOf = b => /^(\/works\/OL\w+|gb:\S+)$/.test(b.k || '') ? b.k : '';
+const sameWork = (x, y) => !!workOf(x) && workOf(x) === workOf(y);
+const sameBook = (x, y) => (isbnOf(x) && isbnOf(x) === isbnOf(y)) || (norm(x.t) !== '' && norm(x.t) === norm(y.t) && (dupAuthor(x.a, y.a) || sameWork(x, y)));
 /* Index the shelf so each incoming book only checks books with the same cleaned title or ISBN */
 function bookIndex(list){ const T = {}, I = {}; list.forEach(b => { (T[norm(b.t)] = T[norm(b.t)] || []).push(b); const i = isbnOf(b); if (i) (I[i] = I[i] || []).push(b); });
-  return x => { const o = (T[norm(x.t)] || []).filter(b => dupAuthor(b.a, x.a)), i = isbnOf(x); if (i) (I[i] || []).forEach(b => { if (o.indexOf(b) < 0) o.push(b); }); return o; }; }
+  return x => { const o = (T[norm(x.t)] || []).filter(b => dupAuthor(b.a, x.a) || sameWork(b, x)), i = isbnOf(x); if (i) (I[i] || []).forEach(b => { if (o.indexOf(b) < 0) o.push(b); }); return o; }; }
 
 /* ---------- import more books (merge into this shelf) ---------- */
 const COLL = { d: 'A', s: 'D', n: 'E', r: 'F', st: 'G', v: 'H', p: 'I', y: 'J', f: 'K', isbn: 'L', img: 'T' };
@@ -2452,7 +2455,7 @@ function skipSetHtml(){
 $('lbody').addEventListener('click', e => { const us = e.target.closest('[data-unskip]'); if (us) unskip(us); });
 
 /* ---------- fill in my books ---------- */
-const VERSION = '20';
+const VERSION = '21';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2797,8 +2800,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=20"></script>
-<script src="js/data.js?v=20"></script>
-<script src="js/games.js?v=20"></script>
-<script src="js/setup.js?v=20"></script>
+<script src="js/import.js?v=21"></script>
+<script src="js/data.js?v=21"></script>
+<script src="js/games.js?v=21"></script>
+<script src="js/setup.js?v=21"></script>
 </body></html>
