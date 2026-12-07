@@ -29,6 +29,12 @@ button,select,input{font:inherit}
 </style>
 </head>
 <body data-look="library" class="mode-loading">
+<script>/* 17.1: use this device's last look for this shelf straight away, so the default colors don't flash first */
+(function(){try{var q=new URLSearchParams(location.search),g=function(k){var v=localStorage.getItem(k);return v===null?'':JSON.parse(v)};
+if(q.has('demo'))return;var id=q.get('shelf')||g('sl_mine')||(q.has('app')?g('sl_last'):'');if(!id)return;
+var m=g('sl_lk')||{},l=m[id];if(!l)return;var F={marquee:"Anton,Impact,sans-serif",deco:"Limelight,Georgia,serif",elegant:"'Playfair Display',Georgia,serif",typewriter:"'Special Elite','Courier New',monospace"};
+if(/^(library|leather|ink|paperback)$/.test(l.look))document.body.dataset.look=l.look;if(l.rating)document.body.dataset.rating=l.rating;
+if(F[l.font])document.documentElement.style.setProperty('--tfont',F[l.font]);}catch(e){}})();</script>
 
 <style>
 body.mode-landing>header,body.mode-landing .bar,body.mode-landing .note,body.mode-loading #offnote,body.mode-landing #grid,body.mode-landing #list,
@@ -2095,7 +2101,7 @@ function skipSetHtml(){
 $('lbody').addEventListener('click', e => { const us = e.target.closest('[data-unskip]'); if (us) unskip(us); });
 
 /* ---------- fill in my books ---------- */
-const VERSION = '17';
+const VERSION = '17.1';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2186,6 +2192,7 @@ function applyLook(){
   document.body.dataset.look = SITE.look; document.body.dataset.rating = SITE.rating;
   document.documentElement.style.setProperty('--tfont', FONTS[SITE.font][1]);
   $('title').textContent = SITE.title;
+  if (SITE.id && !SITE.demo) { const m = store.get('sl_lk', {}) || {}; m[SITE.id] = { look: SITE.look, font: SITE.font, rating: SITE.rating }; store.set('sl_lk', m); }
 }
 function look(){
   const grp = (name, map, cur, k) => '<div class="h3">' + name + '</div><div class="opts">' + Object.entries(map).map(([id, v]) =>
@@ -2419,8 +2426,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=17"></script>
-<script src="js/data.js?v=17"></script>
-<script src="js/games.js?v=17"></script>
-<script src="js/setup.js?v=17"></script>
+<script src="js/import.js?v=17.1"></script>
+<script src="js/data.js?v=17.1"></script>
+<script src="js/games.js?v=17.1"></script>
+<script src="js/setup.js?v=17.1"></script>
 </body></html>

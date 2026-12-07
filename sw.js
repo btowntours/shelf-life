@@ -4,14 +4,15 @@
    - Covers and fonts are saved as they're seen, so a shelf you've browsed looks right offline.
    - Google sign-in, the spreadsheet and the book lookups are never saved here; they always go to the network.
    The shelf's books themselves are saved by setup.js (cache "shelf-copies"). */
-const VERSION = '17';
+const VERSION = '17.1';
 const APP = 'shelf-v' + VERSION, COVERS = 'shelf-covers', OPAQUE = 'shelf-covers-o', FONTS = 'shelf-fonts';
 const FILES = ['./', './js/import.js?v=' + VERSION, './js/data.js?v=' + VERSION, './js/setup.js?v=' + VERSION, './js/games.js?v=' + VERSION,
   './manifest.json', './icon-192.png', './icon-512.png'];
 const MAX_COVERS = 2500, MAX_OPAQUE = 300;
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(APP).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // 'reload' skips the browser's short-term copy, so the saved files are really the newest ones
+  e.waitUntil(caches.open(APP).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   // only this site's old copies; other sites on the same address keep theirs
@@ -41,7 +42,9 @@ self.addEventListener('fetch', e => {
 async function page(req) {
   const c = await caches.open(APP);
   try {
-    const r = await timeout(fetch(req), 6000);
+    // 'no-cache' asks GitHub whether the page changed instead of reusing the browser's 10-minute copy (17.1)
+    const r = await timeout(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), 6000);
+    if (r.redirected) return fetch(req);   // a page that moved: let the browser follow it itself
     if (r.ok) c.put('./', r.clone());
     return r;
   } catch (er) {
