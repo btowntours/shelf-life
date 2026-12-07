@@ -9,7 +9,7 @@
   const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets', DRIVE = 'https://www.googleapis.com/drive/v3/files';
   const BOOK_COLS = ['Date read', 'Title', 'Author', 'Series', '#', 'Rating (0-10 or DNF)', 'Status', 'Review', 'Pages', 'Published',
     'Favorite', 'ISBN', 'Cover', 'Open Library', 'Added', 'Subjects', 'Set in', 'Description', 'First line', 'Cover image'];
-  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating'], ['Google account', 'email'], ['Libby library', 'libby']];
+  const SETTING_ROWS = [['Your name', 'name'], ['Site title', 'title'], ['Theme', 'look'], ['Title font', 'font'], ['Rating style', 'rating'], ['Google account', 'email'], ['Libby library', 'libby'], ['Book clubs', 'clubs'], ['Club picks', 'clubfit']];
   let token = null, tokenExp = 0, tokenClient = null, gisReady = null, email = '';
   try { email = JSON.parse(localStorage.getItem('sl_email') || '""'); } catch (e) {}
   /* Remember sign-in across reloads: Google's access token lasts about an hour, so keep it (and when it runs out)
@@ -119,7 +119,8 @@
   }
   const HELP = { name: 'Shown on your site ("read by …").', title: 'The big title at the top of your site.', look: 'Library, Leather, Ink or Paperback.',
     font: 'Marquee, Art Deco, Elegant or Typewriter.', rating: '10 stars, 5 stars, Number or Thumbs. Your sheet always keeps 0 to 10.',
-    libby: 'Your library in Libby, picked in Settings on your site.', email: 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.' };
+    libby: 'Your library in Libby, picked in Settings on your site.', clubs: 'Book clubs whose picks show on Recs (blank = all, none = off). Picked in Settings on your site.',
+    clubfit: 'fit = only picks that fit your shelf, all = every pick.', email: 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.' };
   function settingsRows(site) {
     site = { ...site, email: site.email || email };
     return SETTING_ROWS.map(([label, k]) => [label, site[k] || '', HELP[k]]);
