@@ -171,6 +171,10 @@ h1{font-family:var(--tfont);font-weight:400;font-size:calc(44px * var(--tsz,1));
   <button class="menubtn" id="menubtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><span></span><span></span><span></span></button>
   <div class="menu" id="menu" role="menu" hidden><button role="menuitem" data-go="statsbtn">Stats</button><button role="menuitem" data-go="gamesbtn">Games</button><button role="menuitem" data-go="viewbtn" id="mview">List mode</button><button role="menuitem" id="mshare">Share</button><button role="menuitem" data-go="lookbtn" id="mlook">Look</button></div>
 </header>
+<div class="bt" id="bt"><div class="btr"><button class="bti" id="btmenu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="bd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="btt" id="btt"><b id="btname">Read</b><small id="btsub">&nbsp;</small></div><button class="bti" id="btsearch" type="button" aria-label="Search" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><span class="bti btsort" id="btsort" title="Sort"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></span></div><div class="bts" id="bts"></div></div>
+<button class="btedge" id="btedge" type="button" aria-label="Open menu"><span></span></button>
+<div class="bdscrim" id="bdscrim"></div>
+<nav class="bd" id="bd" aria-label="Menu"><div id="bdplate"></div><div class="bdh">YOUR BOOKS</div><div id="bdtabs"></div><div class="bdline"></div><div id="bdtools"></div><div class="bdfoot">Swipe left or tap outside to close</div></nav>
 
 <style>
 .bar{position:sticky;top:0;z-index:3;display:flex;gap:10px;align-items:center;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -278,7 +282,7 @@ tbody tr.rc td{background:var(--rc)!important}tbody tr.rc:hover td{filter:bright
 .fst{font-size:12px;margin-left:5px;vertical-align:1px}
 #lleg{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:10px 12px 8px;font-size:12.5px;color:var(--muted)}#lleg[hidden]{display:none}
 .lgb{width:290px;max-width:62vw}.lgb .gb{position:relative;height:18px;border-radius:5px;font-size:11px;font-weight:700;color:#1B1216}.lgb .gb span{position:absolute;top:2px;transform:translateX(-50%)}.lgb .gn{display:flex;justify-content:space-between;font-size:10.5px;margin-top:2px;padding:0 1px}
-.more{display:block;margin:14px auto;padding:10px 18px}
+.more{display:block;margin:14px auto;padding:10px 18px}.more[hidden]{display:none}
 @media (max-width:700px){.hm{display:none}td{padding:8px 5px;font-size:13px}th{padding:9px 5px;font-size:12px}#lleg{justify-content:center;padding:10px 8px 8px}#lleg .lgt{display:none}.lgb{width:100%;max-width:340px}}
 </style>
 <section id="list" aria-label="Your books as a list"><div id="lleg" hidden></div><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table><button class="pill more" id="more" hidden>Show more</button></section>
@@ -660,6 +664,64 @@ body[data-look=paperback] .xc,body[data-look=bright] .xc{background:#fff;box-sha
   <div class="pbody" id="gbody"></div>
 </div></div>
 
+<style>
+/* v32: phone layout B (edge drawer), phones only. The computer view is unchanged. */
+.bt,.btedge,.bd,.bdscrim{display:none}
+@media (max-width:700px){
+  body.mode-shelf header{display:none}
+  body.mode-shelf .bar{display:none}
+  body.mode-shelf{padding-bottom:0}
+  body.mode-shelf .bt{display:block;position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--line)}
+  .btr{display:flex;align-items:center;gap:2px;height:60px;padding:0 6px 0 4px}
+  .bti{position:relative;flex:none;width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .bti:focus-visible{outline:2px solid var(--brass)}
+  .bti.on{background:var(--panel)}
+  #btmenu{color:var(--brass)}
+  .btt{flex:1;min-width:0;cursor:pointer}
+  .btt b{display:block;font-family:var(--tfont);font-weight:400;font-size:calc(24px * var(--tsz,1));letter-spacing:.04em;line-height:1.05;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btt small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .btsort select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;max-width:none;padding:0;border:0}
+  .btsort:has(select[hidden]){display:none}
+  .bts{display:none;padding:0 12px 10px}
+  .bt.so .bts{display:flex}
+  .bts .qw{max-width:none}
+  .bts .q{background:var(--panel)}
+  .qtags{position:sticky;top:var(--bth,61px);bottom:auto;border-top:0;border-bottom:1px solid var(--line);background:var(--bg)}
+  body.mode-shelf .btedge{display:flex;position:fixed;left:0;top:44%;z-index:4;width:24px;height:112px;padding:0;border:0;border-radius:0 14px 14px 0;-webkit-tap-highlight-color:transparent;background:var(--brass);box-shadow:2px 0 10px rgba(0,0,0,.35);cursor:pointer;align-items:center;justify-content:center}
+  .btedge::before{content:"";position:absolute;left:0;top:-12px;bottom:-12px;width:48px}
+  .btedge span{width:4px;height:44px;border-radius:2px;margin-left:2px;background:color-mix(in srgb,var(--on) 45%,transparent)}
+  body.bdo .btedge{opacity:0}
+  body.mode-shelf .bdscrim{display:block;position:fixed;inset:0;z-index:20;background:rgba(8,4,2,.5);opacity:0;pointer-events:none;transition:opacity .3s}
+  body.bdo .bdscrim{opacity:1;pointer-events:auto}
+  body.mode-shelf .bd{display:flex;flex-direction:column;position:fixed;left:0;top:0;bottom:0;z-index:21;width:min(304px,84vw);box-sizing:border-box;padding:calc(18px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));background:var(--panel);border-right:1px solid var(--line);border-radius:0 26px 26px 0;box-shadow:10px 0 40px rgba(0,0,0,.45);transform:translateX(-106%);transition:transform .32s cubic-bezier(.2,.9,.3,1),visibility 0s linear .32s;overflow-y:auto;visibility:hidden}
+  body.bdo .bd{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.9,.3,1),visibility 0s}
+  .bd .plate{display:block;justify-self:auto;margin:10px 8px 20px;padding:14px 18px 12px;max-width:none;text-align:left;box-shadow:0 0 0 5px var(--panel),0 0 0 7px color-mix(in srgb,var(--brass) 35%,transparent)}
+  .bd .plate h1{font-size:calc(30px * var(--tsz,1))}
+  .bdh{padding:0 14px 6px;font-size:11.5px;font-weight:800;letter-spacing:.1em;color:var(--muted)}
+  .bd button.bdi{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:0 16px;border:0;border-radius:25px;background:transparent;color:var(--ink);font:inherit;font-size:15.5px;font-weight:700;text-align:left;cursor:pointer;flex:none}
+  .bd button.bdi small{font-size:13px;font-weight:600;opacity:.8}
+  .bd button.bdi.on{background:color-mix(in srgb,var(--brass) 20%,transparent);color:var(--brass)}
+  .bd button.bdi.tool{min-height:46px;font-size:15px;font-weight:600}
+  .bd button.bdi:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
+  .bdline{height:1px;background:var(--line);margin:10px 8px;flex:none}
+  .bdfoot{margin-top:auto;padding:16px 16px 0;font-size:12px;color:var(--muted)}
+  body.mode-shelf .fab{right:16px;bottom:calc(22px + env(safe-area-inset-bottom));min-height:56px;padding:0 22px 0 18px;border-radius:28px;font-size:16px}
+  body.has-fab .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+  body:not(.has-fab) .toast{bottom:calc(24px + env(safe-area-inset-bottom))}
+  .nrw{grid-column:1/-1;margin:0 -6px}
+  .nrh{padding:2px 10px 0;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--brass)}
+  .nrr{display:flex;gap:12px;overflow-x:auto;padding:10px 10px 6px;scrollbar-width:none;scroll-snap-type:x proximity}
+  .nrr::-webkit-scrollbar{display:none}
+  .nrc{flex:none;width:262px;max-width:78vw;display:flex;gap:12px;padding:12px;border-radius:16px;background:var(--panel);border:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer;scroll-snap-align:start}
+  .nrc .cov{width:58px;flex:none;align-self:flex-start}
+  .nrc .cov .blank{padding:6px 5px 5px 9px}.nrc .cov .blank b{font-size:8px;padding-right:0}.nrc .cov .blank i{font-size:7px}
+  .nrt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+  .nrt b{font-size:14.5px;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .nrt span{font-size:12.5px;color:var(--muted)}
+  .nrt small{font-size:11.5px;color:var(--muted)}
+  .nrc.one{width:100%;max-width:none}
+}
+</style>
 <script>
 {
 const SITE = { title: 'Shelf Life', name: '', look: 'library', font: 'marquee', bfont: 'clean', rating: 'stars10' };
@@ -1058,7 +1120,7 @@ function setSorts(){ $('sort').innerHTML = (TAB === 'next' ? SORTSN : TAB === 'n
 function render(){
   MS = null;
   const rc = TAB === 'recs'; document.body.classList.toggle('recs', rc); $('sort').hidden = rc;
-  if (rc) { $('asec').hidden = true; awNote(); shown = []; $('count').textContent = ''; if (!$('rgen')) $('grid').innerHTML = recsHtml(); loadRecs(); return; }
+  if (rc) { $('asec').hidden = true; awNote(); shown = []; $('count').textContent = ''; if (!$('rgen')) $('grid').innerHTML = recsHtml(); loadRecs(); bUpd(); return; }
   if (awOn()) awLoad();
   shown = filtered(); availBar(); awNote();
   const nx = TAB === 'next', nw = TAB === 'now', cols = nx ? COLSN : nw ? COLSR : COLS, bare = !query.trim() && !(nx && AVAIL);
@@ -1067,12 +1129,13 @@ function render(){
   $('sort').value = sortKey + '|' + sortDir;
   if (!LIST){
     let pre = '', post = '';
+    if (TAB === 'read' && bare && phoneMQ.matches) pre += nowStrip();
     if (nx && bare){
       if (SITE.mine) pre += '<button class="tile addtile" id="addtile" aria-label="Add a book"><div class="cov"><b>+</b>Add a book</div></button>';
     }
     const none = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (nx && AVAIL && !query.trim() ? (availTodo().length && libaOn() ? 'Checking your library…' : 'Nothing on your TBR is available right now.') : !bare ? 'No books match that search.' : nx ? 'Nothing on your TBR yet.' : nw ? 'Not reading anything right now.' + (SITE.mine ? ' Open a TBR book and tap “Start reading”, or tap “+ Add a book”.' : '') : 'No books read yet.') + '</p>';
     $('grid').innerHTML = pre + (shown.length ? shown.map(tile).join('') : ((pre || post) && bare ? '' : none)) + post;
-    $('grid').querySelectorAll('.tile[data-b]').forEach(t => io.observe(t));
+    $('grid').querySelectorAll('.tile[data-b],.nrc[data-b]').forEach(t => io.observe(t));
   } else {
     const lg = $('lleg'); lg.hidden = nw; if (!nw && lg.dataset.k !== SITE.rating){ lg.dataset.k = SITE.rating; const m = rmax(), g = 'linear-gradient(90deg,' + STOPS.map(x => x[1] + ' ' + x[0]*10 + '%').join(',') + ')';
       lg.innerHTML = '<span class="lgt">Rating colors</span><div class="lgb" aria-hidden="true"><div class="gb" style="background:' + g + '"><span style="left:16%">Not good</span><span style="left:55%">OK</span><span style="left:84%">Great</span></div><div class="gn">' + Array.from({length: m + 1}, (_, i) => '<i style="font-style:normal">' + i + '</i>').join('') + '</div></div>'; }
@@ -1086,7 +1149,7 @@ function render(){
         + '</td><td class="r">' + rateMine(s) + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>'; }).join('');
     $('more').hidden = shown.length <= listLimit;
   }
-  asDraw();
+  asDraw(); bUpd();
 }
 
 /* ---------- book details ---------- */
@@ -2766,7 +2829,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '31';
+const VERSION = '32';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2899,7 +2962,7 @@ function look(){
     ['What can Shelf Life see in my Google Drive?', 'Only the files it made for you. Google’s permission screen calls this “only the specific Google Drive files you use with this app.” It can’t see or change anything else.'],
     ['How do I add a book?', 'Tap “+ Add a book” in the corner and search for it (or add it by hand). Tap the book, then where it goes: Read, Reading, TBR or Didn’t finish. For Read you can add a rating, the date and a review or private note. You can also tap “+ TBR” on anything in Recs.'],
     ['What’s on the Recs tab?', 'New books picked for you: coming soon from authors you’ve read, picks from the book clubs you choose (Settings → Book clubs), then recommendations from the authors and subjects you rate highest and the current bestseller lists. Tap Skip to hide one for 6 months, a year or for good.'],
-    ['How do I switch lists on my phone?', 'Tap the list button at the top (it says Read, Reading, TBR or Recs) and pick a list from the menu. On a computer, the lists are tabs next to the search box.'],
+    ['How do I switch lists on my phone?', 'Tap ☰ at the top left, tap the tab on the left edge, or swipe in from the left edge. The side menu lists Read, Reading, TBR and Recs, plus Stats, Games, List mode, Share and Settings. Swipe it back or tap outside to close it. On a computer, the lists are tabs next to the search box.'],
     ['Can I make the covers bigger or smaller?', 'Yes. Settings → Cover size. Phones pick 2, 3 or 4 covers across; computers pick Small, Medium or Large. It’s saved on each device, so your phone and computer can be different.'],
     ['How do I mark a book as started or finished?', 'Open a TBR book and tap “Start reading”: it moves to the Reading tab. When you’re done, open it and tap “I finished it”, then add the date (or just the year, or leave it blank) and your rating. It moves to Read.'],
     ['What is TBR?', 'Your want-to-read list, sorted by how much you’ll probably like each book. Shelf Life guesses from how you rated the same author, the same series, and books on similar subjects; open a book to see why. TBR means “to be read”.'],
@@ -2930,7 +2993,7 @@ function look(){
     ['What does “Since your last visit” mean?', 'Each time you open your shelf, a small pop-up near the top says what changed. Shelf Life compares your spreadsheet with how it looked the last time you opened it on that phone or computer, and lists it: books added, changed, removed, or moved to another row (like after sorting the sheet). Changes you make on the site don’t count. If something looks wrong, like a lot of books gone at once, you get a warning with a link to your backups, and automatic backups wait until you say it’s fine, so they don’t copy a broken sheet.'],
     ['What does DNF mean?', 'Did Not Finish. Type DNF in the rating column for a book you gave up on.'],
     ['Does it work without a signal?', 'Yes, once you’ve opened your shelf on that phone or computer. Shelf Life saves itself and the last shelf you looked at, so you can browse, search, see stats and play games offline. Covers you’ve already seen are saved too. Adding or fixing books needs a connection. Tip: add the site to your home screen (browser menu → Add to Home screen) and it opens like an app.'],
-    ['How do the games work?', 'Tap Games at the top. They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.']
+    ['How do the games work?', 'Tap Games at the top (on a phone, it’s in the side menu). They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.']
   ];
   $('lbody').innerHTML = (mine ? sfold('shelf', 'Your shelf', '<div class="sets">'
       + '<div class="set"><div><b>Your link</b><span>Share it with anyone, or send it to yourself. They can look, not change.</span><code id="mylink">' + esc(SITE.link || '') + '</code></div><button class="pill hot" id="copylink">' + (navigator.share ? 'Share' : 'Copy') + '</button></div>'
@@ -3146,7 +3209,7 @@ const menuName = x => ({ read: 'Read', now: 'Reading', next: 'To Be Read', recs:
 function fitTabs(){ const t = $('tabrecs'); if (!t || phoneMQ.matches) return; t.firstChild.textContent = 'Recommendations'; const bar = document.querySelector('.bar'); if (bar.scrollWidth > bar.clientWidth + 1) t.firstChild.textContent = 'Recs'; }
 function cycLabel(){ const c = $('cyc'), on = cycTabs().find(x => x.dataset.tab === TAB); c.hidden = $('tabs').hidden || !on; if (c.hidden) return;
   c.innerHTML = '<span class="cl"><b>' + esc(tabName(on)) + '</b><span>' + esc(on.lastChild.textContent) + '</span></span><i>▾</i>';
-  c.setAttribute('aria-label', 'Showing ' + tabName(on) + '. Tap to pick a list'); }
+  c.setAttribute('aria-label', 'Showing ' + tabName(on) + '. Tap to pick a list'); bUpd(); }
 /* ---------- v22: health check ("Since your last visit") and backups (owner) ---------- */
 const HR = 3600000, BKMS = { daily: 20 * HR, weekly: 7 * 24 * HR - 4 * HR, monthly: 30 * 24 * HR - 4 * HR };
 const bkFreq = () => SITE.backup === 'off' ? 'off' : BKMS[SITE.backup] ? SITE.backup : 'weekly';
@@ -3205,7 +3268,7 @@ function checkLine(){
 }
 /* v23: the pop-up sits just below the header (or at the top once the page is scrolled) */
 function chkPos(){ const el = $('chk'); if (!el || el.hidden) return; let y = 0;
-  const hd = document.querySelector('header'), bar = document.querySelector('.bar');
+  const hd = $('bt').offsetHeight ? $('bt') : document.querySelector('header'), bar = document.querySelector('.bar');
   if (hd) y = hd.getBoundingClientRect().bottom; if (bar) { const r = bar.getBoundingClientRect(); if (r.bottom < innerHeight - 4) y = Math.max(y, r.bottom); }
   el.style.setProperty('--chkt', Math.max(12, Math.round(y) + 10) + 'px'); }
 addEventListener('resize', chkPos);
@@ -3270,13 +3333,71 @@ function offNote(){
 addEventListener('offline', offNote);
 addEventListener('online', () => { offNote(); if (document.body.classList.contains('mode-shelf')) render(); });
 function rebuild(){ BOOKS = ALL.filter(b => !b.gone && b.st !== 'Want to read'); WANT = ALL.filter(b => !b.gone && b.st === 'Want to read'); header(); render(); setBarH(); }
+/* ---------- v32: phone layout B (edge drawer) ---------- */
+function nowStrip(){
+  const L = BOOKS.filter(b => b.st === 'Reading'); if (!L.length) return '';
+  return '<div class="nrw"><div class="nrh">NOW READING</div><div class="nrr">' + L.map(b => '<button class="nrc' + (L.length === 1 ? ' one' : '') + '" data-b="' + b.i + '" aria-label="' + esc(b.t + ' by ' + b.a) + '"><div class="cov">' + coverHtml(b) + '</div><span class="nrt"><b>' + esc(b.t) + '</b><span>' + esc(b.a) + '</span>'
+    + '<small>' + [b.added ? 'Started ' + esc(dFmt(b.added)) : '', b.p ? fmt(b.p) + ' pages' : ''].filter(Boolean).join(' · ') + '</small></span></button>').join('') + '</div>'
+    + '<div class="nrh" style="padding-top:12px">' + (sortKey === 'date' && sortDir < 0 ? 'RECENTLY READ' : 'READ') + '</div></div>';
+}
+function bUpd(){
+  const on = cycTabs().find(x => x.dataset.tab === TAB); if (!on) return;
+  $('btname').textContent = menuName(on);
+  let sub = $('count').textContent;
+  if (TAB === 'recs') sub = 'Picked for ' + (SITE.mine ? 'you' : SITE.name || 'this reader');
+  else if (TAB === 'read' && !query.trim()) { const y = String(new Date().getFullYear()), n = BOOKS.filter(b => b.st !== 'Reading' && String(b.d || '').slice(0, 4) === y).length; if (n) sub += ' · ' + fmt(n) + ' this year'; }
+  $('btsub').textContent = sub || ' ';
+  if (document.body.classList.contains('bdo')) bdFill();
+}
+function bdFill(){
+  $('bdtabs').innerHTML = cycTabs().map(x => '<button class="bdi' + (x.dataset.tab === TAB ? ' on' : '') + '" data-bdt="' + x.dataset.tab + '"' + (x.dataset.tab === TAB ? ' aria-current="page"' : '') + '><span>' + esc(menuName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join('');
+  $('bdtools').innerHTML = [['statsbtn', 'Stats'], ['gamesbtn', 'Games'], ['viewbtn', $('mview').textContent], ['mshare', 'Share'], ['lookbtn', $('lookbtn').textContent]]
+    .map(t => '<button class="bdi tool" data-bdgo="' + t[0] + '">' + esc(t[1]) + '</button>').join('');
+}
+let BDPUSH = false, BDNEXT = null;
+function bdOpen(){
+  if (document.body.classList.contains('bdo')) return;
+  bdFill(); document.body.classList.add('bdo'); $('btmenu').setAttribute('aria-expanded', 'true');
+  try { history.pushState({ shelfDrawer: 1 }, ''); BDPUSH = true; } catch (e) {}
+  setTimeout(() => { const f = $('bdtabs').querySelector('.on') || $('bdtabs').firstChild; if (f) f.focus({ preventScroll: true }); }, 60);
+}
+function bdShut(){ document.body.classList.remove('bdo'); $('btmenu').setAttribute('aria-expanded', 'false'); }
+function bdClose(then){ if (!document.body.classList.contains('bdo')) { if (then) then(); return; }
+  bdShut(); if (BDPUSH) { BDNEXT = then || null; history.back(); } else if (then) then(); }
+addEventListener('popstate', () => { if (!BDPUSH) return; BDPUSH = false; bdShut(); const f = BDNEXT; BDNEXT = null; if (f) setTimeout(f, 0); });
+$('btmenu').onclick = bdOpen; $('btedge').onclick = bdOpen; $('bdscrim').onclick = () => bdClose();
+$('btt').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+$('bd').addEventListener('click', e => {
+  const t = e.target.closest('[data-bdt]'); if (t) { const k = t.dataset.bdt; bdClose(() => { if (k !== TAB) selectTab(k); scrollTo(0, 0); }); return; }
+  const g = e.target.closest('[data-bdgo]'); if (g) { const id = g.dataset.bdgo; bdClose(() => $(id).click()); return; }
+  if (e.target.closest('#plate')) bdClose();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('bdo')) bdClose(); });
+/* swipe the drawer left to close it; swipe in from the left edge to open it */
+let BDX = null;
+document.addEventListener('touchstart', e => { const t = e.touches[0]; if (!phoneMQ.matches || !document.body.classList.contains('mode-shelf') || document.querySelector('.ov.open')) { BDX = null; return; }
+  const o = document.body.classList.contains('bdo'); BDX = (o || t.clientX < 24) ? { x: t.clientX, y: t.clientY, o } : null; }, { passive: true });
+document.addEventListener('touchend', e => { if (!BDX) return; const t = e.changedTouches[0], dx = t.clientX - BDX.x, dy = Math.abs(t.clientY - BDX.y);
+  if (dy < 60) { if (BDX.o && dx < -50) bdClose(); else if (!BDX.o && dx > 50) bdOpen(); } BDX = null; }, { passive: true });
+/* search: the magnifier opens a search row under the top bar */
+function btSearch(o){ $('bt').classList.toggle('so', o); $('btsearch').classList.toggle('on', o); $('btsearch').setAttribute('aria-expanded', o); btH(); if (o) $('q').focus(); }
+$('btsearch').onclick = () => { const o = !$('bt').classList.contains('so'); if (!o && $('q').value) { $('qx').click(); } btSearch(o); };
+const btH = () => document.documentElement.style.setProperty('--bth', ($('bt').offsetHeight || 61) + 'px');
+/* phone: the nameplate lives in the drawer, search and sort in the top bar; the computer puts them back */
+function bSpot(){
+  const pl = $('plate'), qw = $('q').parentElement, so = $('sort');
+  if (phoneMQ.matches) { if (pl.parentElement.id !== 'bdplate') $('bdplate').append(pl); if (qw.parentElement.id !== 'bts') $('bts').append(qw); if (so.parentElement.id !== 'btsort') $('btsort').append(so); if ($('q').value) btSearch(true); }
+  else { if (pl.parentElement.id === 'bdplate') document.querySelector('header .side.l').after(pl); if (qw.parentElement.id === 'bts') $('tabs').after(qw); if (so.parentElement.id === 'btsort') $('count').before(so); bdClose(); }
+  btH();
+}
+bSpot(); phoneMQ.addEventListener('change', bSpot);
 window.Shelf = { start,
   ctx: () => ({ BOOKS, ALL, OL, SITE, key, esc, fmt, score, stars, rateText, color, coverHtml, blankCov, norm, lastName, store, show, hide, MON }) };
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=31"></script>
-<script src="js/data.js?v=31"></script>
-<script src="js/games.js?v=31"></script>
-<script src="js/setup.js?v=31"></script>
+<script src="js/import.js?v=32"></script>
+<script src="js/data.js?v=32"></script>
+<script src="js/games.js?v=32"></script>
+<script src="js/setup.js?v=32"></script>
 </body></html>
