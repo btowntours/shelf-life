@@ -1388,7 +1388,7 @@ const byAuthor = (d, a) => (d.author_name || []).some(x => lastName(x) === lastN
 function addBtn(s){
   const on = onShelf(s.t, s.a);
   if (on) return '<button class="addbtn" disabled>' + (on.st === 'Want to read' ? 'On TBR' : 'On your shelf') + '</button>';
-  return SITE.mine ? '<button class="addbtn" data-sug="' + (SUG.push(s) - 1) + '">+ TBR</button>' : '';
+  return SITE.mine ? '<button class="addbtn" data-sug="' + (SUG.push(s) - 1) + '">+ Add</button>' : '';
 }
 const sugCov = s => s.c ? '<img src="https://covers.openlibrary.org/b/id/' + s.c + '-M.jpg" alt="" loading="lazy">' : s.img ? '<img src="' + esc(s.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'
   : '<div class="blank" style="background:linear-gradient(160deg,#D9CBB5,#9c8f7c)"><b>' + esc(s.t) + '</b><i>' + esc(s.a) + '</i></div>';
@@ -1417,7 +1417,7 @@ async function skipSave(btn){
   catch (er) { toast('Couldn’t skip it: ' + er.message); loadRecs(); }
 }
 const skipRedraw = () => { if ($('lov').classList.contains('open')) { const st = $('lbody').scrollTop; look(); $('lbody').scrollTop = st; } };
-/* v17: the info panel for a Recs card: description, genres/subjects, pages, published date, author, with + TBR and Skip */
+/* v17: the info panel for a Recs card: description, genres/subjects, pages, published date, author, with + Add and Skip */
 let RINFO = null;
 const pubFmt = d => /^\d{4}-\d{2}-\d{2}/.test(d) ? dFmt(d.slice(0, 10)) : /^\d{4}-\d{2}$/.test(d) ? monName(d) : String(d).slice(0, 4);
 async function recLookup(s){
@@ -1520,7 +1520,7 @@ function asDraw(){
   if (!a) { box.hidden = true; box.innerHTML = ''; box.dataset.a = ''; return; }
   if (!navigator.onLine) { box.hidden = true; return; }
   box.hidden = false;
-  const head = '<div class="ph"><h3>More by ' + esc(a) + '</h3></div><p class="cdesc">Their books from the last 5 years that aren’t on your shelf yet, newest first. Tap a cover for more, or + TBR to add one.</p>';
+  const head = '<div class="ph"><h3>More by ' + esc(a) + '</h3></div><p class="cdesc">Their books from the last 5 years that aren’t on your shelf yet, newest first. Tap a cover for more, or + Add to add one.</p>';
   if (box.dataset.a !== a) { box.dataset.a = a; box.innerHTML = head + stillLine('Looking for newer books by ' + esc(a) + '…'); }
   asGet(a).then(L => { if (asName() !== a || TAB === 'recs') return;
     const V = L.filter(s => !onShelf(s.t, s.a) && !isSkipped(s));
@@ -1988,7 +1988,7 @@ function drawGen(quick){
   const gp = genrePrefs();
   box.innerHTML = '<div class="ph"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3><button class="link" data-gogenres="1">Genres</button></div>'
     + '<p class="cdesc">' + (R.old ? 'New and older books' : 'New books, newest first') + ', from the authors and subjects ' + (SITE.mine ? 'you rate' : 'rated') + ' highest' + (R.best ? ' and this week’s bestseller lists' : '') + '.'
-    + (gp.fav.length ? ' Your favorite genres come first.' : '') + (SITE.mine ? ' Tap a cover for more, + to add one to TBR, or Skip to hide it.' : ' Tap a cover for more.') + '</p>'
+    + (gp.fav.length ? ' Your favorite genres come first.' : '') + (SITE.mine ? ' Tap a cover for more, + Add to add one, or Skip to hide it.' : ' Tap a cover for more.') + '</p>'
     + (vis.length ? '<div class="rgrid">' + vis.map(p => pickCard(p.s, (p.s.y ? (p.s.y === Y ? 'This year' : p.s.y) + ' · ' : '') + p.why, 1, p.s.a)).join('') + '</div>'
       : busy ? '' : show.length ? '<p class="small">No recommendations match that search.</p>'
       : R.fail ? '<p class="small">Couldn’t reach the book lookups right now. Try again later.</p>'
@@ -2070,11 +2070,10 @@ async function statusClick(btn, b, st){
   try { await setStatus(b, { st }); toast('“' + b.t + '” moved to ' + PLACE[st]); detail(b, true); }
   catch (er) { btn.disabled = false; btn.textContent = was; toast('Couldn’t save it: ' + er.message); }
 }
-async function sugAdd(btn){
-  const s = SUG[btn.dataset.sug]; if (!s || btn.disabled || noNet()) return;
-  btn.disabled = true; btn.textContent = 'Adding…';
-  try { await addWant([s]); btn.textContent = 'On TBR'; toast('Added “' + s.t + '” to TBR'); }
-  catch (er) { btn.disabled = false; btn.textContent = '+ TBR'; toast('Couldn’t add it: ' + er.message); }
+/* v34: + Add on a Recs / More by / info card opens the Add flow at “Where does it go?” (Read, Reading, TBR, Didn’t finish) */
+function sugAdd(btn){
+  const s = SUG[btn.dataset.sug]; if (!s || btn.disabled) return;
+  const inInfo = !!btn.closest('#dbody'); addPanel({ sug: s, info: inInfo ? { back: RBACK } : null, btn: inInfo ? null : btn });
 }
 async function rmClick(btn, b){
   if (noNet()) return;
@@ -2109,7 +2108,7 @@ function addPanel(pre){
   pre = pre || {}; OPEN = null; EDIT = null; UNREAD_FOR = null;
   ADD = { q: '', res: '', pre, last: ADD.last };
   $('dtitle').textContent = 'Add a book'; show('dov');
-  if (pre.hand) addHand(); else addFind();
+  if (pre.sug) { ADD.d = { ...pre.sug }; ADD.from = 'sug'; addWhere(); } else if (pre.hand) addHand(); else addFind();
 }
 function addFind(){
   ADD.step = 'find'; $('dtitle').textContent = 'Add a book';
@@ -2163,7 +2162,7 @@ function addWhere(){
     + '<div class="where">' + [['Read', 'Read', 'I’ve finished it'], ['Reading', 'Reading', 'I’m reading it now'], ['Want to read', 'TBR', 'I want to read it'], ['DNF', 'Didn’t finish', 'I gave up on it']]
       .map(([st, l, sub]) => '<button class="wbtn" data-where="' + st + '"><b>' + l + '</b><span>' + sub + '</span></button>').join('') + '</div><p id="wErr" class="small" role="alert"></p>';
   dTop();
-  $('addback').onclick = () => ADD.from === 'hand' ? addHand() : addFind();
+  $('addback').onclick = () => ADD.from === 'sug' ? (ADD.pre.info ? recInfo(ADD.pre.sug, ADD.pre.info.back) : hide()) : ADD.from === 'hand' ? addHand() : addFind();
   $('dbody').querySelector('.where').onclick = async e => { const b = e.target.closest('[data-where]'); if (!b) return; const st = b.dataset.where;
     if (st === 'Read' || st === 'DNF') { addRead(st === 'DNF'); return; }
     if (noNet()) return; const all = $('dbody').querySelectorAll('.wbtn'); all.forEach(x => x.disabled = true); b.querySelector('span').textContent = 'Adding…';
@@ -2203,7 +2202,12 @@ function addDone(b, st, warn){
     + '<div class="acts addacts"><button class="pill hot sharebig" id="addmore">Add another</button><button class="pill sharebig" id="adddone">Done</button></div>';
   dTop();
   $('addmore').onclick = () => { ADD.pre = {}; addFind(); };
-  $('adddone').onclick = () => addFinish(b);
+  $('adddone').onclick = () => ADD.from === 'sug' ? sugDone(b) : addFinish(b);
+}
+/* v34: after adding from a suggestion, stay where you were and mark its + Add button */
+function sugDone(b){
+  hide(); const bt = ADD.pre && ADD.pre.btn;
+  if (bt && bt.isConnected) { bt.disabled = true; bt.textContent = b.st === 'Want to read' ? 'On TBR' : 'On your shelf'; }
 }
 /* Done: close, jump to the list the last book went on, and flash it */
 function addFinish(b){
@@ -2935,7 +2939,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '33';
+const VERSION = '34';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -3068,7 +3072,7 @@ function look(){
     ['Where are my books kept?', 'In a Google Sheet in your own Google Drive, called “' + SITE.title + '”. Tap “My spreadsheet” above to open it. Edit it any time: fix a date, change a rating, add a row. Your site shows the change next time it loads.'],
     ['Can people see my spreadsheet?', 'Your site reads the sheet through Google’s “anyone with the link can view” setting, so anyone who has the sheet’s own address could view it. Nobody can edit it but you. Keep anything private out of it.'],
     ['What can Shelf Life see in my Google Drive?', 'Only the files it made for you. Google’s permission screen calls this “only the specific Google Drive files you use with this app.” It can’t see or change anything else.'],
-    ['How do I add a book?', 'Tap “+ Add a book” in the corner and search for it (or add it by hand). Tap the book, then where it goes: Read, Reading, TBR or Didn’t finish. For Read you can add a rating, the date and a review or private note. You can also tap “+ TBR” on anything in Recs.'],
+    ['How do I add a book?', 'Tap “+ Add a book” in the corner and search for it (or add it by hand). Tap the book, then where it goes: Read, Reading, TBR or Didn’t finish. For Read you can add a rating, the date and a review or private note. You can also tap “+ Add” on anything in Recs.'],
     ['What’s on the Recs tab?', 'New books picked for you: coming soon from authors you’ve read, picks from the book clubs you choose (Settings → Book clubs), then recommendations from the authors and subjects you rate highest and the current bestseller lists. Tap Skip to hide one for 6 months, a year or for good.'],
     ['How do I switch lists on my phone?', 'Tap ☰ at the top left, tap the tab on the left edge, or swipe in from the left edge. The side menu lists Read, Reading, TBR and Recs, plus Stats, Games, List mode, Share and Settings. Swipe it back or tap outside to close it. On a computer, the lists are tabs next to the search box.'],
     ['Can I make the covers bigger or smaller?', 'Yes. Settings → Cover size. Phones pick 2, 3 or 4 covers across; computers pick Small, Medium or Large. It’s saved on each device, so your phone and computer can be different.'],
@@ -3213,7 +3217,7 @@ $('grid').addEventListener('click', e => { if (e.target.closest('#addtile')) { i
   if (e.target.closest('[data-recold]')) { const m = store.get('sl_recold', {}); m[SITE.id || 'demo'] = 1; store.set('sl_recold', m); recsReset(); $('rgen').innerHTML = '<h3>Recommendations</h3>' + stillLine('Finding older books too…'); drawGen(); return; }
   if (e.target.closest('[data-goclubs]')) { goSet('clubs', 'clubsec'); return; }
   const cf = e.target.closest('[data-clubfit]'); if (cf) { saveClubs(null, 'all'); return; }
-  const t = e.target.closest('.tile[data-b]'); if (t) detail(ALL[t.dataset.b]); });
+  const t = e.target.closest('.tile[data-b],.nrc[data-b]'); if (t) detail(ALL[t.dataset.b]); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === TAB) return;
   selectTab(b.dataset.tab); scrollTo(0, Math.min(scrollY, document.querySelector('header').offsetHeight)); });
 $('tbody').addEventListener('click', e => { const t = e.target.closest('tr'); if (t) detail(ALL[t.dataset.b]); });
@@ -3507,8 +3511,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=33"></script>
-<script src="js/data.js?v=33"></script>
-<script src="js/games.js?v=33"></script>
-<script src="js/setup.js?v=33"></script>
+<script src="js/import.js?v=34"></script>
+<script src="js/data.js?v=34"></script>
+<script src="js/games.js?v=34"></script>
+<script src="js/setup.js?v=34"></script>
 </body></html>
