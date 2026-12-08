@@ -188,6 +188,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:calc(44px * var(--tsz,1));
 .q:focus,.sel:focus{outline:2px solid var(--brass);outline-offset:1px}
 .count{margin-left:auto;color:var(--muted);font-size:13px;white-space:nowrap}
 .note[hidden],.note.chk[hidden]{display:none}.note.chk{display:flex;gap:10px;align-items:center;position:fixed;z-index:8;left:50%;top:var(--chkt,80px);transform:translateX(-50%);width:min(560px,calc(100vw - 24px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 8px 12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);animation:chkin .25s ease-out}@keyframes chkin{from{opacity:0;transform:translate(-50%,-8px)}}.chk .ct{flex:1;min-width:0;line-height:1.45}.chk .link{font-size:13px}.chk .cx{background:none;border:0;color:var(--muted);font-size:24px;cursor:pointer;min-width:44px;min-height:44px;line-height:1;flex:none;align-self:flex-start;margin:-8px -2px -8px 0}.note.chk.warn{z-index:11;flex-direction:column;align-items:stretch;top:50%;transform:translate(-50%,-50%);animation:none;padding:18px;border-color:color-mix(in srgb,#c0392b 60%,var(--line));background:color-mix(in srgb,#c0392b 14%,var(--panel));box-shadow:0 0 0 100vmax rgba(8,4,2,.6),0 10px 30px rgba(0,0,0,.5);max-height:80vh;overflow:auto}.chk.warn .ct b{display:block;margin-bottom:6px;font-size:15px}.chk .chkb{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.chk .pill{min-height:40px;padding:6px 14px;font-size:13px;text-decoration:none}.opts.four{grid-template-columns:repeat(4,minmax(0,1fr))}.opts.four .opt{min-height:44px;text-align:center;padding:10px 6px}.note{padding:8px 16px;color:var(--muted);font-size:13px;border-bottom:1px solid var(--line)}
+.note.lkn{display:flex;align-items:center;gap:6px;padding-right:4px}.note.lkn[hidden]{display:none}.lkn .lkt{flex:1;min-width:0}.lkn .cx{background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;min-width:40px;min-height:36px;line-height:1;flex:none}
 .note.off{background:color-mix(in srgb,var(--brass) 14%,transparent);color:var(--ink);font-weight:600}.note.off::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brass);margin-right:8px;vertical-align:1px}
 @media (max-width:700px){.bar{padding:10px 12px;gap:8px}.count{display:none}.sel{max-width:132px;font-size:14px}}
 .tabs{display:flex;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px;flex:none}
@@ -219,6 +220,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:calc(44px * var(--tsz,1));
 <button class="pill hot fab" id="addbtn" hidden>+ Add a book</button>
 <div class="note" id="note"></div>
 <div class="note off" id="offnote" role="status" hidden></div>
+<div class="note off lkn" id="lkn" role="status" hidden></div>
 <div class="note chk" id="chk" role="status" hidden></div>
 
 <style>
@@ -872,10 +874,10 @@ async function editSave(b){
     const oldKey = key(b);
     b.t = N.t; b.a = N.a; ['s', 'n', 'v', 'isbn'].forEach(k => { if (N[k]) b[k] = N[k]; else delete b[k]; }); ['p', 'y'].forEach(k => { if (N[k]) b[k] = N[k]; else delete b[k]; });
     if (isRead) { b.d = N.d; b.st = N.st; if (N.st === 'DNF') b.r = 0; else if (N.r !== null && N.r !== undefined) b.r = N.r; else delete b.r; b.f = N.f; }
-    if (key(b) !== oldKey && OL[oldKey]) { OL[key(b)] = OL[oldKey]; delete OL[oldKey]; store.set('sl_ol', OL); }
+    if (key(b) !== oldKey && OL[oldKey]) { OL[key(b)] = OL[oldKey]; delete OL[oldKey]; olSave(); }
     let warn = '';
     if (noteDo) { try { await noteWrite(b, newNote); } catch (er) { warn = 'Your changes were saved, but the private note couldn’t be: ' + er.message; } }
-    EDIT = null; recsReset(); rebuild(); detail(b, true); toast('Saved');
+    EDIT = null; rebuild(); detail(b, true); toast('Saved');
     if (warn) $('dbody').insertAdjacentHTML('afterbegin', '<p class="err">' + esc(warn) + '</p>');
   } catch (er) { btn.disabled = false; btn.textContent = 'Save changes'; err('Couldn’t save it: ' + er.message); }
 }
@@ -1004,7 +1006,41 @@ const key = b => (b.t + '|' + (b.a || '')).toLowerCase();
 const queue = []; let busy = 0, saveT = 0;
 const GBKEY = 'AIzaSyBSNMgIOHKApZfpgaqPIEMMi0HfMX14VBQ';   // Google Books, limited to this site's address
 const cleanDesc = d => String(typeof d === 'string' ? d : d && d.value || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/\(\[source\].*$/s, '').replace(/-{3,}[\s\S]*$/, '').trim();
-const getJ = u => fetch(u).then(r => r.ok ? r.json() : Promise.reject(r.status));
+/* v33: lookup health. Every Open Library / Google Books request reports back here. Two failures in a row (no answer in 15 seconds,
+   a server error, or Google's busy/quota answer) mark that source down for 10 minutes: lookups skip it at once (one test request
+   a minute) and use the other source, and the owner sees a notice (lkNote). Kept on this device (sl_lkup), so a reload remembers. */
+const LK = Object.assign({ ol: { bad: 0, at: 0, try: 0 }, gb: { bad: 0, at: 0, try: 0 } }, store.get('sl_lkup', {}));
+const lkSrc = u => /^https:\/\/(covers\.)?openlibrary\.org\//.test(u) ? 'ol' : /^https:\/\/www\.googleapis\.com\/books\//.test(u) ? 'gb' : '';
+const lkDown = s => LK[s].bad >= 2 && Date.now() - LK[s].at < 6e5;
+let LKT = 0;
+function lkMark(s, bad){
+  const x = LK[s], was = lkDown(s);
+  if (bad) { if (Date.now() - x.at > 6e5) x.bad = 0; x.bad++; x.at = Date.now(); } else if (!x.bad) return; else x.bad = 0;
+  store.set('sl_lkup', LK); if (was !== lkDown(s)) lkNote();
+}
+const getJ = u => {
+  const s = lkSrc(u);
+  if (s && lkDown(s)) { if (Date.now() - LK[s].try < 6e4) return Promise.reject('down'); LK[s].try = Date.now(); }
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
+  return fetch(u, { signal: ac.signal }).then(r => { clearTimeout(tm); if (s) lkMark(s, !(r.ok || r.status === 404 || r.status === 400));
+      return r.ok ? r.json() : Promise.reject(r.status); },
+    er => { clearTimeout(tm); if (s && navigator.onLine) lkMark(s, true); return Promise.reject(er && er.name === 'AbortError' ? 'timeout' : er); });
+};
+/* The owner's notice under the bar while lookups are failing (visitors don't see it). The × hides that message until things change. */
+let LKHIDE = '';
+function lkNote(){
+  const el = $('lkn'); if (!el) return;
+  el.onclick = e => { if (e.target.closest('.cx')) { LKHIDE = el.dataset.m; el.hidden = true; setBarH(); } };
+  const ol = lkDown('ol'), gb = lkDown('gb');
+  const msg = !SITE.mine || !navigator.onLine || !document.body.classList.contains('mode-shelf') ? ''
+    : ol && gb ? 'Book lookups are down right now. You can still add books by hand.'
+    : ol ? 'Open Library isn’t answering right now, so covers and details come from Google Books for a while.' : '';
+  clearTimeout(LKT); if (ol || gb) LKT = setTimeout(lkNote, Math.max(ol ? LK.ol.at : 0, gb ? LK.gb.at : 0) + 6e5 - Date.now() + 500);
+  const hide = !msg || msg === LKHIDE;
+  if (hide !== el.hidden || el.dataset.m !== msg) { el.dataset.m = msg; el.innerHTML = '<span class="lkt">' + esc(msg) + '</span><button class="cx" aria-label="Hide this notice">×</button>'; el.hidden = hide; setBarH(); }
+}
+/* What's kept on this device: answers found while Open Library was down (tmp) aren't kept, so they're asked again later */
+const olSave = () => { const o = {}; for (const k in OL) { const e = OL[k]; if (!e || e.tmp) continue; if (e.dtmp) { const { desc, dtmp, dq, ...r } = e; o[k] = r; } else o[k] = e; } store.set('sl_ol', o); };
 function gbEntry(v){
   const i = v.volumeInfo || {}, img = ((i.imageLinks || {}).thumbnail || (i.imageLinks || {}).smallThumbnail || '').replace(/^http:/, 'https:').replace(/&edge=curl/, '');
   return { c: 0, k: 'gb:' + v.id, img, y: parseInt(i.publishedDate) || 0, p: i.pageCount || 0, s: (i.categories || []).slice(0, 8), pl: [], fs: '', desc: cleanDesc(i.description || ''),
@@ -1018,21 +1054,25 @@ async function lookup(b, full){
   const byName = base + '&title=' + encodeURIComponent(b.t.replace(/\s*\(.*?\)\s*/g, ' ')) + (b.a ? '&author=' + encodeURIComponent(b.a) : '');
   const work = async k => { const w = await getJ('https://openlibrary.org' + k + '.json'); const fs = w.first_sentence;
     return { covers: (w.covers || []).find(x => x > 0) || 0, s: (w.subjects || []).slice(0, 8), pl: (w.subject_places || []).slice(0, 6), fs: typeof fs === 'string' ? fs : fs && fs.value || '', desc: cleanDesc(w.description) }; };
-  if (b.k && /^\/works\/OL\w+$/.test(b.k)) { const w = await work(b.k); return { c: b.c || w.covers, k: b.k, s: w.s, pl: w.pl, fs: w.fs, desc: w.desc }; }
-  let j = b.isbn ? await getJ(base + '&q=isbn:' + encodeURIComponent(b.isbn)) : { docs: [] };
-  if (!(j.docs || []).length) j = await getJ(byName);
-  const d = (j.docs || [])[0];
-  if (d) {
-    const e = { c: d.cover_i || 0, k: d.key || '', y: d.first_publish_year || 0, p: d.number_of_pages_median || 0, s: (d.subject || []).slice(0, 8), pl: (d.subject_places || []).slice(0, 6), fs: (d.first_sentence || [])[0] || '' };
-    if (full && e.k) { try { const w = await work(e.k); e.desc = w.desc; if (!e.c) e.c = w.covers; if (!e.s.length) e.s = w.s; if (!e.pl.length) e.pl = w.pl; } catch (er) { e.desc = ''; } }
-    return e;
-  }
+  let olErr = null;   // v33: Open Library failing (not just empty) falls through to Google Books, and that answer is marked tmp
+  try {
+    if (b.k && /^\/works\/OL\w+$/.test(b.k)) { const w = await work(b.k); return { c: b.c || w.covers, k: b.k, s: w.s, pl: w.pl, fs: w.fs, desc: w.desc }; }
+    let j = b.isbn ? await getJ(base + '&q=isbn:' + encodeURIComponent(b.isbn)) : { docs: [] };
+    if (!(j.docs || []).length) j = await getJ(byName);
+    const d = (j.docs || [])[0];
+    if (d) {
+      const e = { c: d.cover_i || 0, k: d.key || '', y: d.first_publish_year || 0, p: d.number_of_pages_median || 0, s: (d.subject || []).slice(0, 8), pl: (d.subject_places || []).slice(0, 6), fs: (d.first_sentence || [])[0] || '' };
+      if (full && e.k) { try { const w = await work(e.k); e.desc = w.desc; if (!e.c) e.c = w.covers; if (!e.s.length) e.s = w.s; if (!e.pl.length) e.pl = w.pl; } catch (er) { e.desc = ''; e.dtmp = 1; } }
+      return e;
+    }
+  } catch (er) { olErr = er; }
   // Google Books, matched on title and author
   try {
     const q = 'intitle:' + b.t.replace(/\s*\(.*?\)\s*/g, ' ').replace(/[:"]/g, ' ').trim() + (b.a ? ' inauthor:' + b.a.split(/[ ,]/).pop() : '');
     const g = await getJ('https://www.googleapis.com/books/v1/volumes?maxResults=1&key=' + GBKEY + '&q=' + encodeURIComponent(q));
-    if ((g.items || []).length) return gbEntry(g.items[0]);
-  } catch (er) { if (er === 429) GBFULL = true; }
+    if ((g.items || []).length) return olErr ? { ...gbEntry(g.items[0]), tmp: 1 } : gbEntry(g.items[0]);
+  } catch (er) { if (er === 429) GBFULL = true; if (olErr) throw olErr; }
+  if (olErr) throw olErr;   // Open Library down and Google has nothing: ask again later instead of saving "nothing found"
   return { c: 0, k: '-', s: [], pl: [], fs: '', desc: '' };
 }
 let GBFULL = false;
@@ -1040,8 +1080,8 @@ function want(b, info){ if (!navigator.onLine) return; if (!info && (b.c || b.im
 function pump(){
   while (busy < 5 && queue.length){
     const b = queue.shift(); busy++;
-    lookup(b, false).then(e => { OL[key(b)] = e; paint(b); keep(b, e); clearTimeout(saveT); saveT = setTimeout(() => store.set('sl_ol', OL), 800); })
-      .catch(() => { b.q = 0; b.fail = (b.fail || 0) + 1; if (!navigator.onLine) b.fail = 0; else if (b.fail >= 2){ OL[key(b)] = { c: 0 }; paint(b); } else setTimeout(() => want(b, true), 3000); })
+    lookup(b, false).then(e => { OL[key(b)] = e; paint(b); if (!e.tmp) keep(b, e); clearTimeout(saveT); saveT = setTimeout(olSave, 800); })
+      .catch(() => { b.q = 0; b.fail = (b.fail || 0) + 1; if (!navigator.onLine) b.fail = 0; else if (b.fail >= 2){ OL[key(b)] = { c: 0, tmp: 1 }; paint(b); } else setTimeout(() => want(b, true), 3000); })
       .finally(() => { busy--; pump(); });
   }
 }
@@ -1196,11 +1236,18 @@ function detail(b, refresh){
   want(b, true);
   if (o.k && /^\/works\//.test(o.k) && o.desc === undefined && !o.dq){
     o.dq = 1;
-    fetch('https://openlibrary.org' + o.k + '.json').then(r => r.json()).then(w => {
+    getJ('https://openlibrary.org' + o.k + '.json').then(w => {
       o.desc = cleanDesc(w.description); if (!o.s || !o.s.length) o.s = (w.subjects || []).slice(0, 8);
-      store.set('sl_ol', OL); keep(b, o); if (OPEN === b) detail(b, true);
-    }).catch(() => { o.desc = ''; if (OPEN === b) detail(b, true); });
+      olSave(); keep(b, o); if (OPEN === b) detail(b, true);
+    }).catch(async er => { const d = er === 404 ? '' : await gbDesc(b).catch(() => '');
+      o.desc = d; if (!d && er !== 404) o.dtmp = 1; else if (d) keep(b, o); if (OPEN === b) detail(b, true); });
   }
+}
+/* v33: a description from Google Books (when Open Library can't give one) */
+async function gbDesc(b){
+  if (GBFULL) return '';
+  const t = b.t.replace(/\s*\(.*?\)\s*/g, ' ').trim(), g = await getJ('https://www.googleapis.com/books/v1/volumes?maxResults=3&printType=books&key=' + GBKEY + '&q=' + encodeURIComponent('intitle:' + t.replace(/[:"]/g, ' ') + (b.a ? ' inauthor:' + lastName(firstAuthor(b.a)) : '')));
+  const v = (g.items || []).find(x => (x.volumeInfo || {}).description && norm(x.volumeInfo.title) === norm(t)); return v ? gbEntry(v).desc : '';
 }
 /* The description laid out like the back of a book: first line as a pull quote, the blurb, a little barcode */
 function backCover(b, o){
@@ -1245,12 +1292,13 @@ function fix(b, q){
       let i = 0, out = '';
       if (A && A.length) out += '<div class="h3">Open Library</div>' + A.map(d => card(d, i++)).join('');
       if (B && B.length) out += '<div class="h3">Google Books</div>' + B.map(d => card(d, i++)).join('');
-      if (!out) out = '<p class="small">' + (A === null && B === null ? 'Couldn’t reach Open Library or Google Books. Check your connection and try again.' : 'Nothing found. Try fewer words, or just the title. Or add your own cover and description below.') + '</p>';
+      if (!out) out = '<p class="small">' + (A === null && B === null ? 'Book lookups are down right now. Try again later, or add your own cover and description below.' : 'Nothing found. Try fewer words, or just the title. Or add your own cover and description below.') + '</p>';
+      else if (A === null || B === null) out = '<p class="small">' + (A === null ? 'Open Library' : 'Google Books') + ' didn’t answer, so only ' + (A === null ? 'Google Books' : 'Open Library') + ' results show.</p>' + out;
       $('fixres').innerHTML = out;
     });
   };
   const save = async (e, label) => {
-    OL[key(b)] = e; b.isbnBad = 1; b.c = e.c || 0; b.img = e.img || ''; b.k = e.k; apply(b, e); store.set('sl_ol', OL);
+    OL[key(b)] = e; b.isbnBad = 1; b.c = e.c || 0; b.img = e.img || ''; b.k = e.k; apply(b, e); olSave();
     $('fixres').innerHTML = '<p class="small">Saving to your spreadsheet…</p>';
     let saved = false;
     try {
@@ -1332,7 +1380,10 @@ const norm = t => String(t || '').toLowerCase().replace(/\s*[:(\[].*$/, '').repl
 const lastName = a => String(a || '').toLowerCase().replace(/\b(jr|sr|ii|iii)\b\.?/g, '').replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).pop() || '';
 function onShelf(t, a){ const n = norm(t), l = lastName(a); return live().find(x => norm(x.t) === n && (!l || !x.a || lastName(x.a) === l)); }
 const olDocs = qs => getJ('https://openlibrary.org/search.json?fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median,edition_count,subject,language&' + qs).then(j => j.docs || []);
-const sugOf = (d, extra) => ({ t: d.title, a: (d.author_name || [])[0] || '', y: d.first_publish_year || 0, c: d.cover_i || 0, k: d.key || '', p: d.number_of_pages_median || 0, subj: (d.subject || []).slice(0, 8), lang: d.language || [], ...extra });
+const sugOf = (d, extra) => ({ t: d.title, a: (d.author_name || [])[0] || '', y: d.first_publish_year || 0, c: d.cover_i || 0, k: d.key || '', p: d.number_of_pages_median || 0, subj: (d.subject || []).slice(0, 8), lang: d.language || [], ...(d._img ? { img: d._img } : {}), ...extra });
+/* v33: an Open Library search that asks Google Books instead when Open Library fails; Google's answers come back shaped like Open Library's */
+const gbDoc = v => { const i = v.volumeInfo || {}, e = gbEntry(v); return { key: e.k, title: e.t, author_name: i.authors || [], first_publish_year: e.y, cover_i: 0, _img: e.img, number_of_pages_median: e.p, subject: e.s, language: i.language ? [i.language] : [], _date: i.publishedDate || '' }; };
+const olOr = (qs, gq, n) => olDocs(qs).catch(er => { if (!gq || GBFULL) throw er; return getJ(GBA + 'maxResults=' + (n || 20) + '&q=' + encodeURIComponent(gq)).then(j => (j.items || []).map(gbDoc)); });
 const byAuthor = (d, a) => (d.author_name || []).some(x => lastName(x) === lastName(a));
 function addBtn(s){
   const on = onShelf(s.t, s.a);
@@ -1373,7 +1424,7 @@ async function recLookup(s){
   let r = { desc: '', subj: [], p: 0, date: '' };
   if (/^gb:/.test(s.k || '')) { const v = await getJ('https://www.googleapis.com/books/v1/volumes/' + encodeURIComponent(s.k.slice(3)) + '?key=' + GBKEY), e = gbEntry(v), i = v.volumeInfo || {};
     r = { desc: e.desc, subj: e.s, p: e.p, date: i.publishedDate || '' }; }
-  else if (/^\/works\/OL\w+$/.test(s.k || '')) { const w = await getJ('https://openlibrary.org' + s.k + '.json'); r = { desc: cleanDesc(w.description), subj: (w.subjects || []).slice(0, 15), p: 0, date: w.first_publish_date || '' }; }
+  else if (/^\/works\/OL\w+$/.test(s.k || '')) { try { const w = await getJ('https://openlibrary.org' + s.k + '.json'); r = { desc: cleanDesc(w.description), subj: (w.subjects || []).slice(0, 15), p: 0, date: w.first_publish_date || '' }; } catch (er) {} }
   else { const e = await lookup(s, true); r = { desc: e.desc || '', subj: e.s || [], p: e.p || 0, date: e.y ? String(e.y) : '' }; }
   if (!r.desc && !GBFULL && !/^gb:/.test(s.k || '')) try { const g = await getJ('https://www.googleapis.com/books/v1/volumes?maxResults=3&printType=books&key=' + GBKEY + '&q=' + encodeURIComponent('intitle:' + s.t.replace(/[:"]/g, ' ') + (s.a ? ' inauthor:' + lastName(s.a) : '')));
     const v = (g.items || []).find(x => (x.volumeInfo || {}).description); if (v) { const e = gbEntry(v); r.desc = e.desc; if (!r.p) r.p = e.p; if (!r.subj.length) r.subj = e.s; } } catch (er) { if (er === 429) GBFULL = true; }
@@ -1412,7 +1463,7 @@ async function unskip(btn){
 }
 const AUC = {};
 async function moreBy(name){
-  if (!AUC[name]) AUC[name] = olDocs('limit=40&sort=editions&author=' + encodeURIComponent(name)).catch(() => null);
+  if (!AUC[name]) AUC[name] = olOr('limit=40&sort=editions&author=' + encodeURIComponent(name), 'inauthor:"' + name + '"', 40).catch(() => { delete AUC[name]; return null; });
   const docs = await AUC[name], box = $('moreby'); if (!box || !docs) return;
   /* Hide the same book listed again in other languages: keep books that come in your language, when enough do */
   const lg = { en: 'eng', es: 'spa', fr: 'fre', de: 'ger', it: 'ita', pt: 'por', nl: 'dut', sv: 'swe', da: 'dan', no: 'nor', nb: 'nor', fi: 'fin', pl: 'pol' }[(navigator.language || 'en').slice(0, 2).toLowerCase()] || 'eng';
@@ -1633,6 +1684,9 @@ const genreFav = s => { const f = genrePrefs().fav; return f.length && genresOf(
 const recOk = s => !onShelf(s.t, s.a) && !isSkipped(s) && !genreHidden(s) && langOk(s);
 let RECS = null, RECN = 0, RECG = 0;
 function recsReset(){ RECS = null; RECP = null; RECDONE = false; RECG++; store.set('sl_recs', null); }
+/* v33: edits, ratings and merges keep the saved Recs. They're filtered again each time they're drawn (recOk: on the shelf, skipped,
+   hidden genres, language), so a book added to the shelf or TBR drops out straight away. The list is rebuilt when it's 3 days old,
+   after an import, or with "show older books". A list built while some lookups failed is kept 6 hours instead of 3 days. */
 async function bestLists(){
   if (!CLUBSHEET) return [];
   const c = store.get('sl_best', null); if (c && Date.now() - c.at < 864e5) return c.L;
@@ -1655,7 +1709,7 @@ function bestFit(){
 /* v17: Recommendations fill in as each lookup comes back (onPart gets a partial list); the finished list is kept 3 days. */
 async function buildRecs(onPart){
   const old = recOld(), ck = (SITE.id || 'demo') + (old ? '|old' : '');
-  const c = store.get('sl_recs', null); if (c && c.id === ck && c.v === 170 && Date.now() - c.at < 3 * 864e5) return c;
+  const c = store.get('sl_recs', null); if (c && c.id === ck && c.v === 170 && Date.now() - c.at < (c.part ? 6 * 36e5 : 3 * 864e5)) return c;
   const M = mstats(), Y = new Date().getFullYear(), from = Y - 5, yr = old ? '' : ' first_publish_year:[' + from + ' TO ' + Y + ']';
   const auth = Object.entries(M.au).filter(([a, o]) => a && o.n >= 2 && o.m >= M.base).sort((x, y) => (y[1].m - x[1].m) || (y[1].n - x[1].n)).slice(0, 5);
   const subs = Object.entries(M.su).filter(([s, o]) => o.n >= 5 && s.length < 32).sort((x, y) => y[1].m - x[1].m || y[1].n - x[1].n).slice(0, 5);
@@ -1678,16 +1732,16 @@ async function buildRecs(onPart){
     L.sort((a, b) => b.sc - a.sc); L = L.filter(r => { if (r.src === 'au') return true; const l = lastName(r.s.a); if (perA[l]) return false; perA[l] = 1; return true; });
     L.forEach(r => { r.new = !r.s.y || Y - r.s.y <= 2; });
     L.sort((a, b) => (b.s.y || 0) - (a.s.y || 0) || b.sc - a.sc);
-    return { id: ck, v: 170, at: Date.now(), L: L.map(r => ({ s: r.s, why: r.why, m: r.m, src: r.src, nw: r.new, sc: r.sc })), best: NY.length > 0, old, fail: asked > 0 && fails === asked };
+    return { id: ck, v: 170, at: Date.now(), L: L.map(r => ({ s: r.s, why: r.why, m: r.m, src: r.src, nw: r.new, sc: r.sc })), best: NY.length > 0, old, fail: asked > 0 && fails === asked, part: fails > 0 };
   };
   let t = 0; const part = () => { if (!onPart) return; clearTimeout(t); t = setTimeout(() => onPart(compute()), 350); };
   const ask = (pr, put) => { asked++; return pr.catch(() => { fails++; return []; }).then(v => { put(v); part(); }); };
   await Promise.all([
-    ...auth.map(([a], i) => ask(olDocs('limit=20&sort=' + (old ? 'editions' : 'new') + '&author=' + encodeURIComponent(a) + '&q=' + encodeURIComponent((yr.trim() + ' language:' + LG3).trim())), v => A[i] = v)),
+    ...auth.map(([a], i) => ask(olOr('limit=20&sort=' + (old ? 'editions' : 'new') + '&author=' + encodeURIComponent(a) + '&q=' + encodeURIComponent((yr.trim() + ' language:' + LG3).trim()), 'inauthor:"' + a + '"', 40), v => A[i] = v)),
     ...subs.map(([s], i) => ask(getJ(GBV + 'maxResults=40' + (old ? '' : '&orderBy=newest') + '&q=' + encodeURIComponent('subject:"' + s + '"')).then(j => (j.items || []).map(gbSug)), v => SG[i] = v)),
     ...subs.map(([s], i) => ask(olDocs('limit=40&sort=' + (old ? 'rating' : 'new') + '&q=' + encodeURIComponent('subject:"' + s + '"' + yr + ' language:' + LG3)).then(ds => ds.map(d => sugOf(d))), v => SO[i] = v)),
     bestLists().catch(() => []).then(async Ls => { NY.push(...Ls); const todo = Ls.filter(l => fit(l.id)).flatMap(l => l.books);
-      await runPool(todo, 4, async b => { const e = await clubInfo(b).catch(() => ({})); b.c = e.c || 0; b.k = e.k || ''; b.subj = e.s || []; b.ready = 1; part(); }); })]);
+      await runPool(todo, 4, async b => { const e = await clubInfo(b).catch(() => ({})); b.c = e.c || 0; b.k = e.k || ''; b.subj = e.s || []; if (e.img) b.img = e.img; b.ready = 1; part(); }); })]);
   clearTimeout(t);
   const out = compute();
   if (out.L.length) store.set('sl_recs', out);
@@ -1695,39 +1749,67 @@ async function buildRecs(onPart){
 }
 /* Run fn over items, n at a time */
 async function runPool(items, n, fn){ let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const x = items[i++]; try { await fn(x); } catch (er) {} } })); }
-/* Coming soon: every author with a Read book (most recently read first), from Google Books, released 3 months ago through 12 months ahead.
-   v24 fixes: Google's "newest first" with inauthor:"Full Name" returns other people's books, so each author is asked by relevance
-   (inauthor:"Full Name", 40 results, sorted here by date), plus a newest-first ask by name words for the 60 most recent authors.
-   Answers are kept about two weeks (spread out so they don't all expire together), at most CSMAX authors are asked per visit, two at a time,
-   and a "busy" or "quota" answer (429 or 403) stops the run for an hour instead of being saved as "no new books". */
-const CS = { run: null, done: 0, total: 0, stop: false, fail: 0, items: [] }, CSKEY = 'sl_cs2', CSMAX = 100, CSTOP = 60;
+/* Coming soon: every author with a Read book (most recently read first), released 3 months ago through 12 months ahead.
+   v33: Open Library first, Google Books for the 30 most recent authors (see csFetch). v24: Google's "newest first" with inauthor:"Full Name"
+   returns other people's books, so Google is asked by relevance and sorted here by date. At most CSMAX authors are asked per visit,
+   two at a time; Google's "busy" or "quota" answer (429 or 403) stops asking Google for an hour (Open Library carries on). */
+const CS = { run: null, done: 0, total: 0, stop: false, fail: 0, items: [] }, CSKEY = 'sl_cs2', CSMAX = 100;
 const GBA = 'https://www.googleapis.com/books/v1/volumes?printType=books&key=' + GBKEY + '&';
 function csAuthors(){ const m = {}; BOOKS.filter(b => b.st === 'Read').forEach(b => { const a = firstAuthor(b.a); if (!a) return; const d = b.d || b.added || '0'; if (!m[a] || d > m[a]) m[a] = d; });
   return Object.entries(m).sort((x, y) => y[1].localeCompare(x[1])).map(x => x[0]); }
 const sameAuthor = (list, a) => { const l = lastName(a), f = String(a).trim()[0]; return (list || []).some(x => lastName(x) === l && String(x).trim()[0] === f); };
 const hashN = t => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 const csTtl = a => (11 + hashN(a) % 7) * 864e5;   // 11 to 17 days
-async function csFetch(a, both){
-  const asks = [getJ(GBA + 'maxResults=40&q=' + encodeURIComponent('inauthor:"' + a + '"'))];
-  if (both) asks.push(getJ(GBA + 'maxResults=20&orderBy=newest&q=' + encodeURIComponent(a.split(/\s+/).filter(Boolean).map(w => 'inauthor:' + w).join(' '))));
-  const js = await Promise.all(asks), items = js.flatMap(j => j.items || []).filter(v => sameAuthor((v.volumeInfo || {}).authors, a)).map(gbSug);
+/* v33: Open Library first for every author (it has no shared daily limit): its editions' publish dates give the month a new book came
+   or comes out, and its first-published year keeps reissues out. Google Books (relevance, inauthor:"Full Name") is asked as well only
+   for the CSGB most recently read authors, to catch pre-orders Open Library doesn't list yet, or for anyone when Open Library fails.
+   part = one source failed, so the answer is kept 2 days instead of the full time. */
+const CSGB = 30;
+const MONS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const olPub = t => { t = String(t || '').trim(); let m = t.match(/^(\d{4})-(\d{2})(-\d{2})?/); if (m) return m[0];
+  m = t.match(/^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})$/i); if (m && MONS[m[1].toLowerCase()]) return m[3] + '-' + String(MONS[m[1].toLowerCase()]).padStart(2, '0') + '-' + m[2].padStart(2, '0');
+  m = t.match(/^(\d{1,2})\s+([a-z]{3})[a-z]*\.?,?\s+(\d{4})$/i); if (m && MONS[m[2].toLowerCase()]) return m[3] + '-' + String(MONS[m[2].toLowerCase()]).padStart(2, '0') + '-' + m[1].padStart(2, '0');
+  m = t.match(/^([a-z]{3})[a-z]*\.?,?\s+(\d{4})$/i); if (m && MONS[m[1].toLowerCase()]) return m[2] + '-' + String(MONS[m[1].toLowerCase()]).padStart(2, '0');
+  return ''; };
+async function csOL(a){
+  const Y = new Date().getFullYear(), lo = ymd(monthsFrom(-4));
+  const j = await getJ('https://openlibrary.org/search.json?limit=30&sort=new&fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject,language,publish_date&author=' + encodeURIComponent(a)
+    + '&q=' + encodeURIComponent('first_publish_year:[' + (Y - 1) + ' TO ' + (Y + 2) + ']'));
+  return (j.docs || []).filter(d => sameAuthor(d.author_name, a) && d.first_publish_year >= Y - 1).map(d => {
+    const ds = (d.publish_date || []).map(olPub).filter(x => x && +x.slice(0, 4) >= d.first_publish_year).sort();
+    return { ...sugOf(d, { a }), date: ds[0] || '' }; }).filter(s => s.date >= lo);
+}
+async function csFetch(a, gbToo){
+  let O = null, G = null, olErr = null, gbErr = null;
+  try { O = await csOL(a); } catch (er) { olErr = er; }
+  if (gbToo || olErr) try { const j = await getJ(GBA + 'maxResults=40&q=' + encodeURIComponent('inauthor:"' + a + '"')); G = (j.items || []).filter(v => sameAuthor((v.volumeInfo || {}).authors, a)).map(gbSug); }
+    catch (er) { gbErr = er; }
+  if (olErr && (gbErr || !G)) throw gbErr || olErr;
+  const items = (O || []).concat(G || []);
   /* a book first out years ago and just reissued isn't new: keep the earliest date seen for each title */
   const first = {}; items.forEach(s => { const n = norm(s.t); if (/^\d{4}/.test(s.date) && (!first[n] || s.date < first[n])) first[n] = s.date; });
-  const lo = ymd(monthsFrom(-4)), seen = new Set();
-  return items.map(s => ({ ...s, a })).filter(s => /^\d{4}-\d{2}/.test(s.date) && s.date >= lo && first[norm(s.t)] >= lo && !JUNK.test(s.t) && !BUNDLE.test(s.t) && langOk(s) && !seen.has(norm(s.t)) && seen.add(norm(s.t)));
+  const lo = ymd(monthsFrom(-4)), seen = {}, out = [];
+  items.map(s => ({ ...s, a })).forEach(s => { const n = norm(s.t);
+    if (!/^\d{4}-\d{2}/.test(s.date) || s.date < lo || first[n] < lo || JUNK.test(s.t) || BUNDLE.test(s.t) || !langOk(s)) return;
+    const was = seen[n]; if (!was) { seen[n] = s; out.push(s); return; }
+    if (!was.c && !was.img && (s.c || s.img)) { was.c = s.c; was.img = s.img; } if (s.date.length > was.date.length && s.date.slice(0, 7) === was.date.slice(0, 7)) was.date = s.date; });
+  return { L: out, part: !!(olErr || (gbToo && gbErr)), gbErr };
 }
 function csRun(){
   if (CS.run) return CS.run;
   const cache = store.get(CSKEY, {}), names = csAuthors(), busyAt = store.get('sl_csbusy', 0);
-  CS.total = names.length; CS.done = 0; CS.stop = false; CS.fail = 0; CS.asked = 0; CS.full = Date.now() - busyAt < 36e5; CS.capped = false;
-  const stale = a => { const c = cache[a]; return !(c && Date.now() - c.at < csTtl(a)); };
+  CS.total = names.length; CS.done = 0; CS.stop = false; CS.fail = 0; CS.asked = 0; CS.full = Date.now() - busyAt < 36e5; CS.capped = false; CS.down = false;
+  /* kept 11–17 days; an author with nothing new is kept 14 days longer (25–31); an answer missing one source, 2 days */
+  const stale = a => { const c = cache[a]; if (!c) return true; const age = Date.now() - c.at; return c.p ? age > 2 * 864e5 : age > csTtl(a) + ((c.L || []).length ? 0 : 14 * 864e5); };
   let idx = 0, t = 0;
   const kick = () => { clearTimeout(t); t = setTimeout(() => { if (TAB === 'recs') drawSoon(); }, 300); };
   const worker = async () => { while (idx < names.length) { const i = idx++, a = names[i];
-    if (stale(a) && !CS.stop && !CS.full) {
-      if (CS.asked >= CSMAX) { CS.capped = true; CS.stop = true; }
-      else { CS.asked++; try { cache[a] = { at: Date.now(), L: await csFetch(a, i < CSTOP) }; }
-        catch (er) { CS.fail++; if (er === 429 || er === 403) { CS.stop = true; CS.full = true; store.set('sl_csbusy', Date.now()); } }
+    if (stale(a) && !CS.stop) {
+      if (lkDown('ol') && (CS.full || lkDown('gb'))) { CS.stop = true; CS.down = true; }
+      else if (CS.asked >= CSMAX) { CS.capped = true; CS.stop = true; }
+      else { CS.asked++; try { const r = await csFetch(a, i < CSGB && !CS.full); cache[a] = { at: Date.now(), L: r.L, ...(r.part ? { p: 1 } : {}) };
+          if (r.gbErr === 429 || r.gbErr === 403) { CS.full = true; store.set('sl_csbusy', Date.now()); } }
+        catch (er) { CS.fail++; if (er === 429 || er === 403) { CS.full = true; store.set('sl_csbusy', Date.now()); } }
         await new Promise(r => setTimeout(r, 250)); } }
     CS.done++; kick(); } };
   CS.cache = cache;
@@ -1765,7 +1847,11 @@ async function clubInfo(x){
   const k = recKey(x); if (CLUBINFO[k]) return CLUBINFO[k];
   let e = { c: 0, s: [], k: x.k };
   try { if (/^\/works\/OL\w+$/.test(x.k)) { const w = await getJ('https://openlibrary.org' + x.k + '.json'); e = { c: (w.covers || []).find(n => n > 0) || 0, s: (w.subjects || []).slice(0, 15), k: x.k }; }
-    else { const d = (await olDocs('limit=1&title=' + encodeURIComponent(x.t) + '&author=' + encodeURIComponent(x.a)))[0]; if (d) e = { c: d.cover_i || 0, s: (d.subject || []).slice(0, 15), k: d.key || '' }; } } catch (er) { return e; }
+    else { const d = (await olDocs('limit=1&title=' + encodeURIComponent(x.t) + '&author=' + encodeURIComponent(x.a)))[0]; if (d) e = { c: d.cover_i || 0, s: (d.subject || []).slice(0, 15), k: d.key || '' }; } }
+  catch (er) { if (GBFULL) return e;
+    try { const g = await getJ(GBA + 'maxResults=3&q=' + encodeURIComponent('intitle:' + x.t.replace(/[:"]/g, ' ') + (x.a ? ' inauthor:' + lastName(x.a) : '')));
+      const v = (g.items || []).find(v => norm((v.volumeInfo || {}).title) === norm(x.t)); if (v) { const s = gbEntry(v); return { c: 0, s: s.s, k: x.k || '', img: s.img }; } } catch (er2) {}
+    return e; }
   CLUBINFO[k] = e; store.set('sl_clubinfo', CLUBINFO); return e;
 }
 function shelfSubjects(){ const M = MS || (MS = mstats()); return new Set(Object.entries(M.su).filter(([s, o]) => o.n >= 3 && !BORING.test(s)).sort((a, b) => b[1].n - a[1].n).slice(0, 25).map(x => x[0])); }
@@ -1783,18 +1869,37 @@ function clubLoad(){
   runPool(todo, 4, async x => { clubApply(x, await clubInfo(x).catch(() => ({}))); clearTimeout(t); t = setTimeout(drawClubs, 300); })
     .then(() => { clearTimeout(t); CLUBP.busy = false; drawClubs(); });
 }
-const clubApply = (x, e) => { x.c = e.c || 0; x.subj = e.s || []; if (!x.k) x.k = e.k || ''; x.ready = 1; };
+const clubApply = (x, e) => { x.c = e.c || 0; x.subj = e.s || []; if (!x.k) x.k = e.k || ''; if (e.img) x.img = e.img; x.ready = 1; };
 /* v16.3: cards with no cover look further: any Open Library edition with a cover, then Google Books.
    Answers are kept on this device (sl_covfix: key → image address, or '' when nobody has one, retried after 2 weeks). */
 const COVFIX = store.get('sl_covfix', {}), COVQ = []; let covBusy = 0, covSaveT = 0;
 async function findCover(s){
   const t = s.t.replace(/\s*\(.*?\)\s*/g, ' ').trim();
   try { const d = (await olDocs('limit=5&title=' + encodeURIComponent(t) + (s.a ? '&author=' + encodeURIComponent(firstAuthor(s.a)) : ''))).find(x => x.cover_i); if (d) return 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg'; } catch (er) {}
-  if (!GBFULL) try { const q = (s.isbn ? 'isbn:' + s.isbn + ' OR ' : '') + 'intitle:' + t.replace(/[:"]/g, ' ') + (s.a ? ' inauthor:' + lastName(s.a) : '');
+  return gbCov(s);
+}
+async function gbCov(s){
+  const t = s.t.replace(/\s*\(.*?\)\s*/g, ' ').trim();
+  if (GBFULL) return null;
+  try { const q = (s.isbn ? 'isbn:' + s.isbn + ' OR ' : '') + 'intitle:' + t.replace(/[:"]/g, ' ') + (s.a ? ' inauthor:' + lastName(s.a) : '');
     const g = await getJ('https://www.googleapis.com/books/v1/volumes?maxResults=8&printType=books&key=' + GBKEY + '&q=' + encodeURIComponent(q));
     const v = (g.items || []).find(x => { const i = x.volumeInfo || {}; return i.imageLinks && (!s.a || sameAuthor(i.authors, s.a) || (i.authors || []).some(a => lastName(a) === lastName(s.a))); });
-    if (v) return gbEntry(v).img; } catch (er) { if (er === 429) GBFULL = true; }
+    if (v) return gbEntry(v).img; } catch (er) { if (er === 429) GBFULL = true; return null; }   // null = couldn't ask: not kept
   return '';
+}
+/* v33: a shelf book's Open Library cover that won't load (Open Library down, or a new device that never saved it):
+   a Google Books lookup (author checked), kept in sl_covfix like the Recs covers, at most 30 per visit, else the plain title card.
+   (Google's plain ISBN picture link was tried and dropped: for ISBNs it doesn't know it returns some other book's cover.) */
+let COVN = 0;
+function covAlt(im, b){
+  const cv = im.closest('.cov'), done = () => { if (cv && im.isConnected) cv.innerHTML = blankCov(b) + (b.st === 'Reading' ? '<span class="rib">READING</span>' : ''); };
+  const st = im.dataset.alt || '', k = 'b|' + key(b), c = COVFIX[k];
+  if (st === 'q') { done(); return; }
+  im.dataset.alt = 'q';
+  if (c && c.u) { im.src = c.u; return; }
+  if ((c && Date.now() - c.at < 14 * 864e5) || COVN >= 30 || GBFULL) { done(); return; }
+  COVN++; gbCov(b).then(u => { if (u !== null) COVFIX[k] = { u, at: Date.now() }; clearTimeout(covSaveT); covSaveT = setTimeout(() => store.set('sl_covfix', COVFIX), 800);
+    if (u && im.isConnected) im.src = u; else done(); }, done);
 }
 function paintCover(el, s, url){ el.removeAttribute('data-fix'); if (!url) return; s.img = url; const cv = el.querySelector('.cov'); if (cv) cv.innerHTML = '<img src="' + esc(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">'; }
 function fixCovers(box){
@@ -1806,7 +1911,7 @@ function fixCovers(box){
 }
 function covPump(){
   while (covBusy < 3 && COVQ.length && navigator.onLine) { const q = COVQ.shift(); covBusy++;
-    findCover(q.s).then(u => { COVFIX[q.k] = { u, at: Date.now() }; clearTimeout(covSaveT); covSaveT = setTimeout(() => store.set('sl_covfix', COVFIX), 800);
+    findCover(q.s).then(u => { if (u === null) return; COVFIX[q.k] = { u, at: Date.now() }; clearTimeout(covSaveT); covSaveT = setTimeout(() => store.set('sl_covfix', COVFIX), 800);
       document.querySelectorAll('.pick[data-fix]').forEach(el => { const s = SUG[el.dataset.fix]; if (s && recKey(s) === q.k) paintCover(el, s, u); }); })
       .finally(() => { covBusy--; covPump(); }); }
 }
@@ -1834,17 +1939,17 @@ function drawSoon(force){
   grp(up, ''); grp(out, 'Out now · '); groups.forEach(g => g.L.sort(fav));
   const busy = !CS.run || CS.done < CS.total;
   const when = s => s.date.length >= 10 ? dFmt(s.date.slice(0, 10)) : monName(s.date.slice(0, 7));
-  const failed = !busy && ((CS.asked > 0 && CS.fail === CS.asked) || (CS.full && !CS.asked)) && !L.length;
+  const failed = !busy && ((CS.asked > 0 && CS.fail === CS.asked) || (CS.down && !CS.asked)) && !L.length;
   const why = !CS.total ? 'Books you’ve read bring their authors’ new books here.'
-    : failed ? (CS.full ? 'Google Books is busy right now, so your authors couldn’t be checked. Try again in a little while.' : 'Couldn’t reach Google Books to check your authors. Try again later.')
+    : failed ? 'Book lookups aren’t answering right now, so your authors couldn’t be checked. Try again later.'
     : L.length ? 'No new books match that search.'
     : CS.left ? 'No new books yet from the ' + fmt(CS.total - CS.left) + ' authors checked so far.'
     : 'None of your ' + fmt(CS.total) + ' authors have new books due in the next year, or out in the last 3 months.' + (genrePrefs().hide.length ? ' (Genres you hide are left out.)' : '');
   box.innerHTML = '<h3>Coming soon from your authors</h3><p class="cdesc">New books from authors you’ve read, out in the last 3 months or the next year. Dates come from publishers and can move.</p>'
     + (groups.length ? groups.map(g => '<h4 class="rmon">' + g.pre + monName(g.m) + '</h4><div class="rgrid">' + g.L.map(s => pickCard(s, when(s), 1, s.a)).join('') + '</div>').join('') : busy ? '' : '<p class="small">' + why + '</p>')
     + (busy ? stillLine(CS.total ? 'Still looking… checked ' + fmt(CS.done) + ' of ' + fmt(CS.total) + ' authors' : 'Looking for new books by the authors you’ve read…')
-      : failed ? '' : CS.full ? '<p class="small">Google Books got busy partway through, so ' + fmt(CS.left || 0) + ' of your authors are checked later.</p>'
-      : CS.left ? '<p class="small">' + fmt(CS.total - CS.left) + ' of your ' + fmt(CS.total) + ' authors checked so far. A few more are checked each time you open Recs, to stay within Google Books’ daily limit.</p>' : '');
+      : failed ? '' : CS.down ? '<p class="small">Book lookups stopped answering partway through, so ' + fmt(CS.left || 0) + ' of your authors are checked later.</p>'
+      : CS.left ? '<p class="small">' + fmt(CS.total - CS.left) + ' of your ' + fmt(CS.total) + ' authors checked so far. More are checked each time you open Recs.</p>' : '');
   recCount(); fixCovers(box); if (!busy) drawGen(true);
 }
 function drawClubs(){
@@ -1861,7 +1966,7 @@ function drawClubs(){
   const L = mine.filter(x => x.ready && recOk(x) && (!ss || !ss.size || !(x.subj || []).length || x.subj.some(v => ss.has(String(v).toLowerCase()))));
   const vis = L.filter(recHit).sort((a, b) => genreFav(b) - genreFav(a)), seen = new Set();
   box.innerHTML = head
-    + (vis.length ? '<div class="rgrid">' + vis.filter(x => { const k = recKey(x); if (seen.has(k)) return false; seen.add(k); return true; }).map(x => pickCard({ t: x.t, a: x.a, c: x.c || 0, k: x.k || '', y: +x.m.slice(0, 4), subj: x.subj || [] }, CLUBS[x.id][1] + ' · ' + MON[+x.m.slice(5, 7) - 1] + ' ' + x.m.slice(0, 4), 1, x.a)).join('') + '</div>'
+    + (vis.length ? '<div class="rgrid">' + vis.filter(x => { const k = recKey(x); if (seen.has(k)) return false; seen.add(k); return true; }).map(x => pickCard({ t: x.t, a: x.a, c: x.c || 0, k: x.k || '', img: x.img || '', y: +x.m.slice(0, 4), subj: x.subj || [] }, CLUBS[x.id][1] + ' · ' + MON[+x.m.slice(5, 7) - 1] + ' ' + x.m.slice(0, 4), 1, x.a)).join('') + '</div>'
       : wait ? '' : '<p class="small">' + (L.length ? 'No picks match that search.' : mine.length ? 'No new picks ' + (P.fit ? 'that fit your shelf ' : '') + 'right now.' + (genrePrefs().hide.length ? ' (Genres you hide are left out.)' : '') + (P.fit ? ' <button class="link" data-clubfit="all">Show all picks</button>' : '') : 'No picks from these clubs in the last 6 months.') + '</p>')
     + (wait ? stillLine('Still looking… ' + fmt(mine.length - wait) + ' of ' + fmt(mine.length) + ' picks checked') : '');
   recCount(); fixCovers(box);
@@ -2023,7 +2128,8 @@ function addFind(){
     Promise.all([ol, gb]).then(([A, B]) => { ADDDOCS = (A || []).concat(B || []); let i = 0, out = '';
       if (A && A.length) out += '<div class="h3">Open Library</div>' + A.map(d => card(d, i++)).join('');
       if (B && B.length) out += '<div class="h3">Google Books</div>' + B.map(d => card(d, i++)).join('');
-      ADD.res = out || '<p class="small">' + (A === null && B === null ? 'Couldn’t reach Open Library or Google Books. Check your connection and try again.' : 'Nothing found. Try fewer words, or add it by hand.') + '</p>';
+      if (out && (A === null || B === null)) out = '<p class="small">' + (A === null ? 'Open Library' : 'Google Books') + ' didn’t answer, so only ' + (A === null ? 'Google Books' : 'Open Library') + ' results show.</p>' + out;
+      ADD.res = out || '<p class="small">' + (A === null && B === null ? 'Book lookups are down right now. You can still add it by hand.' : 'Nothing found. Try fewer words, or add it by hand.') + '</p>';
       if ($('addres')) $('addres').innerHTML = ADD.res; }); };
   $('addres').onclick = e => { const btn = e.target.closest('.fixit'); if (!btn || btn.disabled) return; const d = ADDDOCS[btn.dataset.i]; if (!d) return;
     ADD.d = { ...d, img: d.c ? '' : d.img }; ADD.from = 'find'; addWhere(); };
@@ -2430,10 +2536,10 @@ async function dupRun(jobs, btn){
       after.forEach(([k, others, m]) => { Object.assign(k, m); others.forEach(o => { o.gone = 1; }); });
       done += part.length; btn.textContent = 'Merging… ' + fmt(done) + ' of ' + fmt(jobs.length);
     }
-    recsReset(); rebuild();
+    rebuild();
     dupDraw(jobs.length === 1 ? 'Merged “' + esc(jobs[0][0].t) + '”.' : 'Merged ' + fmt(jobs.length) + ' books.'); $('dbody').scrollTop = jobs.length === 1 ? y : 0;
   } catch (er) {
-    if (done) { recsReset(); rebuild(); }
+    if (done) rebuild();
     dupDraw(done ? 'Merged ' + fmt(done) + ' before it stopped.' : '');
     $('duperr').className = 'err'; $('duperr').textContent = 'Something went wrong: ' + er.message + ' Anything already merged stays merged. Try again.';
   }
@@ -2829,7 +2935,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '32';
+const VERSION = '33';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -2905,7 +3011,7 @@ async function pagesSave(){
   try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.saveCells(SITE.id, ups); set.forEach(([b, n]) => { b.p = n; }); toast('Saved ' + set.length + ' page count' + (set.length === 1 ? '' : 's')); header(); render(); look(); }
   catch (er) { btn.disabled = false; btn.textContent = 'Save page counts'; $('pgmsg').textContent = 'Couldn’t save: ' + er.message; }
 }
-const fillText = () => FILL.on ? 'Looking up ' + fmt(FILL.done) + ' of ' + fmt(FILL.total) + '… (' + fmt(FILL.found) + ' found)' + (FILL.err ? ' · ' + FILL.err : '') : FILL.done ? (FILL.done >= FILL.total ? 'Done. Looked up ' + fmt(FILL.done) + ', found ' + fmt(FILL.found) + '. Books nobody had can be fixed one at a time with “Fix it”.' : 'Stopped at ' + fmt(FILL.done) + ' of ' + fmt(FILL.total) + '. ' + fmt(FILL.found) + ' found and saved.') : '';
+const fillText = () => FILL.on ? 'Looking up ' + fmt(FILL.done) + ' of ' + fmt(FILL.total) + '… (' + fmt(FILL.found) + ' found)' + (FILL.err ? ' · ' + FILL.err : '') : FILL.done ? (FILL.done >= FILL.total ? 'Done. Looked up ' + fmt(FILL.done) + ', found ' + fmt(FILL.found) + '. Books nobody had can be fixed one at a time with “Fix it”.' : 'Stopped at ' + fmt(FILL.done) + ' of ' + fmt(FILL.total) + '. ' + fmt(FILL.found) + ' found and saved.' + (FILL.err ? ' ' + FILL.err : '')) : '';
 function bindFill(){ if ($('pagesbtn')) $('pagesbtn').onclick = () => { if (FILLP.on) { FILLP.on = false; return; } if (!noNet()) fillPages(); };
   if ($('pgsave')) $('pgsave').onclick = pagesSave;
   if ($('fillbtn')) $('fillbtn').onclick = () => { if (!FILL.on && noNet()) return; if (FILL.on) { FILL.on = false; look(); } else fillAll(); }; }
@@ -2917,15 +3023,17 @@ async function fillAll(){
   const worker = async () => {
     while (FILL.on && idx < todo.length) {
       const b = todo[idx++];
-      try { const e = await lookup(b, true); OL[key(b)] = e; apply(b, e); if (e.k !== '-') FILL.found++; SAVEQ.set(b.row, b); paint(b); }
-      catch (er) { await new Promise(r => setTimeout(r, 4000)); }
+      try { const e = await lookup(b, true);
+        if (e.tmp) { FILL.on = false; FILL.err = 'Open Library isn’t answering right now. Try again later.'; continue; }
+        OL[key(b)] = e; apply(b, e); if (e.k !== '-') FILL.found++; SAVEQ.set(b.row, b); paint(b); }
+      catch (er) { if (lkDown('ol') && lkDown('gb')) { FILL.on = false; FILL.err = 'Book lookups are down right now. Try again later.'; continue; } await new Promise(r => setTimeout(r, 4000)); }
       FILL.done++;
       if (SAVEQ.size >= 25) await flushSaves();
       if ($('fillbar')) { $('fillbar').style.width = (FILL.done / FILL.total * 100) + '%'; $('filltxt').textContent = fillText(); }
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
-  await flushSaves(); store.set('sl_ol', OL);
+  await flushSaves(); olSave();
   FILL.on = false; if ($('lov').classList.contains('open')) look();
 }
 
@@ -3145,6 +3253,9 @@ addEventListener('resize', setBarH);
 document.addEventListener('click', e => { const d = e.target.closest('input[type=date]'); if (d && !d.disabled && d.showPicker) try { d.showPicker(); } catch (er) {} });
 document.addEventListener('error', e => { const im = e.target; if (im.tagName !== 'IMG') return;
   if (!navigator.onLine){ const t = im.closest('[data-b]'), cv = im.closest('.cov'), b = t && ALL[t.dataset.b]; if (b && cv) cv.innerHTML = blankCov(b) + (b.st === 'Reading' ? '<span class="rib">READING</span>' : ''); return; }   // offline and this cover wasn't saved yet
+  const ob = /covers\.openlibrary\.org\/b\/id\//.test(im.src) || im.dataset.alt ? (im.closest('[data-b]') ? ALL[im.closest('[data-b]').dataset.b] : im.closest('#dbody') && OPEN) : null;
+  if (/covers\.openlibrary\.org\/b\/id\//.test(im.src)) lkMark('ol', true);   // v33: a cover by id should always load, so this counts as Open Library failing
+  if (ob && !im.closest('.pick')) { covAlt(im, ob); return; }
   if (im.closest('.pick')) { const pk = im.closest('.pick'), cv = im.closest('.cov'), t = pk.querySelector('b'); if (cv) cv.innerHTML = '<div class="blank" style="background:linear-gradient(160deg,#D9CBB5,#9c8f7c)"><b>' + esc(t ? t.textContent : '') + '</b></div>'; return; }
   if (im.dataset.isbn){ const b = ALL[im.dataset.isbn]; if (b && !b.isbnBad){ b.isbnBad = 1; paint(b); want(b); } } }, true);
 
@@ -3171,7 +3282,7 @@ function start(list, site){
   if (site.demo) note.push('Preview with sample data: Daniel’s Book Diary.');
   if (!site.mine && !site.demo) note.push('<a href="' + esc(location.pathname) + '" style="color:var(--brass);font-weight:700">Make your own Shelf Life</a>');
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
-  SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote();
+  SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote();
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
   $('ver').textContent = 'v' + VERSION; $('ver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
@@ -3330,8 +3441,8 @@ function offNote(){
   $('offnote').hidden = !$('offnote').textContent;
   setBarH();
 }
-addEventListener('offline', offNote);
-addEventListener('online', () => { offNote(); if (document.body.classList.contains('mode-shelf')) render(); });
+addEventListener('offline', () => { offNote(); lkNote(); });
+addEventListener('online', () => { offNote(); lkNote(); if (document.body.classList.contains('mode-shelf')) render(); });
 function rebuild(){ BOOKS = ALL.filter(b => !b.gone && b.st !== 'Want to read'); WANT = ALL.filter(b => !b.gone && b.st === 'Want to read'); header(); render(); setBarH(); }
 /* ---------- v32: phone layout B (edge drawer) ---------- */
 function nowStrip(){
@@ -3396,8 +3507,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=32"></script>
-<script src="js/data.js?v=32"></script>
-<script src="js/games.js?v=32"></script>
-<script src="js/setup.js?v=32"></script>
+<script src="js/import.js?v=33"></script>
+<script src="js/data.js?v=33"></script>
+<script src="js/games.js?v=33"></script>
+<script src="js/setup.js?v=33"></script>
 </body></html>
