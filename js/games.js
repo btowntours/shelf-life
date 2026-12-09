@@ -67,6 +67,7 @@
           + (ok && b !== undefined ? '<small>Best: ' + esc(g.best(b)) + '</small>' : '') + '</span></button>'; }).join('') + '</div>'
       + (locked && C.SITE.mine ? '<p class="small">Some games need more book details. Settings → “Fill in my books” looks up covers, page counts, years and first lines for your whole shelf.</p>' : '');
     $('gbody').querySelectorAll('[data-g]').forEach(el => el.onclick = () => game(el.dataset.g).play());
+    if (C.mdl) C.mdl.into($('gbody'));   // v35: the Badges section (owner only)
     $('gbody').scrollTop = 0;
   }
   function frame(g, status, body) {
