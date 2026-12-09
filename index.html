@@ -668,6 +668,8 @@ body[data-look=paperback] .xc,body[data-look=bright] .xc{background:#fff;box-sha
 .mdl{display:inline-block;flex:none;border-radius:50%;box-sizing:border-box;box-shadow:0 2px 4px rgba(0,0,0,.45);vertical-align:middle}
 .mdlf{display:flex;width:100%;height:100%;border-radius:50%;align-items:center;justify-content:center;box-shadow:inset 0 2px 3px rgba(0,0,0,.45)}
 .mdlf svg{width:58%;height:58%;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* v36: keep the icon centered (card/key/pop-up 'span' rules were turning the face into a block with a top margin) */
+.mdl{margin:0!important;line-height:0!important}.mdl>.mdlf{display:flex!important;margin:0!important;padding:0!important;line-height:0!important}
 @media (min-width:701px){header:has(#mdlrow:not([hidden])){grid-template-areas:"l t r" ". md ."}}
 .mdlrow{grid-area:md;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:-4px}
 .mdlrow[hidden]{display:none}
@@ -2989,7 +2991,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '35';
+const VERSION = '36';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -3727,8 +3729,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=35"></script>
-<script src="js/data.js?v=35"></script>
-<script src="js/games.js?v=35"></script>
-<script src="js/setup.js?v=35"></script>
+<script src="js/import.js?v=36"></script>
+<script src="js/data.js?v=36"></script>
+<script src="js/games.js?v=36"></script>
+<script src="js/setup.js?v=36"></script>
 </body></html>
