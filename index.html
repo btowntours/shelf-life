@@ -165,6 +165,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:calc(44px * var(--tsz,1));
 <header>
   <div class="side l"><button class="pill" id="statsbtn">Stats</button><button class="pill hot" id="viewbtn">List Mode</button></div>
   <div class="plate" id="plate" role="button" tabindex="0" aria-label="Back to the top"><span class="ver" id="ver" hidden></span><h1 id="title">Shelf Life</h1><div class="sub" id="sub">&nbsp;</div><div class="by" id="by"></div></div>
+  <div class="mdlrow" id="mdlrow" hidden></div>
   <div class="side r"><button class="pill" id="gamesbtn">Games</button><button class="pill" id="lookbtn">Look</button></div>
   <button class="pill hot cyc" id="cyc" type="button" hidden aria-label="Switch list" aria-haspopup="true" aria-expanded="false"></button>
   <div class="menu cycmenu" id="cycmenu" role="menu" hidden></div>
@@ -174,7 +175,8 @@ h1{font-family:var(--tfont);font-weight:400;font-size:calc(44px * var(--tsz,1));
 <div class="bt" id="bt"><div class="btr"><button class="bti" id="btmenu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="bd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="btt" id="btt"><b id="btname">Read</b><small id="btsub">&nbsp;</small></div><button class="bti" id="btsearch" type="button" aria-label="Search" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><span class="bti btsort" id="btsort" title="Sort"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></span></div><div class="bts" id="bts"></div></div>
 <button class="btedge" id="btedge" type="button" aria-label="Open menu"><span></span></button>
 <div class="bdscrim" id="bdscrim"></div>
-<nav class="bd" id="bd" aria-label="Menu"><div id="bdplate"></div><div class="bdh">YOUR BOOKS</div><div id="bdtabs"></div><div class="bdline"></div><div id="bdtools"></div><div class="bdfoot">Swipe left or tap outside to close</div></nav>
+<nav class="bd" id="bd" aria-label="Menu"><div id="bdplate"></div><div class="bdmdl" id="bdmdl" hidden></div><div class="bdh">YOUR BOOKS</div><div id="bdtabs"></div><div class="bdline"></div><div id="bdtools"></div><div class="bdfoot">Swipe left or tap outside to close</div></nav>
+<div class="mdlpop" id="mdlpop" role="status" hidden></div>
 
 <style>
 .bar{position:sticky;top:0;z-index:3;display:flex;gap:10px;align-items:center;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -660,6 +662,54 @@ body[data-look=paperback] .xc,body[data-look=bright] .xc{background:#fff;box-sha
 .xlists ol{list-style:none;margin:0;padding:0}.xlists li{padding:7px 8px;border-radius:8px;font-size:14px;line-height:1.35;cursor:pointer}.xlists li b{margin-right:6px}
 .xlists li:hover{background:var(--panel)}.xlists li.on{background:var(--panel2);box-shadow:inset 3px 0 0 var(--brass)}
 @media (max-width:600px){.gmenu,.gmodes{grid-template-columns:1fr}.gcard{min-height:0;padding:12px}.gopts{grid-template-columns:1fr}.gopt{min-height:52px}.xlists{grid-template-columns:1fr}.gq{font-size:17px}.gline{font-size:16px;padding:14px}.gbig{font-size:54px}.gside{padding:10px 6px}}
+</style>
+<style>
+/* v35: badges & achievements (owner only) */
+.mdl{display:inline-block;flex:none;border-radius:50%;box-sizing:border-box;box-shadow:0 2px 4px rgba(0,0,0,.45);vertical-align:middle}
+.mdlf{display:flex;width:100%;height:100%;border-radius:50%;align-items:center;justify-content:center;box-shadow:inset 0 2px 3px rgba(0,0,0,.45)}
+.mdlf svg{width:58%;height:58%;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:701px){header:has(#mdlrow:not([hidden])){grid-template-areas:"l t r" ". md ."}}
+.mdlrow{grid-area:md;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:-4px}
+.mdlrow[hidden]{display:none}
+.mdlb{position:relative;display:flex;padding:0;border:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mdlb:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mdlrow .mdlb:hover::after,.mdlrow .mdlb:focus-visible::after{content:attr(data-tip) "\A" attr(data-tip2);white-space:pre-line;position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:9;width:max-content;max-width:240px;padding:8px 11px;border-radius:8px;background:#F2E9D8;color:#1B1714;font:600 13px/1.4 var(--bfont);text-align:left;box-shadow:0 8px 20px rgba(0,0,0,.4);pointer-events:none}
+.mdlmore{height:30px;padding:0 11px;border-radius:15px;border:1px solid color-mix(in srgb,var(--brass) 55%,transparent);background:none;color:var(--ink);font:600 13px var(--bfont);cursor:pointer}
+.mdlmore:hover{border-color:var(--brass)}
+.bdmdl{padding:0 6px 14px;flex:none}.bdmdl[hidden]{display:none}.bdmdl .bdh{padding:0 8px 8px}
+.mdlph{display:flex;align-items:center;gap:6px;padding:0 8px;flex-wrap:wrap}
+.mdlph .mdlb[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+.mdlinfo{margin:10px 8px 0;background:#F2E9D8;color:#1B1714;border-radius:8px;padding:9px 11px;font-size:13px;line-height:1.4}.mdlinfo b,.mdlinfo span{display:block}
+.mdltip{margin:8px 8px 0;font-size:12px;color:var(--muted)}
+.mdlpop{position:fixed;top:14px;left:50%;transform:translate(-50%,-140%);z-index:60;display:flex;align-items:center;gap:4px;width:min(420px,calc(100vw - 24px));box-sizing:border-box;padding:10px 8px 10px 12px;border-radius:14px;background:var(--panel2);border:1px solid var(--brass);box-shadow:0 14px 34px rgba(0,0,0,.5);transition:transform .3s ease}
+.mdlpop.in{transform:translate(-50%,0)}.mdlpop[hidden]{display:none}
+.mdlpb{flex:1;display:flex;align-items:center;gap:12px;padding:0;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer;min-width:0}
+.mdlpb small{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--brass)}.mdlpb b{display:block;font-size:16px;line-height:1.25}.mdlpb>span>span{display:block;font-size:13px;color:var(--muted);line-height:1.35}
+.mdlpop .x{flex:none}
+.mdlsec{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.mdltitle{margin:0 0 12px;font-family:var(--tfont);font-weight:400;font-size:calc(28px * var(--tsz,1));letter-spacing:.04em;color:var(--brass)}
+.mdlsw{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:14px 18px}
+.mdlsw b{display:block;font-size:16px}.mdlsw span{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+.mdltg{flex:none;position:relative;width:60px;height:32px;border-radius:16px;border:0;background:#4A443E;cursor:pointer;padding:0}
+.mdltg span{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#F2E9D8;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .2s}
+.mdltg.on{background:var(--brass)}.mdltg.on span{left:32px}
+.mdltg:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.mdloff{padding:40px 0;text-align:center;color:var(--muted);line-height:1.6}
+.mdlprog{display:flex;align-items:center;gap:14px;margin:16px 0;font-size:14px;flex-wrap:wrap}.mdlprog b{font-size:18px}.mdlprog span{color:var(--muted)}
+.mdlbar{flex:1;min-width:120px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.mdlbar i{display:block;height:100%;background:var(--brass)}
+.mdlkey{display:flex;align-items:center;gap:22px;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 18px}
+.mdlkey>b{font-size:13px;letter-spacing:.08em;color:var(--brass)}.mdlkey>div{display:flex;align-items:center;gap:9px}
+.mdlkey span{font-size:13px;line-height:1.35;color:var(--muted)}.mdlkey span b{display:block;color:var(--ink)}
+.mdlh{margin:22px 0 10px;font-size:13px;letter-spacing:.16em;color:var(--brass);font-weight:700}
+.mdlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.mdlc{position:relative;display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
+.mdlc>div{min-width:0;flex:1;padding-right:30px}.mdlc b{display:block;font-size:14px;line-height:1.25}.mdlc span{display:block;font-size:12.5px;line-height:1.35;color:var(--muted);margin-top:3px}
+.mdlc.lk{background:var(--panel)}.mdlc.lk b{color:var(--muted)}
+.mdlpin{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:6px;border:1px solid color-mix(in srgb,var(--brass) 50%,transparent);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.mdlpin svg{width:16px;height:16px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mdlpin.on{background:var(--brass);border-color:var(--brass)}.mdlpin.on svg{stroke:var(--on)}
+.mdlfoot{font-size:12.5px;color:var(--muted);margin-top:16px}
+@media (max-width:700px){.mdlrow{display:none!important}.mdlgrid{grid-template-columns:1fr;gap:8px}.mdlkey{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;padding:12px}.mdlkey>b{grid-column:1/-1}.mdlsw{padding:12px 14px}.mdlc{padding:10px}}
 </style>
 <div class="ov" id="gov" role="dialog" aria-modal="true" aria-label="Games"><div class="panel">
   <div class="phead"><h2>Games</h2><button class="x" data-close aria-label="Close">×</button></div>
@@ -2939,7 +2989,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '34';
+const VERSION = '35';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -3105,7 +3155,8 @@ function look(){
     ['What does “Since your last visit” mean?', 'Each time you open your shelf, a small pop-up near the top says what changed. Shelf Life compares your spreadsheet with how it looked the last time you opened it on that phone or computer, and lists it: books added, changed, removed, or moved to another row (like after sorting the sheet). Changes you make on the site don’t count. If something looks wrong, like a lot of books gone at once, you get a warning with a link to your backups, and automatic backups wait until you say it’s fine, so they don’t copy a broken sheet.'],
     ['What does DNF mean?', 'Did Not Finish. Type DNF in the rating column for a book you gave up on.'],
     ['Does it work without a signal?', 'Yes, once you’ve opened your shelf on that phone or computer. Shelf Life saves itself and the last shelf you looked at, so you can browse, search, see stats and play games offline. Covers you’ve already seen are saved too. Adding or fixing books needs a connection. Tip: add the site to your home screen (browser menu → Add to Home screen) and it opens like an app.'],
-    ['How do the games work?', 'Tap Games at the top (on a phone, it’s in the side menu). They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.']
+    ['How do the games work?', 'Tap Games at the top (on a phone, it’s in the side menu). They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.'],
+    ['What are badges?', 'Medals you earn for what you read: book and page milestones, big and small books, genres, and a few just for fun. Bronze, silver and gold are levels; ruby ones are one-time badges; gray ones are still to earn. They’re worked out from your spreadsheet, so past reading counts. See them all at the bottom of Games, where you can pin your favorites (pinned ones show under your title plate, or in the side menu on a phone) or turn badges off.']
   ];
   $('lbody').innerHTML = (mine ? sfold('shelf', 'Your shelf', '<div class="sets">'
       + '<div class="set"><div><b>Your link</b><span>Share it with anyone, or send it to yourself. They can look, not change.</span><code id="mylink">' + esc(SITE.link || '') + '</code></div><button class="pill hot" id="copylink">' + (navigator.share ? 'Share' : 'Copy') + '</button></div>'
@@ -3272,7 +3323,7 @@ function start(list, site){
   BOOKS = ALL.filter(b => b.st !== 'Want to read');
   TAB = 'read'; sortKey = 'date'; sortDir = -1; setSorts();
   for (const k of ['title', 'name', 'look', 'font', 'bfont', 'rating']) if (site[k]) SITE[k] = site[k];
-  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
+  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
   RECS = null; RECP = null; RECDONE = false; RECG++; CLUBP = null; CS.run = null; CS.cache = null;
   if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!BFONTS[SITE.bfont]) SITE.bfont = 'clean'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
   if (site.demo) Object.assign(SITE, store.get('sl_site', {}));
@@ -3294,7 +3345,7 @@ function start(list, site){
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
   if (SITE.mine && SITE.id && navigator.onLine) notesLoad(false);
   chkStart(site);
-  header();
+  header(); mdlSeen(true);
   if (!BOOKS.length && !WANT.length){ setBarH(); $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (site.mine ? 'Your shelf is empty. Add books you’ve read in your spreadsheet, or tap “+ Add a book”.' : 'This shelf is empty so far.') + '</p>'; return; }
   document.body.classList.toggle('list', LIST); $('viewbtn').textContent = LIST ? 'Gallery' : 'List Mode'; $('mview').textContent = LIST ? 'Gallery' : 'List mode';
   render(); setBarH();
@@ -3314,6 +3365,7 @@ function header(){
   $('nread').textContent = fmt(BOOKS.length - now); $('nnow').textContent = fmt(now); $('nnext').textContent = fmt(WANT.length);
   if (TAB === 'now' && $('tabnow').hidden) selectTab('read');
   cycLabel();
+  mdlUpd();   // v35
 }
 /* Phone: one button shows the current list and opens a menu of the lists (skipping lists that are hidden) */
 function cycTabs(){ return [...$('tabs').children].filter(x => !x.hidden); }
@@ -3447,7 +3499,7 @@ function offNote(){
 }
 addEventListener('offline', () => { offNote(); lkNote(); });
 addEventListener('online', () => { offNote(); lkNote(); if (document.body.classList.contains('mode-shelf')) render(); });
-function rebuild(){ BOOKS = ALL.filter(b => !b.gone && b.st !== 'Want to read'); WANT = ALL.filter(b => !b.gone && b.st === 'Want to read'); header(); render(); setBarH(); }
+function rebuild(){ BOOKS = ALL.filter(b => !b.gone && b.st !== 'Want to read'); WANT = ALL.filter(b => !b.gone && b.st === 'Want to read'); header(); render(); setBarH(); mdlSeen(false); }
 /* ---------- v32: phone layout B (edge drawer) ---------- */
 function nowStrip(){
   const L = BOOKS.filter(b => b.st === 'Reading'); if (!L.length) return '';
@@ -3506,13 +3558,177 @@ function bSpot(){
   btH();
 }
 bSpot(); phoneMQ.addEventListener('change', bSpot);
+/* ---------- v35: badges & achievements (owner only). Worked out from the sheet on every load; nothing new is saved
+   except the on/off switch (Settings "Badges") and which medals are pinned (Settings "Pinned badges", ids comma-separated,
+   blank = your 6 newest, "none" = nothing). Medals: bronze/silver/gold levels, ruby one-offs, gray still to earn. ---------- */
+const MDLT = { bronze: ['#F0B98A', '#A8683A', '#6E3F1E', '#7A4524', '#FBE3CC'], silver: ['#FFFFFF', '#AEB6C0', '#6C7682', '#555E6A', '#F4F6F8'],
+  gold: ['#FFE9A3', '#D6A730', '#8A6410', '#7E5A0C', '#FFF3C8'], special: ['#F2A0A5', '#B0323C', '#6A141C', '#6E1820', '#FFE1E3'], locked: ['#6A625A', '#4A443E', '#2E2A26', '#34302B', '#8C8378'] };
+const MDLP = { book: 'M3 5h7a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H3zM21 5h-7a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h7z', stack: 'M4 19h16M5 15h14M6 11h12M7 7h10', axe: 'M13 3l7 7-3 3-7-7zM11.5 8.5L4 21',
+  door: 'M7 3h10v18H7zM14 12h.01', clock: 'M12 3a9 9 0 1 0 .01 0M12 7v5l3 2', star: 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.3 9.3l6-.7z', tree: 'M12 3l5 7h-3l4 6H6l4-6H7zM12 16v4',
+  ghost: 'M6 20V10a6 6 0 0 1 12 0v10l-2-2-2 2-2-2-2 2-2-2zM10 10h.01M14 10h.01', rocket: 'M12 3c3 2 5 6 4 11l-4 3-4-3c-1-5 1-9 4-11zM12 9h.01M8 14l-3 3M16 14l3 3', x: 'M6 6l12 12M18 6L6 18',
+  cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', pen: 'M4 20l4-1 11-11-3-3L5 16zM14 6l3 3', ribbon: 'M12 3a5 5 0 1 0 .01 0M9 12l-2 9 5-3 5 3-2-9', glass: 'M10 4a6 6 0 1 0 .01 0M15 15l5 5',
+  lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', globe: 'M12 3a9 9 0 1 0 .01 0M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18', heart: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z',
+  crown: 'M4 17l-1-9 5 4 4-7 4 7 5-4-1 9zM4 20h16' };
+function mdlArt(tier, icon, s){
+  const t = MDLT[tier] || MDLT.gold, d = MDLP[tier === 'locked' ? 'lock' : icon] || MDLP.book;
+  return '<span class="mdl" style="width:' + s + 'px;height:' + s + 'px;padding:' + Math.max(2, Math.round(s * .1)) + 'px;background:radial-gradient(circle at 35% 28%,' + t[0] + ',' + t[1] + ' 52%,' + t[2] + ')">'
+    + '<span class="mdlf" style="background:radial-gradient(circle at 50% 35%,' + t[1] + ',' + t[3] + ' 70%)"><svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:' + t[4] + '"><path d="' + d + '"/></svg></span></span>';
+}
+const MDLG = [['m', 'Milestones'], ['s', 'Big and small books'], ['g', 'Genres'], ['f', 'Just for fun']];
+let MDL = [], MDLCLUB = null, MDLX = 0, MDLSAVE = 0;
+const mdlOwner = () => SITE.mine && !SITE.demo;
+const mdlShow = () => mdlOwner() && SITE.medals !== 'off';
+const mdlWhen = d => { const p = String(d || '').split('-'); return p.length >= 2 && +p[1] ? MON[p[1] - 1] + ' ' + p[0] : /^\d{4}$/.test(p[0]) ? p[0] : ''; };
+function mdlCalc(){
+  const I = b => OL[key(b)] || {}, pg = b => b.p || I(b).p || 0, py = b => b.y || I(b).y || 0, ry = b => parseInt(String(b.d || '').slice(0, 4)) || 0;
+  const byD = (x, y) => String(x.d || '').localeCompare(String(y.d || ''));
+  const R = BOOKS.filter(b => !b.gone && b.t && b.st === 'Read').sort(byD), out = [];
+  const add = (g, id, name, icon, tier, b, why, hint, d) => { d = b ? (d !== undefined ? d : b.d || '') : ''; const w = mdlWhen(d);
+    out.push({ g, id, name, icon, tier: b ? tier : 'locked', earned: !!b, d, why: b ? why + (w ? ' · ' + w : '') : hint }); };
+  /* the book that took a running count to n (books in the order they were read) */
+  const nth = (L, n) => L.length >= n ? L[n - 1] : null;
+  const lvls = (g, id, name, icon, L, steps, word, ask) => {   // one badge, bronze/silver/gold as the count grows
+    let got = null; steps.forEach(([n, t]) => { if (L.length >= n) got = [n, t]; });
+    const nx = steps.find(([n]) => L.length < n);
+    add(g, id, name, icon, got ? got[1] : '', got ? L[got[0] - 1] : null, got ? fmt(got[0]) + ' ' + word + (nx ? ' (next: ' + fmt(nx[0]) + ')' : '') : '', ask(steps[0][0]) + ' (' + fmt(L.length) + ' so far)');
+  };
+  [[10, 'b10', 'The Very Hungry Reader', 'book', 'bronze'], [50, 'b50', 'Fifty Shades of Page', 'stack', 'silver'], [100, 'b100', 'One Hundred Years of Solitude', 'stack', 'gold'],
+   [250, 'b250', 'Around the World in 250 Books', 'globe', 'gold'], [500, 'b500', 'The Neverending Story', 'star', 'gold'], [1000, 'b1000', 'A Thousand Splendid Shelves', 'crown', 'gold']]
+    .forEach(([n, id, name, ic, t]) => add('m', id, name, ic, t, nth(R, n), fmt(n) + ' books read', 'Read ' + fmt(n) + ' books (' + fmt(R.length) + ' so far)'));
+  let sum = 0; const cross = {}; R.forEach(b => { const was = sum; sum += pg(b); [20000, 50000, 100000].forEach(n => { if (was < n && sum >= n) cross[n] = b; }); });
+  [[20000, 'p20', '20,000 Pages Under the Sea', 'book', 'bronze'], [50000, 'p50', 'Infinite Jest', 'clock', 'silver'], [100000, 'p100', 'Paul Bunyan', 'axe', 'gold']]
+    .forEach(([n, id, name, ic, t]) => add('m', id, name, ic, t, cross[n], fmt(n) + ' pages read', 'Read ' + fmt(n) + ' pages (' + fmt(sum) + ' so far)'));
+  [[400, 'big4', 'Doorstopper', 'bronze'], [600, 'big6', 'War and Peace Out', 'silver'], [1000, 'big10', 'One Does Not Simply Read 1,000 Pages', 'gold']]
+    .forEach(([n, id, name, t]) => { const b = R.find(x => pg(x) >= n); add('s', id, name, 'door', t, b, b ? b.t + ', ' + fmt(pg(b)) + ' pages' : '', 'Finish a ' + fmt(n) + '+ page book'); });
+  { const b = R.find(x => pg(x) > 0 && pg(x) < 150); add('s', 'small', 'Of Mice and Minutes', 'clock', 'bronze', b, b ? b.t + ', ' + fmt(pg(b)) + ' pages' : '', 'Finish a book under 150 pages'); }
+  const gOf = b => genresOf({ subj: b.subj || I(b).s || [] }), fav = genrePrefs().fav;
+  [['horror', 'I’m in Danger', 'ghost', 'horror books'], ['mystery', 'Elementary, My Dear', 'glass', 'mysteries'], ['scifi', 'Don’t Panic', 'rocket', 'sci-fi books'],
+   ['fantasy', 'There and Back Again', 'crown', 'fantasy books'], ['romance', 'Reader, I Married Him', 'heart', 'romances']]
+    .sort((x, y) => fav.includes(y[0]) - fav.includes(x[0]))
+    .forEach(([gid, name, ic, w]) => { const L = R.filter(b => gOf(b).includes(gid)); add('g', 'g-' + gid, name, ic, 'special', nth(L, 10), '10 ' + w, 'Read 10 ' + w + ' (' + fmt(L.length) + ' so far)'); });
+  /* months and years */
+  const mo = {}; R.forEach(b => { if (/^\d{4}-\d{2}/.test(b.d || '')) { const m = b.d.slice(0, 7); if (!mo[m]) mo[m] = b; } });
+  const yrs = {}; Object.keys(mo).forEach(m => { const y = m.slice(0, 4); (yrs[y] = yrs[y] || new Set()).add(m); });
+  { const y = Object.keys(yrs).sort().find(y => yrs[y].size === 12); add('f', 'year12', 'Twelve Angry Months', 'cal', 'gold', y ? mo[y + '-12'] : null, y ? 'A book every month of ' + y : '', 'Finish a book in every month of one year', ''); }
+  { const ms = Object.keys(mo).sort(), at = {}; let run = 0, prev = '';
+    const nextM = m => { let [y, n] = m.split('-').map(Number); n++; if (n > 12) { n = 1; y++; } return y + '-' + String(n).padStart(2, '0'); };
+    ms.forEach(m => { run = prev && nextM(prev) === m ? run + 1 : 1; prev = m; [6, 12, 24].forEach(n => { if (run >= n && !at[n]) at[n] = mo[m]; }); });
+    let best = 0, r2 = 0, p2 = ''; ms.forEach(m => { r2 = p2 && nextM(p2) === m ? r2 + 1 : 1; p2 = m; best = Math.max(best, r2); });
+    const got = [[24, 'gold'], [12, 'silver'], [6, 'bronze']].find(([n]) => at[n]), nx = [6, 12, 24].find(n => !at[n]);
+    add('f', 'streak', 'The Old Man and the Streak', 'cal', got ? got[1] : '', got ? at[got[0]] : null, got ? got[0] + ' months in a row with a finished book' + (nx ? ' (next: ' + nx + ')' : '') : '', 'Finish a book 6 months in a row (best so far: ' + best + ')'); }
+  { const b = R.find(x => /-12-25$/.test(x.d || '')); add('f', 'xmas', 'Ho Ho Hardcover', 'tree', 'special', b, 'Finished ' + (b ? b.t : '') + ' on Christmas Day', 'Finish a book on Christmas Day'); }
+  { const D = BOOKS.filter(b => !b.gone && b.t && b.st === 'DNF').sort(byD), b = D.find(x => x.d) || D[0]; add('f', 'dnf', 'Gone With the Wind', 'x', 'special', b, 'Your first DNF: ' + (b ? b.t : ''), 'Mark a book “Didn’t finish” (it happens)'); }
+  { const b = R.find(x => py(x) && ry(x) && ry(x) - py(x) >= 100); add('f', 'old', 'Great Scott!', 'clock', 'special', b, b ? b.t + ' (' + py(b) + ')' : '', 'Read a book over 100 years old'); }
+  { const b = R.find(x => py(x) && ry(x) === py(x)); add('f', 'new', 'Shut Up and Take My Money', 'star', 'special', b, b ? b.t + ', read the year it came out' : '', 'Read a book the year it came out'); }
+  { const dec = new Set(); let b = null; for (const x of R) { if (py(x)) dec.add(Math.floor(py(x) / 10)); if (dec.size >= 6) { b = x; break; } }
+    add('f', 'decades', 'Unstuck in Time', 'clock', 'special', b, 'Books from 6 different decades', 'Read books from 6 different decades (' + Math.min(dec.size, 6) + ' so far)'); }
+  { const n = {}; let b = null; for (const x of R) { const k = norm(x.a); if (!k) continue; n[k] = (n[k] || 0) + 1; if (n[k] === 10) { b = x; break; } }
+    const top = Math.max(0, ...Object.values(n)); add('f', 'fan', 'Misery (Your #1 Fan)', 'heart', 'special', b, b ? '10 books by ' + b.a : '', 'Read 10 books by one author (' + Math.min(top, 10) + ' so far)'); }
+  { const seen = new Set(R.filter(x => !ry(x)).map(x => norm(x.a))), per = {}; let b = null, d = '';
+    for (const x of R) { const y = ry(x), k = norm(x.a); if (!y || !k || seen.has(k)) continue; seen.add(k); per[y] = (per[y] || 0) + 1; if (per[y] === 10 && !b) { b = x; d = String(y); } }
+    add('f', 'newauth', 'Stranger in a Strange Land', 'globe', 'special', b, '10 new-to-you authors in ' + d, 'Read 10 new-to-you authors in one year', b ? b.d : ''); }
+  { const per = {}; let b = null, d = ''; for (const x of R) { const y = ry(x); if (!y) continue; const s = per[y] = per[y] || new Set(); gOf(x).forEach(g => s.add(g)); if (s.size >= 5 && !b) { b = x; d = String(y); } }
+    add('f', 'genres', 'Distracted Boyfriend', 'glass', 'special', b, '5+ genres in ' + d, 'Read 5 different genres in one year'); }
+  lvls('f', 'reviews', 'Much Ado About Something', 'pen', BOOKS.filter(b => !b.gone && b.t && (b.st === 'Read' || b.st === 'DNF') && String(b.v || noteOf(b) || '').trim()).sort(byD), [[10, 'bronze'], [25, 'silver'], [100, 'gold']], 'books reviewed', n => 'Write about ' + n + ' books you read');
+  if (AWD) lvls('f', 'awards', 'The Great Gatsby', 'ribbon', R.filter(b => awardsOf(b).some(e => e.w)), [[5, 'bronze'], [10, 'silver'], [25, 'gold']], 'award winners read', n => 'Read ' + n + ' award winners');
+  else add('f', 'awards', 'The Great Gatsby', 'ribbon', '', null, '', 'Read 5 award winners');
+  { let b = null; if (MDLCLUB) { const P = new Set(MDLCLUB.map(x => norm(x.t) + '|' + lastName(x.a))); b = R.find(x => P.has(norm(x.t) + '|' + lastName(x.a))); }
+    add('f', 'club', 'The Joy Book Club', 'book', 'special', b, b ? 'A book club pick: ' + b.t : '', 'Read a book club pick'); }
+  return out;
+}
+function mdlPins(){
+  const E = MDL.filter(x => x.earned), v = String(SITE.pins || '').trim();
+  if (v === 'none') return [];
+  if (!v) return E.slice().sort((x, y) => String(y.d).localeCompare(String(x.d))).slice(0, 6);
+  return v.split(',').map(id => E.find(x => x.id === id.trim())).filter(Boolean);
+}
+const mdlBtn = (x, s, attr) => '<button class="mdlb" type="button" ' + attr + ' aria-label="' + esc(x.name + '. ' + x.why) + '" data-tip="' + esc(x.name) + '" data-tip2="' + esc(x.why) + '">' + mdlArt(x.tier, x.icon, s) + '</button>';
+let MDLSEL = '';
+function mdlUpd(){
+  const pc = $('mdlrow'), ph = $('bdmdl'); if (!pc || !ph) return;
+  if (!mdlShow()) { MDL = []; pc.hidden = true; ph.hidden = true; return; }
+  if (!MDLX) { MDLX = 1;   // awards and club picks arrive later; when they do, work the medals out again without a pop-up
+    const late = ids => { mdlUpd(); mdlSeen(true, ids); };
+    if (awOn()) { const p = awLoad(); if (p) p.then(() => late(['awards'])); }
+    clubRows().then(r => { MDLCLUB = r; late(['club']); }).catch(() => {}); }
+  MDL = mdlCalc();
+  const P = mdlPins(), E = MDL.filter(x => x.earned);
+  const more = (n, lab) => n > 0 ? '<button class="mdlmore" type="button" data-mdlgo aria-label="See all badges">+' + n + '</button>' : '';
+  pc.innerHTML = P.slice(0, 10).map(x => mdlBtn(x, 28, 'data-mdlgo')).join('') + more(E.length - Math.min(P.length, 10)) + (!P.length ? '<button class="mdlmore" type="button" data-mdlgo>' + (E.length ? E.length + ' badges' : 'Badges') + '</button>' : '');
+  pc.hidden = false;
+  const sel = P.find(x => x.id === MDLSEL) || null;
+  ph.innerHTML = '<div class="bdh">BADGES</div><div class="mdlph">' + P.slice(0, 6).map(x => mdlBtn(x, 28, 'data-mdlt="' + x.id + '"' + (sel === x ? ' aria-pressed="true"' : ''))).join('')
+    + (E.length - Math.min(P.length, 6) > 0 || !P.length ? '<button class="mdlmore" type="button" data-mdlgo>' + (P.length ? '+' + (E.length - Math.min(P.length, 6)) : E.length ? E.length + ' badges' : 'See badges') + '</button>' : '') + '</div>'
+    + (sel ? '<div class="mdlinfo"><b>' + esc(sel.name) + '</b><span>' + esc(sel.why) + '</span></div>' : P.length ? '<div class="mdltip">Tap a medal to see what it was for.</div>' : '');
+  ph.hidden = false;
+}
+/* which medals this device has already seen (per shelf), so a new one gets a pop-up; the first visit just takes them all in */
+function mdlSeen(silent, only){
+  if (!mdlShow() || !SITE.id) return;
+  const all = store.get('sl_mdls', {}) || {}, had = all[SITE.id], keys = MDL.filter(x => x.earned).map(x => x.id + ':' + x.tier);
+  if (!Array.isArray(had)) { all[SITE.id] = keys; store.set('sl_mdls', all); return; }
+  const fresh = MDL.filter(x => x.earned && !had.includes(x.id + ':' + x.tier) && (!only || only.includes(x.id)));
+  if (!fresh.length) return;
+  all[SITE.id] = had.concat(fresh.map(x => x.id + ':' + x.tier)); store.set('sl_mdls', all);
+  if (!silent) mdlPop(fresh);
+}
+function mdlPop(L){
+  L = L.slice().sort((x, y) => String(y.d).localeCompare(String(x.d)));
+  const x = L[0], el = $('mdlpop'); clearTimeout(el._t);
+  el.innerHTML = '<button class="mdlpb" type="button" data-mdlgo>' + mdlArt(x.tier, x.icon, 48) + '<span><small>NEW BADGE' + (L.length > 1 ? ' · +' + (L.length - 1) + ' more' : '') + '</small><b>' + esc(x.name) + '</b><span>' + esc(x.why) + '</span></span></button><button class="x" type="button" aria-label="Close" data-mdlx>×</button>';
+  el.hidden = false; requestAnimationFrame(() => el.classList.add('in'));
+  el._t = setTimeout(mdlPopHide, 8000);
+}
+function mdlPopHide(){ const el = $('mdlpop'); el.classList.remove('in'); clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 300); }
+function mdlGo(){ mdlPopHide(); if (window.ShelfGames) window.ShelfGames.open(); show('gov'); setTimeout(() => { const s = $('mdlsec'); if (s) s.scrollIntoView({ block: 'start' }); }, 60); }
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-mdlx]')) { mdlPopHide(); return; }
+  const t = e.target.closest('[data-mdlt]'); if (t) { MDLSEL = MDLSEL === t.dataset.mdlt ? '' : t.dataset.mdlt; mdlUpd(); return; }
+  const g = e.target.closest('[data-mdlgo]'); if (!g) return;
+  if (g.closest('#bd')) bdClose(mdlGo); else mdlGo();
+});
+/* the Badges section at the bottom of the Games tab (games.js calls this) */
+async function mdlSave(k, v){
+  const D = window.ShelfDataActive;
+  try { if (!D.signedIn()) await D.signIn(); await D.setSetting(SITE.id, k, v); toast('Saved'); }
+  catch (er) { toast('Couldn’t save: ' + (er.message || er)); }
+}
+function mdlSection(host){
+  if (!mdlOwner() || !SITE.id) return;
+  let el = $('mdlsec'); if (!el) { el = document.createElement('section'); el.id = 'mdlsec'; el.className = 'mdlsec'; }
+  host.append(el);
+  const on = SITE.medals !== 'off', ph = phoneMQ.matches;
+  let h = '<div class="mdlsw"><div><b>Badges &amp; achievements</b><span>Earn medals for what you read. Turn off to hide them everywhere.</span></div>'
+    + '<button class="mdltg' + (on ? ' on' : '') + '" type="button" role="switch" aria-checked="' + on + '" aria-label="Badges on or off" id="mdltg"><span></span></button></div>';
+  if (!on) h += '<p class="mdloff">Badges are off. Nothing shows ' + (ph ? 'in your side menu' : 'under your title plate') + '.<br>Turn them back on any time; past reading still counts.</p>';
+  else {
+    if (!MDL.length) MDL = mdlCalc();
+    const E = MDL.filter(x => x.earned), P = mdlPins(), pid = new Set(P.map(x => x.id)), s = ph ? 40 : 56;
+    h += '<div class="mdlprog"><b>' + E.length + ' of ' + MDL.length + ' earned</b><div class="mdlbar"><i style="width:' + Math.round(100 * E.length / Math.max(1, MDL.length)) + '%"></i></div><span>Pinned: ' + P.length + (String(SITE.pins || '').trim() ? '' : ' (your newest, until you pin your own)') + (ph ? '. The first 6 show in your side menu.' : '. The first 10 show under your title plate.') + '</span></div>'
+      + '<div class="mdlkey"><b>HOW MEDALS WORK</b>' + [['bronze', 'stack', 'Bronze', 'First step (10 books)'], ['silver', 'stack', 'Silver', 'Next level (50 books)'], ['gold', 'stack', 'Gold', 'Top level (100 books)'], ['special', 'tree', 'Ruby', 'One-time fun badges'], ['locked', '', 'Gray', 'Still to earn']]
+        .map(k => '<div>' + mdlArt(k[0], k[1], ph ? 28 : 34) + '<span><b>' + k[2] + '</b>' + k[3] + '</span></div>').join('') + '</div>'
+      + MDLG.map(([g, title]) => { const L = MDL.filter(x => x.g === g); return L.length ? '<h3 class="mdlh">' + title.toUpperCase() + '</h3><div class="mdlgrid">' + L.map(x =>
+        '<div class="mdlc' + (x.earned ? '' : ' lk') + '">' + mdlArt(x.tier, x.icon, s) + '<div><b>' + esc(x.name) + '</b><span>' + esc(x.why) + '</span></div>'
+        + (x.earned ? '<button class="mdlpin' + (pid.has(x.id) ? ' on' : '') + '" type="button" data-pin="' + x.id + '" aria-pressed="' + pid.has(x.id) + '" aria-label="' + (pid.has(x.id) ? 'Unpin ' : 'Pin ') + esc(x.name) + '" title="' + (pid.has(x.id) ? 'Pinned: tap to unpin' : 'Pin it ' + (ph ? 'to your side menu' : 'under your title plate')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7"/></svg></button>' : '')
+        + '</div>').join('') + '</div>' : ''; }).join('')
+      + '<p class="mdlfoot">Pin = show it ' + (ph ? 'in your side menu' : 'under your title plate') + '. Badges are worked out from your spreadsheet, so past reading counts. Coming later: series, foreign-language and yearly-goal badges.</p>';
+  }
+  el.innerHTML = '<h2 class="mdltitle">Badges</h2>' + h;
+  $('mdltg').onclick = () => { SITE.medals = on ? 'off' : 'on'; MDLX = 0; mdlUpd(); if (!on) mdlSeen(true); mdlSection(host); mdlSave('medals', SITE.medals); };
+  el.querySelectorAll('[data-pin]').forEach(b => b.onclick = () => {
+    const ids = mdlPins().map(x => x.id), id = b.dataset.pin, i = ids.indexOf(id);
+    if (i >= 0) ids.splice(i, 1); else ids.push(id);
+    SITE.pins = ids.length ? ids.join(',') : 'none'; mdlUpd(); mdlSection(host);
+    clearTimeout(MDLSAVE); MDLSAVE = setTimeout(() => mdlSave('pins', SITE.pins), 900);
+  });
+}
 window.Shelf = { start,
-  ctx: () => ({ BOOKS, ALL, OL, SITE, key, esc, fmt, score, stars, rateText, color, coverHtml, blankCov, norm, lastName, store, show, hide, MON }) };
+  ctx: () => ({ BOOKS, ALL, OL, SITE, key, esc, fmt, score, stars, rateText, color, coverHtml, blankCov, norm, lastName, store, show, hide, MON, mdl: mdlOwner() && SITE.id ? { into: mdlSection } : null }) };
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=34"></script>
-<script src="js/data.js?v=34"></script>
-<script src="js/games.js?v=34"></script>
-<script src="js/setup.js?v=34"></script>
+<script src="js/import.js?v=35"></script>
+<script src="js/data.js?v=35"></script>
+<script src="js/games.js?v=35"></script>
+<script src="js/setup.js?v=35"></script>
 </body></html>
