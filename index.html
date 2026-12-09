@@ -287,10 +287,29 @@ tbody tr.rc td{background:var(--rc)!important}tbody tr.rc:hover td{filter:bright
 #lleg{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:10px 12px 8px;font-size:12.5px;color:var(--muted)}#lleg[hidden]{display:none}
 .lgb{width:290px;max-width:62vw}.lgb .gb{position:relative;height:18px;border-radius:5px;font-size:11px;font-weight:700;color:#1B1216}.lgb .gb span{position:absolute;top:2px;transform:translateX(-50%)}.lgb .gn{display:flex;justify-content:space-between;font-size:10.5px;margin-top:2px;padding:0 1px}
 .more{display:block;margin:14px auto;padding:10px 18px}.more[hidden]{display:none}
+/* v37: List mode Edit (many books at once) */
+.ltop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0 12px 0 0}.ltop>#lleg{margin-left:auto}
+#ledrow{padding:10px 0 8px 12px}#ledrow[hidden]{display:none}#ledrow .pill{min-height:38px;padding:6px 16px;font-size:13.5px}
+th.lcb,td.lcb{width:40px;padding-left:12px;padding-right:2px;text-align:center}th.lcb{cursor:default;background:var(--panel)}
+.lcb input{width:20px;height:20px;accent-color:var(--brass);cursor:pointer;vertical-align:middle;margin:0}
+body.ledit tbody tr.sel td{box-shadow:inset 0 2px 0 var(--brass),inset 0 -2px 0 var(--brass)}body.ledit tbody tr.sel td.lcb{box-shadow:inset 4px 0 0 var(--brass),inset 0 2px 0 var(--brass),inset 0 -2px 0 var(--brass)}
+#lsel{position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--panel);color:var(--ink);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+#lsel[hidden]{display:none}.lsl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.lsl b{font-size:15px;min-width:92px}.lsl .link{font-size:14px;min-height:36px}
+.lsb{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.lsb .pill{min-height:42px;padding:8px 18px}
+#lsst{min-height:42px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:600;font-size:14px;padding:6px 12px;cursor:pointer;max-width:100%}
+body.ledit .fab,body.ledit #btedge{display:none!important}body.ledit #list{padding-bottom:150px}body.ledit .toast{bottom:calc(130px + env(safe-area-inset-bottom))!important}
+#lpop{position:fixed;inset:0;z-index:25;background:rgba(8,4,2,.66);display:flex;align-items:center;justify-content:center;padding:16px}#lpop[hidden]{display:none}
+.lpbox{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px 20px 16px;width:min(440px,100%);max-height:86vh;overflow:auto;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.lpbox h3{margin:0 0 8px;font-size:18px;line-height:1.3}#lpb{font-size:14.5px;line-height:1.5;color:var(--ink)}#lpb p{margin:0 0 10px}#lpb .small{color:var(--muted)}
+.lpa{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:14px}.lpa .pill{min-height:44px;padding:8px 18px}
+@media (max-width:700px){#lsel{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}.lsl{width:100%;justify-content:space-between;gap:8px}.lsb{width:100%;display:grid;grid-template-columns:1fr auto auto;gap:6px}.lsb .pill{padding:8px 14px}#lsst{min-height:44px}
+  th.lcb,td.lcb{width:34px;padding-left:8px}.ltop{display:block;padding:0}#ledrow{padding:10px 0 0 10px;width:100%}}
 @media (max-width:700px){.hm{display:none}td{padding:8px 5px;font-size:13px}th{padding:9px 5px;font-size:12px}#lleg{justify-content:center;padding:10px 8px 8px}#lleg .lgt{display:none}.lgb{width:100%;max-width:340px}}
 </style>
-<section id="list" aria-label="Your books as a list"><div id="lleg" hidden></div><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table><button class="pill more" id="more" hidden>Show more</button></section>
+<section id="list" aria-label="Your books as a list"><div class="ltop"><div id="ledrow" hidden><button class="pill" id="ledbtn">✎ Edit</button></div><div id="lleg" hidden></div></div><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table><button class="pill more" id="more" hidden>Show more</button></section>
 <section class="rsec" id="asec" aria-live="polite" hidden></section>
+<div id="lsel" role="region" aria-label="Edit selected books" hidden><div class="lsl"><b id="lscount">0 selected</b><button class="link" id="lsall">Select all shown</button><button class="link" id="lsclr">Clear</button></div><div class="lsb"><select id="lsst" aria-label="Change status"><option value="">Change status…</option><option value="Read">Read</option><option value="Reading">Reading</option><option value="Want to read">TBR (want to read)</option><option value="DNF">Didn’t finish (DNF)</option></select><button class="pill dgr" id="lsdel">Delete</button><button class="pill hot" id="lsdone">Done</button></div></div>
+<div id="lpop" hidden><div class="lpbox" role="dialog" aria-modal="true" aria-labelledby="lpt"><h3 id="lpt"></h3><div id="lpb"></div><div class="lpa" id="lpa"></div></div></div>
 
 <style>
 .ov{position:fixed;inset:0;z-index:10;display:none;background:rgba(8,4,2,.72)}
@@ -1231,7 +1250,8 @@ function render(){
   } else {
     const lg = $('lleg'); lg.hidden = nw; if (!nw && lg.dataset.k !== SITE.rating){ lg.dataset.k = SITE.rating; const m = rmax(), g = 'linear-gradient(90deg,' + STOPS.map(x => x[1] + ' ' + x[0]*10 + '%').join(',') + ')';
       lg.innerHTML = '<span class="lgt">Rating colors</span><div class="lgb" aria-hidden="true"><div class="gb" style="background:' + g + '"><span style="left:16%">Not good</span><span style="left:55%">OK</span><span style="left:84%">Great</span></div><div class="gn">' + Array.from({length: m + 1}, (_, i) => '<i style="font-style:normal">' + i + '</i>').join('') + '</div></div>'; }
-    $('thead').innerHTML = cols.map(c => '<th data-k="' + c[0] + '"' + (c[2] ? ' class="hm"' : '') + '>' + c[1] + (sortKey === c[0] ? (sortDir < 0 ? ' ▾' : ' ▴') : '') + '</th>').join('');
+    const ed = ledOn(), allOn = ed && shown.length > 0 && shown.every(b => SEL.has(b.i));
+    $('thead').innerHTML = (ed ? '<th class="lcb"><input type="checkbox" id="lsallcb" aria-label="Select all shown"' + (allOn ? ' checked' : '') + '></th>' : '') + cols.map(c => '<th data-k="' + c[0] + '"' + (c[2] ? ' class="hm"' : '') + '>' + c[1] + (sortKey === c[0] ? (sortDir < 0 ? ' ▾' : ' ▴') : '') + '</th>').join('');
     $('tbody').innerHTML = shown.slice(0, listLimit).map(b => { const s = score(b);
       if (nx){ const pr = predict(b); return '<tr data-b="' + b.i + '" data-lk="' + esc(key(b)) + '"><td class="d">' + esc(dFmt(b.added)) + '</td><td class="t">' + esc(b.t) + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + libw(b) + '</td><td>' + esc(b.a)
         + '</td><td class="r" style="background:' + color(pr.v) + '">' + rateText(pr.v) + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>'; }
@@ -1239,8 +1259,11 @@ function render(){
         + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>';
       return '<tr data-b="' + b.i + '"' + (s !== null ? ' class="rc" style="--rc:' + color(s) + '"' : '') + '><td class="d">' + esc(b.d ? dShort(b) : '') + '</td><td class="t">' + esc(b.t) + (b.f ? '<span class="fst" title="Favorite" aria-label="Favorite">⭐</span>' : '') + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + '</td><td>' + esc(b.a)
         + '</td><td class="r">' + rateMine(s) + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>'; }).join('');
+    if (ed) $('tbody').querySelectorAll('tr[data-b]').forEach(tr => { const on = SEL.has(+tr.dataset.b); tr.classList.toggle('sel', on);
+      tr.insertAdjacentHTML('afterbegin', '<td class="lcb"><input type="checkbox" tabindex="-1" aria-label="Select ' + esc(ALL[tr.dataset.b].t) + '"' + (on ? ' checked' : '') + '></td>'); });
     $('more').hidden = shown.length <= listLimit;
   }
+  ledUpd();
   asDraw(); bUpd();
 }
 
@@ -2080,7 +2103,7 @@ async function setStatus(b, ch){
   if (ch.st === 'Read' || ch.st === 'DNF'){ b.d = ch.d; if (ch.st === 'DNF') b.r = 0; else if (ch.r != null) b.r = ch.r; else delete b.r; b.f = ch.f ? 1 : 0; if (ch.v) b.v = ch.v; }
   rebuild();
 }
-function selectTab(t){ if (TAB === t) return; TAB = t; [...$('tabs').children].forEach(x => { const on = x.dataset.tab === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); cycLabel();
+function selectTab(t){ if (TAB === t) return; TAB = t; SEL.clear(); [...$('tabs').children].forEach(x => { const on = x.dataset.tab === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); cycLabel();
   sortKey = t === 'next' ? 'match' : t === 'now' ? 'added' : 'date'; sortDir = -1; if (t !== 'recs') setSorts(); listLimit = 200; render(); setBarH(); }
 const readFields = pre => '<div class="rf"><div class="fld when">Date finished <small style="display:inline;margin:0">(optional)</small><div class="dwhen">'
   + '<input type="date" id="' + pre + 'd" max="' + today() + '" aria-label="Date finished"><span>or</span><input class="yr" id="' + pre + 'y" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Just the year"></div></div>'
@@ -2420,7 +2443,7 @@ function impCheck(r){
     $('dbody').querySelectorAll('[data-exname]').forEach(c => c.onchange = () => { const t = EX.tags[c.dataset.exname]; t.hash = ShelfImport.hashOf(c.value.replace(/^#/, '')); keep(draw); });
     if ($('exhl')) $('exhl').onchange = e => { EX.hlOn = e.target.checked; keep(draw); };
     $('impback').onclick = importPanel;
-    const RP = { fill: fills, ex: EX };   // one plan per screen, so “Try again” carries on without doubles
+    const RP = { fill: fills, ex: EX, src: r.name };   // one plan per screen, so “Try again” carries on without doubles
     if ($('impsave')) $('impsave').onclick = () => impRun(RP, add);
   };
   /* v19 Libby extras: tags → #hashtags, highlights → private notes (counted against your shelf; books being added are matched after they're added) */
@@ -2457,6 +2480,7 @@ async function impRun(plan, add){
       say('Adding books… ' + fmt(plan.added) + ' of ' + fmt(plan.added + add.length));
       const chunk = add.slice(0, 400).map(b => ({ ...b, v: '', added: b.added || today() })), row = await D.addBooks(SITE.id, chunk);
       chunk.forEach((b, j) => { b.row = row + j; b.i = ALL.length; ALL.push(b); if (add[j].v) plan.rv.push([b, add[j].v]); });
+      (plan.made = plan.made || []).push(...chunk);
       add.splice(0, chunk.length); plan.added += chunk.length;
     }
     let noted = 0;
@@ -2476,6 +2500,7 @@ async function impRun(plan, add){
       }
       plan.noted = true; noted = todo.size;
     }
+    if (plan.made && plan.made.length && !plan.rec) { plan.rec = 1; impRecord(plan.made, plan.src); }
     recsReset(); rebuild();
     $('dbody').innerHTML = !plan.added && !plan.fill.length && !noted ? '<p class="ok"><b>Nothing new.</b> Everything in ' + (plan.ex ? 'those files' : 'that file') + ' was already on your shelf and in your notes.</p><div class="acts"><button class="pill hot" data-close>See my shelf</button></div>' : '<p class="ok"><b>Done.</b> Added ' + fmt(plan.added) + ' book' + (plan.added === 1 ? '' : 's') + ' and filled in ' + fmt(plan.fill.length) + '.' + (noted ? ' Updated ' + fmt(noted) + ' private note' + (noted === 1 ? '' : 's') + '.' : '') + ' They’re in your spreadsheet now.</p>'
       + (plan.added ? '<p class="small">New books need their covers and descriptions: <button class="link" data-gofill="1">Fill in my books</button> looks them all up at once.</p>' : '') + '<div class="acts"><button class="pill hot" data-close>See my shelf</button></div>';
@@ -2991,7 +3016,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '36';
+const VERSION = '37';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -3152,6 +3177,8 @@ function look(){
     ['How do I change backups, or back up right now?', 'Open Settings → Backups. Pick Off, Daily, Weekly or Monthly. “Back up now” makes a copy straight away, and “Open backups folder” shows your copies in Google Drive. Backups need you to be signed in. If you aren’t, the pop-up says a backup is due; tap “Back up now” and sign in.'],
     ['Do my phone and my computer each make their own backups?', 'No. There’s one set of backups for your shelf. Whichever phone or computer opens your shelf first when a backup is due makes it, and the others see it. The time of the last backup is kept on the Settings tab of your spreadsheet (“Last backup”). The site fills it in, so leave it as it is.'],
     ['How do I get my books back from a backup?', 'For a recent mistake, the quickest fix is usually Google’s own history: in your spreadsheet, File → Version history → See version history, pick a time before the mistake, then “Restore this version”.<br><br>To use a Shelf Life backup instead: open Settings → Backups → Open backups folder, and open the copy named after your shelf with the date you want. Copy the rows you need from its Books tab and paste them into the same rows of your real spreadsheet.<br><br>To bring back everything, select the whole Books tab in the backup (click the corner square), copy, and paste into cell A1 of the Books tab in your real spreadsheet. <br><br>Keep books in the same rows, because private notes follow row numbers. Private notes have their own backup copy and come back the same way. Always paste into your real spreadsheet: your site doesn’t read the backup copies.', 1],
+    ['How do I change or delete lots of books at once?', 'Switch to List mode, then tap “✎ Edit”. A box shows next to every book: tick the ones you want (or “Select all shown”, which takes every book in the list you’re looking at, after any search). Then use “Change status” to move them all to Read, Reading, TBR or Didn’t finish, or “Delete” to take them off your shelf. Books moved to Read keep their date read, or stay blank if they had none, so you can fill dates in later. Before you start, Shelf Life offers to make a backup, which is worth a tap before a big change. Deleting asks once more, then empties those rows in your spreadsheet, the same as deleting one book.'],
+    ['I imported the wrong books. Can I undo it?', 'Yes, for a day. Shelf Life remembers your last import (on the Settings tab of your spreadsheet, “Last import”). Open List mode and tap “✎ Edit” within 24 hours, and it asks if you want to undo that import. It only removes the books that import added, and keeps any you’ve changed since (a new rating, status or review). Books the import only filled in stay as they are. After a day, or for older imports, use Edit to select and delete them yourself, or get your books back from a backup.'],
     ['What if my Google Drive is full?', 'Google won’t allow a new copy, so that backup is skipped and the site tells you. Your old backups are kept (Shelf Life never deletes backups to make room), and it tries again the next day. A full Drive can also stop Google from saving changes to your spreadsheet, so it’s worth freeing up some space.'],
     ['Why did my backups stop?', 'If the site sees something that looks wrong with your spreadsheet, like a lot of books gone at once, it shows a warning and pauses automatic backups, so they don’t copy a broken sheet over your good ones. Tap “It’s fine” if you made the change yourself, and backups start again. If you didn’t, get your books back first (see “How do I get my books back from a backup?”). Backups also don’t run while you’re offline, on a saved copy of your shelf, or when they’re turned off in Settings.'],
     ['What does “Since your last visit” mean?', 'Each time you open your shelf, a small pop-up near the top says what changed. Shelf Life compares your spreadsheet with how it looked the last time you opened it on that phone or computer, and lists it: books added, changed, removed, or moved to another row (like after sorting the sheet). Changes you make on the site don’t count. If something looks wrong, like a lot of books gone at once, you get a warning with a link to your backups, and automatic backups wait until you say it’s fine, so they don’t copy a broken sheet.'],
@@ -3197,7 +3224,7 @@ addEventListener('popstate', () => { if (PUSHED){ PUSHED = false; closeAll(); } 
 document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-close]')) hide(); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
 function setBarH(){ fitTabs(); document.documentElement.style.setProperty('--barh', document.querySelector('.bar').offsetHeight + 'px'); }
-function setView(l){ LIST = l; store.set('sl_view', l); document.body.classList.toggle('list', l); $('viewbtn').textContent = l ? 'Gallery' : 'List Mode'; $('mview').textContent = l ? 'Gallery' : 'List mode'; listLimit = 200; render(); setBarH(); }
+function setView(l){ LIST = l; if (!l) LEDIT = false; store.set('sl_view', l); document.body.classList.toggle('list', l); $('viewbtn').textContent = l ? 'Gallery' : 'List Mode'; $('mview').textContent = l ? 'Gallery' : 'List mode'; listLimit = 200; render(); setBarH(); }
 
 setSorts();
 $('sort').onchange = e => { const p = e.target.value.split('|'); sortKey = p[0]; sortDir = Number(p[1]); render(); };
@@ -3273,8 +3300,8 @@ $('grid').addEventListener('click', e => { if (e.target.closest('#addtile')) { i
   const t = e.target.closest('.tile[data-b],.nrc[data-b]'); if (t) detail(ALL[t.dataset.b]); });
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b || b.dataset.tab === TAB) return;
   selectTab(b.dataset.tab); scrollTo(0, Math.min(scrollY, document.querySelector('header').offsetHeight)); });
-$('tbody').addEventListener('click', e => { const t = e.target.closest('tr'); if (t) detail(ALL[t.dataset.b]); });
-$('thead').addEventListener('click', e => { const t = e.target.closest('th'); if (!t) return; const k = t.dataset.k;
+$('tbody').addEventListener('click', e => { const t = e.target.closest('tr'); if (!t) return; if (ledOn()) { e.preventDefault(); ledTog(t); return; } detail(ALL[t.dataset.b]); });
+$('thead').addEventListener('click', e => { const t = e.target.closest('th'); if (!t) return; if (t.classList.contains('lcb')) { ledAll(!shown.every(b => SEL.has(b.i))); return; } const k = t.dataset.k;
   if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === 'title' || k === 'author') ? 1 : -1; } render(); });
 $('dbody').addEventListener('click', e => {
   const aq = e.target.closest('[data-awq]'); if (aq && OPEN) { const b = OPEN; hide(); awSearch(aq.dataset.awq, tabOf(b.st)); return; }
@@ -3339,7 +3366,7 @@ function start(list, site){
   if (site.demo) note.push('Preview with sample data: Daniel’s Book Diary.');
   if (!site.mine && !site.demo) note.push('<a href="' + esc(location.pathname) + '" style="color:var(--brass);font-weight:700">Make your own Shelf Life</a>');
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
-  SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote();
+  SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
   $('ver').textContent = 'v' + VERSION; $('ver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
@@ -3724,13 +3751,153 @@ function mdlSection(host){
     clearTimeout(MDLSAVE); MDLSAVE = setTimeout(() => mdlSave('pins', SITE.pins), 900);
   });
 }
+/* ---------- v37: List mode Edit (many books at once) + undo a recent import ----------
+   Owner only, not on saved copies or the demo. Edit puts a tick box on every row; the bar at the bottom changes status or deletes.
+   Deleting empties rows the same way one Delete does (rows never move; private notes in those rows are emptied too).
+   The last import is kept on the Settings tab ("Last import": when|count|first-last rows|source|state|check), where check is a
+   short code per imported row so undo only removes rows that still hold the book exactly as it was imported. */
+let LEDIT = false; const SEL = new Set();
+const ledOk = () => !!(SITE.mine && SITE.id && !SITE.demo && !COPYAT && LIST && TAB !== 'recs');
+const ledOn = () => LEDIT && ledOk();
+function ledUpd(){
+  const ok = ledOk(), on = ok && LEDIT; $('ledrow').hidden = !ok || on; $('lsel').hidden = !on; document.body.classList.toggle('ledit', on);
+  if (!on) return;
+  const n = SEL.size; $('lscount').textContent = fmt(n) + ' selected'; $('lsdel').disabled = !n; $('lsst').disabled = !n;
+  $('lsall').textContent = 'Select all ' + fmt(shown.length) + ' shown'; $('lsall').hidden = !shown.length || shown.every(b => SEL.has(b.i)); $('lsclr').hidden = !n;
+  const cb = $('lsallcb'); if (cb) cb.checked = shown.length > 0 && shown.every(b => SEL.has(b.i));
+}
+function ledTog(tr){ const i = +tr.dataset.b; if (SEL.has(i)) SEL.delete(i); else SEL.add(i); const on = SEL.has(i);
+  tr.classList.toggle('sel', on); const c = tr.querySelector('.lcb input'); if (c) c.checked = on; ledUpd(); }
+function ledAll(on){ shown.forEach(b => on ? SEL.add(b.i) : SEL.delete(b.i)); render(); }
+function ledStop(){ LEDIT = false; SEL.clear(); render(); }
+/* a small pop-up with buttons; resolves with the button's key (null for cancel / Escape / tap outside) */
+function lAsk(title, html, btns){
+  return new Promise(res => {
+    const el = $('lpop'); $('lpt').textContent = title; $('lpb').innerHTML = html;
+    $('lpa').innerHTML = btns.map(([k, t, c]) => '<button class="pill' + (c ? ' ' + c : '') + '" data-lp="' + k + '">' + esc(t) + '</button>').join('');
+    const done = v => { el.hidden = true; el.onclick = null; document.removeEventListener('keydown', esc1, true); res(v); };
+    const esc1 = e => { if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
+    el.onclick = e => { const b = e.target.closest('[data-lp]'); if (b) done(b.dataset.lp === 'no' ? null : b.dataset.lp); else if (e.target === el) done(null); };
+    document.addEventListener('keydown', esc1, true); el.hidden = false;
+    const f = $('lpa').querySelector('.hot,.dgr') || $('lpa').firstChild; if (f) setTimeout(() => f.focus(), 30);
+  });
+}
+const titlesLine = L => { const t = L.slice(0, 3).map(b => '“' + esc(b.t) + '”'); return t.join(', ') + (L.length > 3 ? ' and ' + fmt(L.length - 3) + ' more' : ''); };
+/* Edit button: (undo a recent import?) → make a backup first? → tick boxes */
+async function ledStart(){
+  if (!ledOk() || noNet()) return;
+  const rec = impRec(), D = window.ShelfDataActive;
+  let undo = false;
+  if (rec && rec.state === 'open' && Date.now() - rec.at < 24 * HR && store.get('sl_impno_' + SITE.id, 0) !== rec.at) {
+    const a = await lAsk('Undo your recent import?', '<p>We noticed you recently imported ' + plural(rec.n, 'book') + (rec.src ? ' from ' + esc(rec.src) : '') + ' (' + esc(ago(rec.at)) + '). Do you want to undo that import?</p><p class="small">Only the books that import added are removed. Books you’ve changed since are kept.</p>',
+      [['no', 'No'], ['yes', 'Yes, undo it', 'hot']]);
+    if (a === 'yes') undo = true;
+    else { store.set('sl_impno_' + SITE.id, rec.at); impSetState(rec, 'kept'); }
+  }
+  const bk = await lAsk('Make a backup first?', '<p>A copy of your spreadsheet and private notes goes to your “Shelf Life backups” folder in Google Drive, so you can get your books back if a change goes wrong.</p>', [['no', 'Not now'], ['yes', 'Yes, back up', 'hot']]);
+  if (bk === 'yes') {
+    const before = bkS().at || 0; toast('Backing up…');
+    if (D && D.backupNow) await bkTick(true);
+    const ok = (bkS().at || 0) > before;
+    await lAsk(ok ? 'Backup done' : 'Backup didn’t work', ok ? '<p>Your books are backed up in Google Drive.</p>' : '<p>' + esc(BK.err && BK.err !== 'full' ? 'Google said: ' + BK.err : BK.err === 'full' ? 'Your Google Drive is full, so no copy was made.' : 'No copy was made.') + ' You can still go ahead, or try again later from Settings → Backups.</p>', [['ok', 'OK', 'hot']]);
+  }
+  LEDIT = true; SEL.clear(); render();
+  if (undo) await impUndo(rec);
+}
+/* Change the status of every selected book. Read keeps its date read (blank if none). */
+async function ledStatus(st){
+  const L = [...SEL].map(i => ALL[i]).filter(b => b && !b.gone && b.row && b.st !== st);
+  if (!L.length) { toast('They’re all ' + (st === 'DNF' ? 'marked didn’t finish' : 'on ' + PLACE[st]) + ' already'); return; }
+  if (noNet()) return;
+  const sel = $('lsst'); sel.disabled = true;
+  try {
+    const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn();
+    const ups = [];
+    L.forEach(b => { ups.push({ cell: 'G' + b.row, values: [st === 'DNF' ? 'Read' : st] });
+      if (st === 'DNF') ups.push({ cell: 'F' + b.row, values: ['DNF'] }, { cell: 'K' + b.row, values: [''] });
+      else if (b.st === 'DNF') ups.push({ cell: 'F' + b.row, values: [''] }); });
+    for (let i = 0; i < ups.length; i += 450) await D.saveCells(SITE.id, ups.slice(i, i + 450));
+    L.forEach(b => { if (st === 'DNF') { b.r = 0; b.f = 0; } else if (b.st === 'DNF') delete b.r; b.st = st; });
+    SEL.clear(); rebuild();
+    toast('Moved ' + plural(L.length, 'book') + ' to ' + (st === 'DNF' ? 'Didn’t finish' : PLACE[st]));
+  } catch (er) { toast('Couldn’t change them: ' + er.message); }
+  sel.disabled = false; sel.value = '';
+}
+/* Empty these books' rows (and their private notes). Returns how many were deleted. */
+async function ledClear(L){
+  const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn();
+  if (NST !== 'ok' && NOTES !== null) await notesLoad(true).catch(() => {});
+  for (let i = 0; i < L.length; i += 400) {
+    const part = L.slice(i, i + 400), nts = part.filter(b => noteOf(b));
+    if (nts.length && NID) { try { await D.saveNotes(NID, nts.map(b => ({ row: b.row, b, text: '' }))); nts.forEach(b => { delete NOTES[b.row]; }); store.set(ncKey(), NOTES); } catch (er) {} }
+    const rows = part.map(b => b.row);
+    if (D.clearRows) await D.clearRows(SITE.id, rows); else for (const r of rows) await D.clearRow(SITE.id, r);
+    part.forEach(b => { b.gone = 1; SEL.delete(b.i); });
+  }
+  return L.length;
+}
+async function ledDelete(){
+  const L = [...SEL].map(i => ALL[i]).filter(b => b && !b.gone && b.row); if (!L.length) return;
+  const nn = L.filter(b => noteOf(b)).length;
+  const a = await lAsk('Are you sure you want to delete ' + plural(L.length, 'book') + '?', '<p>' + titlesLine(L) + '.</p><p class="small">They come off your shelf and their rows in your spreadsheet are emptied, with their ratings and reviews' + (nn ? ' and ' + plural(nn, 'private note') : '') + '.</p>',
+    [['no', 'Cancel'], ['yes', 'Delete ' + plural(L.length, 'book'), 'dgr']]);
+  if (a !== 'yes' || noNet()) return;
+  const btn = $('lsdel'); btn.disabled = true; btn.textContent = 'Deleting…';
+  let n = 0;
+  try { n = await ledClear(L); toast('Deleted ' + plural(n, 'book')); }
+  catch (er) { toast('Couldn’t delete them: ' + er.message); }
+  btn.textContent = 'Delete'; rebuild();
+}
+/* ----- the import record ----- */
+const impSig = b => { const st = b.st || 'Read', r = st === 'DNF' || b.r === '' || b.r == null || !isFinite(+b.r) ? '' : Math.round(+b.r * 10);
+  const s = [norm(b.t), norm(b.a), st, r, String(b.v || '').trim()].join('|'); let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36).padStart(7, '0').slice(-5); };
+function impRecord(made, src){
+  const rows = made.map(b => b.row), first = Math.min(...rows), last = Math.max(...rows);
+  const byRow = {}; made.forEach(b => { byRow[b.row] = impSig(b); });
+  const chk = last - first < 9000 ? Array.from({ length: last - first + 1 }, (_, j) => byRow[first + j] || '-----').join('') : '';
+  const val = [new Date().toISOString(), made.length, first + '-' + last, String(src || 'a file').replace(/\|/g, '/').slice(0, 80), 'open', chk].join('|');
+  SITE.lastimp = val; const D = window.ShelfDataActive; if (D && D.setSetting) D.setSetting(SITE.id, 'lastimp', val).catch(() => {});
+}
+function impRec(){
+  const p = String(SITE.lastimp || '').split('|'); if (p.length < 5) return null;
+  const at = Date.parse(p[0]), n = +p[1], m = (p[2] || '').match(/^(\d+)-(\d+)$/); if (!at || !m) return null;
+  return { at, n, first: +m[1], last: +m[2], src: p[3], state: p[4], chk: p[5] || '', raw: p };
+}
+function impSetState(rec, state){ const p = rec.raw.slice(); p[4] = state; SITE.lastimp = p.join('|'); rec.state = state;
+  const D = window.ShelfDataActive; if (D && D.setSetting) D.setSetting(SITE.id, 'lastimp', SITE.lastimp).catch(() => {}); }
+async function impUndo(rec){
+  const L = [], kept = [];
+  for (let r = rec.first; r <= rec.last; r++) {
+    const b = ALL.find(x => x.row === r && !x.gone); if (!b) continue;
+    const want = rec.chk ? rec.chk.substr((r - rec.first) * 5, 5) : '';
+    if (rec.chk && want === '-----') continue;          // not part of that import
+    if (!rec.chk || impSig(b) === want) L.push(b); else kept.push(b);
+  }
+  if (!L.length) { await lAsk('Nothing to undo', '<p>' + (kept.length ? 'All ' + plural(kept.length, 'book') + ' from that import have been changed since, so they were kept.' : 'The books from that import are already gone.') + '</p>', [['ok', 'OK', 'hot']]); impSetState(rec, 'undone'); return; }
+  const a = await lAsk('Delete these ' + plural(L.length, 'book') + '?', '<p>' + titlesLine(L) + '.</p>' + (kept.length ? '<p class="small">' + plural(kept.length, 'book') + ' from that import ' + (kept.length === 1 ? 'was' : 'were') + ' changed since (' + titlesLine(kept) + '), so ' + (kept.length === 1 ? 'it stays' : 'they stay') + '.</p>' : '') + '<p class="small">Their rows in your spreadsheet are emptied.</p>',
+    [['no', 'Cancel'], ['yes', 'Delete ' + plural(L.length, 'book'), 'dgr']]);
+  if (a !== 'yes') return;
+  if (noNet()) return;
+  toast('Undoing the import…');
+  try { const n = await ledClear(L); impSetState(rec, 'undone'); recsReset(); rebuild();
+    toast('Import undone: removed ' + plural(n, 'book') + (kept.length ? ', kept ' + fmt(kept.length) + ' you changed' : '')); }
+  catch (er) { rebuild(); toast('Couldn’t undo it: ' + er.message); }
+}
+$('ledbtn').onclick = ledStart;
+$('lsdone').onclick = ledStop;
+$('lsclr').onclick = () => { SEL.clear(); render(); };
+$('lsall').onclick = () => ledAll(true);
+$('lsdel').onclick = ledDelete;
+$('lsst').onchange = e => { const v = e.target.value; if (v) ledStatus(v); };
+
 window.Shelf = { start,
   ctx: () => ({ BOOKS, ALL, OL, SITE, key, esc, fmt, score, stars, rateText, color, coverHtml, blankCov, norm, lastName, store, show, hide, MON, mdl: mdlOwner() && SITE.id ? { into: mdlSection } : null }) };
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=36"></script>
-<script src="js/data.js?v=36"></script>
-<script src="js/games.js?v=36"></script>
-<script src="js/setup.js?v=36"></script>
+<script src="js/import.js?v=37"></script>
+<script src="js/data.js?v=37"></script>
+<script src="js/games.js?v=37"></script>
+<script src="js/setup.js?v=37"></script>
 </body></html>
