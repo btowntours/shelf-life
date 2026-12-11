@@ -327,6 +327,6 @@
   else if (params.has('app') && store.get('sl_last', '')) openShelf(store.get('sl_last', ''));   // opened from the home screen
   else landing();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'))
-    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}));   // v39: check for a new version every visit
   window.ShelfSetup = { landing, SOURCES, homeHow, bindHome, DEV, startOver: () => { store.set('sl_mine', null); landing(); } };
 })();
