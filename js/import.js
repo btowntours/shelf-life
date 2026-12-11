@@ -222,7 +222,12 @@
   }
   const NAMES = { goodreads: 'Goodreads', storygraph: 'StoryGraph', generic: 'your spreadsheet', libby: 'Libby' };
   function importText(text, hint) {
-    if (hint === 'list') return { kind: 'list', name: 'your list', books: fromList(text).filter(b => b.t) };
+    if (hint === 'list') {
+      // v38: a whole export pasted into the list box (an iPhone shows the Goodreads file as text) reads as the export, with ratings and dates
+      const pr = /,/.test(String(text || '').split(/\r?\n/)[0] || '') ? parseCSV(text) : [];
+      if (pr.length >= 2) { const k = detect(pr); if (k === 'goodreads' || k === 'storygraph') return importText(text); }
+      return { kind: 'list', name: 'your list', books: fromList(text).filter(b => b.t) };
+    }
     const lev = libbyEvents(text);
     if (lev) return { kind: 'libby', name: NAMES.libby, books: fromLibby(lev) };
     if (/^\s*[\[{]/.test(String(text || ''))) return { kind: 'list', name: 'that file', books: [] };

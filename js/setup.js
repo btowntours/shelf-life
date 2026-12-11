@@ -9,6 +9,41 @@
   const params = new URLSearchParams(location.search);
   let Data = window.ShelfData;
 
+  /* v38: which phone, and is this already the home screen app? iPads that say "Mac" are caught by touch. */
+  const UA = navigator.userAgent || '';
+  const DEV = { ios: /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android: /Android/i.test(UA) };
+  DEV.app = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+  if (params.has('ios')) DEV.ios = true, DEV.android = false;           // for testing on a computer
+  if (params.has('android')) DEV.android = true, DEV.ios = false;
+  let PROMPT = null;                                                     // Chrome's own "install" prompt, when it offers one (Android, computers)
+  addEventListener('beforeinstallprompt', e => { PROMPT = e; document.querySelectorAll('[data-hsinstall]').forEach(b => { b.hidden = false; }); });
+  addEventListener('appinstalled', () => { PROMPT = null; document.querySelectorAll('[data-hsinstall]').forEach(b => { b.hidden = true; }); });
+  const SHARE_ICON = '<svg class="hsi" viewBox="0 0 24 24" width="22" height="22" aria-label="Share button" role="img"><path d="M12 3v12M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 10H6.5a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8a1.5 1.5 0 0 0-1.5-1.5h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  /* How to put the site on the home screen, for this device */
+  function homeHow() {
+    if (DEV.app()) return '<p class="hsok">✓ You’re already using Shelf Life from your home screen.</p>';
+    const btn = '<p><button class="pill hot" data-hsinstall' + (PROMPT ? '' : ' hidden') + '>Add to home screen</button></p>';
+    if (DEV.ios) return '<ol class="hs">'
+      + '<li>Tap the <b>Share</b> button <span class="hsib">' + SHARE_ICON + '</span>. In Safari it’s in the bar at the bottom of the screen (if you only see <b>•••</b> there, tap that first, then <b>Share</b>). In Chrome, it’s at the top, next to the address.</li>'
+      + '<li>Scroll down the list and tap <b>Add to Home Screen</b>.<br><small>Not “Add to Favorites” or “Add Bookmark”: those only save a bookmark inside Safari, with no icon.</small></li>'
+      + '<li>Tap <b>Add</b> at the top. Shelf Life’s icon is now on your home screen and opens full screen, like an app.</li></ol>'
+      + '<p class="small">The first time you open it from the icon, tap <b>Open my shelf</b> and sign in once. iPhones keep home screen apps separate from Safari, so it doesn’t know you yet.</p>';
+    if (DEV.android) return btn + '<ol class="hs"><li>Tap <b>⋮</b> at the top right of Chrome (in Samsung Internet, tap <b>≡</b> at the bottom).</li><li>Tap <b>Add to Home screen</b> (it may say <b>Install app</b>), then <b>Add</b> or <b>Install</b>.</li></ol>';
+    return btn + '<p>On your phone, open your shelf’s link and come here again: Settings → Your shelf → <b>Add to your home screen</b> shows the steps for that phone.</p>'
+      + '<p class="small">On this computer: in Chrome or Edge, click the install icon at the right end of the address bar, or press <b>Ctrl+D</b> (<b>⌘+D</b> on a Mac) to bookmark it.</p>';
+  }
+  function bindHome(root) {
+    (root || document).querySelectorAll('[data-hsinstall]').forEach(b => b.onclick = async () => {
+      if (!PROMPT) { b.hidden = true; return; }
+      try { await PROMPT.prompt(); await PROMPT.userChoice; } catch (e) {}
+      PROMPT = null; b.hidden = true;
+    });
+  }
+  /* "Copy address" buttons anywhere on the page */
+  document.addEventListener('click', e => { const c = e.target.closest('[data-copy]'); if (!c) return; e.preventDefault();
+    const t = c.dataset.copy, ok = () => { c.textContent = 'Copied'; setTimeout(() => { c.textContent = 'Copy address'; }, 2500); };
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(ok, () => { try { const i = document.createElement('textarea'); i.value = t; document.body.appendChild(i); i.select(); document.execCommand('copy'); i.remove(); ok(); } catch (er) {} }); });
+
   /* ?mock=1 runs the whole flow with a pretend Google, for testing on any computer */
   if (params.has('mock')) {
     Data = {
@@ -51,8 +86,7 @@
   const BFONTS = { clean: ['Clean', 'Inter,Arial,sans-serif', 'Inter'], bookish: ['Bookish', 'Literata,Georgia,serif', 'Literata'], easy: ['Easy-read', "'Atkinson Hyperlegible',Arial,sans-serif", 'Atkinson Hyperlegible'] };
   const RATES = { stars10: ['10 stars', '★★★★★★★☆☆☆'], stars5: ['5 stars', '★★★★☆'], num: ['Number', '7.5 / 10'], thumbs: ['Thumbs', '👍 👎'] };
   const SOURCES = {
-    goodreads: ['Goodreads', 'Your whole Goodreads library, with ratings, dates, shelves and reviews.',
-      '<ol><li>Open <a href="https://www.goodreads.com/review/import" target="_blank" rel="noopener">Goodreads’ Import and export page</a>. It opens in a new tab, so this page stays put. Sign in if it asks.</li><li><b>On a phone:</b> if the Goodreads app opens instead of your browser, its download link won’t work. Open the page in a private (Incognito) tab, which keeps it in the browser, or use a computer. If you don’t see an <b>Export Library</b> button, turn on <b>Desktop site</b> in the browser menu (⋮).</li><li><small><b>Tip:</b> on many Android phones you can long-press that link and open it in split screen, so you can export and come back here without switching apps.</small></li><li>Tap <b>Export Library</b>. A big library can take a minute: wait for a dated link (“Your export from …”) to appear, then tap it to save the file.</li><li>Come back to this tab and pick the file below. It’s usually in Downloads, named goodreads_library_export.csv.</li></ol>'],
+    goodreads: ['Goodreads', 'Your whole Goodreads library, with ratings, dates, shelves and reviews.', ''],
     storygraph: ['StoryGraph', 'Your StoryGraph books, with star ratings, read status and reviews.',
       '<ol><li>Open <a href="https://app.thestorygraph.com/" target="_blank" rel="noopener">The StoryGraph</a> in a new tab, open your profile menu and tap <b>Manage Account</b>.</li><li>Scroll to <b>Manage Your Data</b> and tap <b>Export StoryGraph Library</b>.</li><li>A big library can take a few minutes. When the file is ready, save it, then pick it below.</li></ol>'],
     libby: ['Libby', 'Everything you’ve borrowed from your library in Libby. You choose which ones you finished.',
@@ -60,9 +94,24 @@
       + '<p class="small"><b>Highlights and tags too:</b> in Import more books you can pick several Libby files at once. Add a book’s Reading Journey (open the book’s Reading Journey → Actions → Export Reading Data → Data) and its highlights and notes go into that book’s private note. Add a tag (Tags → pick a tag → Actions → Export Tag) and the tag becomes a #hashtag on its books.</p>'],
     csv: ['Another spreadsheet', 'Your own list in Google Sheets, Excel or anything that saves a CSV file.',
       '<ol><li>In your spreadsheet, choose <b>File → Download → CSV</b> (Excel: <b>Save As → CSV</b>).</li><li>Pick the file below. Shelf Life looks for columns like Title, Author, Rating, Date read, Status, Series and Review.</li></ol>'],
-    list: ['Paste a list', 'Type or paste titles, one per line. Add “by Author” to help find covers.', ''],
+    list: ['Paste a list', 'Type or paste titles, one per line. Add “by Author” to help find covers. A pasted Goodreads export works too.', ''],
     empty: ['Start empty', 'Begin with a fresh shelf and add books as you read them.', '']
   };
+  /* v38: Goodreads steps for the phone you're on (iPhones download differently, and the Goodreads app grabs links) */
+  const GR_URL = 'https://www.goodreads.com/review/import';
+  SOURCES.goodreads[2] = (() => {
+    const link = '<a href="' + GR_URL + '" target="_blank" rel="noopener">Goodreads’ Import and export page</a>';
+    if (DEV.ios) return '<p class="small" style="margin-top:0"><b>Steps for iPhone.</b> These are for Safari. A computer is quicker if you have one handy.</p><ol>'
+      + '<li>Open ' + link + '. It opens in a new tab. Sign in if it asks.<br><small>If the Goodreads app opens instead, come back here, tap <button class="link" data-copy="' + GR_URL + '">Copy address</button>, and paste it into Safari’s address bar. A typed address always stays in Safari.</small></li>'
+      + '<li>If you don’t see an <b>Export Library</b> button, tap the page menu at the left of the address bar (<b>aA</b>, or <b>•••</b> on newer iPhones) and choose <b>Request Desktop Website</b>.</li>'
+      + '<li>Tap <b>Export Library</b>. A big library can take a minute: wait for a dated link (“Your export from …”) to appear, then tap it. When Safari asks, tap <b>Download</b>.</li>'
+      + '<li>Come back to this tab and tap <b>Choose file</b> below, then <b>Choose File</b> (or <b>Browse</b>), open <b>Downloads</b>, and pick <b>goodreads_library_export.csv</b>.</li></ol>';
+    if (DEV.android) return '<ol><li>Open <a href="https://www.goodreads.com/review/import" target="_blank" rel="noopener">Goodreads’ Import and export page</a>. It opens in a new tab, so this page stays put. Sign in if it asks.</li><li>If the Goodreads app opens instead of your browser, its download link won’t work. Open the page in a private (Incognito) tab, which keeps it in the browser, or use a computer. If you don’t see an <b>Export Library</b> button, turn on <b>Desktop site</b> in the browser menu (⋮).</li><li><small><b>Tip:</b> on many Android phones you can long-press that link and open it in split screen, so you can export and come back here without switching apps.</small></li><li>Tap <b>Export Library</b>. A big library can take a minute: wait for a dated link (“Your export from …”) to appear, then tap it to save the file.</li><li>Come back to this tab and pick the file below. It’s usually in Downloads, named goodreads_library_export.csv.</li></ol>';
+    return '<ol><li>Open ' + link + '. It opens in a new tab, so this page stays put. Sign in if it asks.</li>'
+      + '<li>Click <b>Export Library</b>. A big library can take a minute: wait for a dated link (“Your export from …”) to appear, then click it to save the file.</li>'
+      + '<li>Come back to this tab and pick the file below. It’s usually in Downloads, named goodreads_library_export.csv.</li></ol>'
+      + '<p class="small"><b>On a phone?</b> Open this page on the phone and these steps change to match it.</p>';
+  })();
 
   /* ---------- welcome ---------- */
   function landing() {
@@ -72,9 +121,12 @@
       + '<div class="shelfart" aria-hidden="true">' + ['#7FD3D0', '#C98BE0', '#F7E07A', '#8DB4EE', '#9FD98F', '#F6A96B', '#A59BEA', '#E57373'].map((c, i) =>
         '<span style="--c:' + c + ';--h:' + [86, 100, 78, 94, 88, 100, 82, 92][i] + '%"></span>').join('') + '</div>'
       + '<ul class="points"><li><b>A cover wall of everything you read,</b> with your ratings and reviews.</li><li><b>Stats and games</b> built from your own shelf.</li><li><b>Bring your history</b> from Goodreads, StoryGraph or any spreadsheet.</li><li><b>Yours to keep.</b> Your books live in a Google Sheet in your own Drive. Free, no ads.</li></ul>'
-      + '<button class="cta" id="go">Start my shelf</button>'
-      + '<p class="small">Takes about two minutes, on your phone or a computer.</p>'
-      + '<p class="small"><button class="link" id="mine">Already have a shelf? Sign in</button></p>';
+      + (DEV.app() ? '<button class="cta" id="mine">Open my shelf</button>'
+        + '<p class="small">Sign in with the Google account your shelf is in.</p>'
+        + '<p class="small"><button class="link" id="go">New here? Start a shelf</button></p>'
+      : '<button class="cta" id="go">Start my shelf</button>'
+        + '<p class="small">Takes about two minutes, on your phone or a computer.</p>'
+        + '<p class="small"><button class="link" id="mine">Already have a shelf? Sign in</button></p>');
     $('go').onclick = () => wizard('signin');
     $('mine').onclick = () => { W.returning = true; wizard('signin'); };
   }
@@ -149,14 +201,15 @@
         body: '<p>Where are the books you’ve already read?</p><div class="opts one">' + Object.entries(SOURCES).map(([k, v]) =>
           '<button class="opt' + (W.source === k ? ' on' : '') + '" data-src="' + k + '"><b>' + v[0] + '</b><span>' + v[1] + '</span></button>').join('') + '</div>'
           + (s && (W.source === 'goodreads' || W.source === 'storygraph' || W.source === 'csv' || W.source === 'libby') ? '<div class="how" id="how"><div class="h3">How to get your file</div>' + s[2]
-            + '<label class="filebtn">Choose file<input type="file" id="file" accept=".csv,.json,text/csv,application/json,text/plain"></label><span class="small" id="fname"></span></div>' : '')
+            + '<label class="filebtn">Choose file<input type="file" id="file" accept=".csv,.json,text/csv,application/json,text/plain"></label><span class="small" id="fname"></span>'
+            + '<p class="small stuck"><b>Stuck?</b> No problem. Go back up and pick <b>Start empty</b>, finish setting up, and bring your books in later from your shelf: Settings → Your shelf → <b>Import more books</b>.</p></div>' : '')
           + (W.source === 'list' ? '<div class="how" id="how"><label class="fld">One book per line<textarea id="paste" rows="8" placeholder="Project Hail Mary by Andy Weir&#10;The Hobbit by J.R.R. Tolkien&#10;Dune">' + esc(W.paste || '') + '</textarea></label></div>' : ''),
         back: 'look', next: W.source === 'empty' ? 'Next' : W.source === 'list' ? 'Check my list' : null,
         go: () => {
           if (W.source === 'empty') { W.books = []; W.kind = 'empty'; wizard('check'); return; }
           W.paste = $('paste').value; const r = ShelfImport.importText(W.paste, 'list');
           if (!r.books.length) { W.err = 'Type at least one title.'; wizard('books'); return; }
-          W.books = r.books; W.kind = 'list'; W.kindName = r.name; wizard('check');
+          W.books = r.kind === 'list' ? r.books : ShelfImport.dedupe(r.books); W.kind = r.kind; W.kindName = r.name; wizard('check');
         },
         bind: () => {
           $('setup').querySelectorAll('[data-src]').forEach(o => o.onclick = () => { W.source = o.dataset.src; wizard('books'); setTimeout(() => { const h = $('how'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); });
@@ -197,11 +250,14 @@
     building: () => ({ h: 'Building your shelf', body: '<ul class="prog" id="prog"></ul>', back: null }),
     done: () => ({
       h: 'Your shelf is ready',
-      body: '<p>Here’s your site. Bookmark it, and add it to your phone’s home screen. Share the link with anyone you like: they can browse, but only you can change your books.</p>'
+      body: '<p>Here’s your site. Share the link with anyone you like: they can browse, but only you can change your books.</p>'
         + '<div class="linkbox"><input id="mylink" readonly value="' + esc(siteLink(W.id)) + '"><button class="pill" id="copy">Copy</button></div>'
+        + '<div class="how"><div class="h3" style="margin-top:0">Put it on your home screen</div>' + homeHow()
+        + '<p class="small" style="margin-bottom:0">Missed it? It’s always in Settings → Your shelf → <b>Add to your home screen</b>.</p></div>'
+        + (W.kind === 'empty' ? '<p class="small">Bring your books in any time: on your shelf, open Settings → Your shelf → <b>Import more books</b>.</p>' : '')
         + '<p class="small">Your books are in a spreadsheet called <b>' + esc(W.site.title) + '</b> in your Google Drive. <a href="' + esc(Data.sheetUrl(W.id)) + '" target="_blank" rel="noopener">Open it</a> any time to fix or add things.</p>',
       back: null, next: 'Open my shelf', go: () => openShelf(W.id),
-      bind: () => { $('copy').onclick = () => { const i = $('mylink'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { $('copy').textContent = 'Copied'; }, () => { document.execCommand && document.execCommand('copy'); $('copy').textContent = 'Copied'; }); }; }
+      bind: () => { bindHome($('setup')); $('copy').onclick = () => { const i = $('mylink'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { $('copy').textContent = 'Copied'; }, () => { document.execCommand && document.execCommand('copy'); $('copy').textContent = 'Copied'; }); }; }
     })
   };
   function group(name, map, k, extra) {
@@ -272,5 +328,5 @@
   else landing();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'))
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-  window.ShelfSetup = { landing, SOURCES, startOver: () => { store.set('sl_mine', null); landing(); } };
+  window.ShelfSetup = { landing, SOURCES, homeHow, bindHome, DEV, startOver: () => { store.set('sl_mine', null); landing(); } };
 })();
