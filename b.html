@@ -904,6 +904,7 @@ html.inkb body.recs .rgrid::-webkit-scrollbar{display:none}
 /* ink test 5: thicker outlines on buttons and boxes (1px gets a rainbow edge when Windows zoom is over 100%) */
 html.inkb .menubtn,html.inkb .tabs,html.inkb .skipq button,html.inkb .plusbtn,html.inkb .chip,html.inkb .wbtn,html.inkb .seg button,html.inkb .yrbar button,html.inkb .opt,html.inkb .gopt,html.inkb .mdlsw,html.inkb .gbtn,html.inkb .lrow select,html.inkb .q,html.inkb .sel,html.inkb .fld input,html.inkb .fld textarea,html.inkb .linkbox input,html.inkb .prow2 input,html.inkb .plusnote{border-width:var(--bw)}
 html.inkb .menubtn:not(.on),html.inkb .skipq button,html.inkb .chip:not(.on):not(.lib):not(.no):not(.tap):not(.tg),html.inkb .seg button:not(.on),html.inkb .yrbar button:not(.on),html.inkb .opt:not(.on),html.inkb .gopt:not(.right):not(.wrong),html.inkb .wbtn,html.inkb .plusbtn{border-color:var(--bob)}
+html.inkb .rrd{margin:2px 0 0;font-size:13px;color:var(--muted)}
 
 </style>
 <script>
@@ -2158,14 +2159,15 @@ function drawClubs(){
   recCount(); fixCovers(box);
 }
 let RECP = null, RECDONE = false;
-/* ink test 6: recommendations in three rows (Daniel, Dec 11): Bestsellers this week, From your favorite authors, Picked for your tastes */
+/* ink test 7: recommendations in two rows (Daniel, Dec 11): Bestsellers this week, then Picked for your tastes (favorite authors + genres) */
 function recRows(vis, Y){
-  const BS = 'Bestsellers this week', AU = 'From your favorite authors', TA = 'Picked for your tastes', G = { [BS]: [], [AU]: [], [TA]: [] };
-  const grp = w => { w = String(w || ''); if (/bestseller/i.test(w)) return BS; if (/^You rate /i.test(w)) return AU; return TA; };
-  vis.forEach(p => G[grp(p.why)].push(p));
+  const BS = 'Bestsellers this week', TA = 'Picked for your tastes', G = { [BS]: [], [TA]: [] };
+  vis.forEach(p => G[/bestseller/i.test(String(p.why || '')) ? BS : TA].push(p));
   const yr = p => p.s.y ? (p.s.y === Y ? 'This year' : String(p.s.y)) : '';
-  const line = (k, p) => { if (k !== TA) return yr(p) || p.why; const m = String(p.why || '').match(/^Because you like (.+)$/i); return m ? 'You like ' + m[1].toLowerCase() : (p.why || yr(p)); };
-  return [BS, AU, TA].filter(k => G[k].length).map(k => '<div class="rrow"><h4 class="rrh">' + esc(k) + ' <span>' + G[k].length + '</span></h4><div class="rgrid">'
+  const line = (k, p) => { if (k === BS) return yr(p) || p.why; const w = String(p.why || ''), m = w.match(/^Because you like (.+)$/i);
+    return m ? 'You like ' + m[1].toLowerCase() : /^You rate /i.test(w) ? 'A favorite author' : (w || yr(p)); };
+  const blurb = { [TA]: 'Books from authors and genres you might like.' };
+  return [BS, TA].filter(k => G[k].length).map(k => '<div class="rrow"><h4 class="rrh">' + esc(k) + ' <span>' + G[k].length + '</span></h4>' + (blurb[k] ? '<p class="rrd">' + blurb[k] + '</p>' : '') + '<div class="rgrid">'
     + G[k].map(p => pickCard(p.s, line(k, p), 1, p.s.a)).join('') + '</div></div>').join('');
 }
 function drawGen(quick){
@@ -2183,8 +2185,7 @@ function drawGen(quick){
   const vis = show.filter(p => recHit(p.s));
   const gp = genrePrefs();
   box.innerHTML = '<div class="ph"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3><button class="link" data-gogenres="1">Genres</button></div>'
-    + '<p class="cdesc">' + (R.old ? 'New and older books' : 'New books, newest first') + ', from the authors and subjects ' + (SITE.mine ? 'you rate' : 'rated') + ' highest' + (R.best ? ' and this week’s bestseller lists' : '') + '.'
-    + (gp.fav.length ? ' Your favorite genres come first.' : '') + (SITE.mine ? ' Tap a cover for more, + Add to add one, or Skip to hide it.' : ' Tap a cover for more.') + '</p>'
+    + '<p class="cdesc">Bestsellers and new books tailored to ' + (SITE.mine ? 'your' : 'these') + ' ratings.</p>'
     + (vis.length ? recRows(vis, Y)
       : busy ? '' : show.length ? '<p class="small">No recommendations match that search.</p>'
       : R.fail ? '<p class="small">Couldn’t reach the book lookups right now. Try again later.</p>'
@@ -3501,7 +3502,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 6'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 7'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
