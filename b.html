@@ -858,7 +858,7 @@ html.inkb body.bdo .inktop,html.inkb body:not(.mode-shelf) .inktop,html.inkb bod
 @media (min-width:701px){
   html.inkb body.mode-shelf .bt{display:flex;align-items:center;gap:clamp(12px,1.4vw,22px);padding:16px clamp(16px,2.4vw,40px)}
   html.inkb .btr{display:contents}
-  html.inkb #btmenu{order:1;width:var(--ctl);height:var(--ctl);border:1px solid var(--edge2)}
+  html.inkb #btmenu{order:1;width:var(--ctl);height:var(--ctl);border:var(--bw) solid var(--bob)}
   html.inkb .btsign{order:2;display:block;flex:none;margin:0 6px;padding:0;cursor:pointer}
   html.inkb .btsign b{display:block;font-family:var(--tfont);font-weight:400;font-size:calc(clamp(20px,.6vw + 17px,27px) * var(--tsz,1));line-height:1;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;color:var(--ink)}
   html.inkb .bt .bts{order:3;display:flex;flex:1;padding:0;min-width:180px}
@@ -897,6 +897,13 @@ html.inkb .rrh span{color:var(--muted);font-weight:600;margin-left:6px}
 /* owner-only version number, upper right */
 html.inkb .inkver{position:absolute;top:3px;right:8px;z-index:2;font:600 11px/1 var(--bfont);color:#fff;pointer-events:none}
 html.inkb .inkver[hidden]{display:none}
+/* ink test 5: rows have no scrollbar; on PC grab and drag them sideways */
+html.inkb body.recs .rgrid{scrollbar-width:none}
+html.inkb body.recs .rgrid::-webkit-scrollbar{display:none}
+@media (hover:hover) and (pointer:fine){html.inkb body.recs .rgrid{cursor:grab}html.inkb body.recs .rgrid.drag{cursor:grabbing;scroll-snap-type:none;user-select:none}html.inkb body.recs .rgrid.drag *{pointer-events:none}html.inkb body.recs .rgrid img{-webkit-user-drag:none}}
+/* ink test 5: thicker outlines on buttons and boxes (1px gets a rainbow edge when Windows zoom is over 100%) */
+html.inkb .menubtn,html.inkb .tabs,html.inkb .skipq button,html.inkb .plusbtn,html.inkb .chip,html.inkb .wbtn,html.inkb .seg button,html.inkb .yrbar button,html.inkb .opt,html.inkb .gopt,html.inkb .mdlsw,html.inkb .gbtn,html.inkb .lrow select,html.inkb .q,html.inkb .sel,html.inkb .fld input,html.inkb .fld textarea,html.inkb .linkbox input,html.inkb .prow2 input,html.inkb .plusnote{border-width:var(--bw)}
+html.inkb .menubtn:not(.on),html.inkb .skipq button,html.inkb .chip:not(.on):not(.lib):not(.no):not(.tap):not(.tg),html.inkb .seg button:not(.on),html.inkb .yrbar button:not(.on),html.inkb .opt:not(.on),html.inkb .gopt:not(.right):not(.wrong),html.inkb .wbtn,html.inkb .plusbtn{border-color:var(--bob)}
 
 </style>
 <script>
@@ -1795,7 +1802,7 @@ function drawAw(){
   const L = awLatest().filter(recHit), fams = [...new Set(L.map(s => AWD.a[s.aw.k][1]))];
   if (AWF !== 'All' && !fams.includes(AWF)) AWF = 'All';
   /* under All, Audie genre categories show just their winners (the Audie chip shows their finalists too) */
-  const V = L.filter(s => AWF === 'All' ? !(s.aw.k === 'audie' && s.aw.c !== 'Audiobook of the Year' && !s.aw.w) : AWD.a[s.aw.k][1] === AWF), cap = AWF === 'All' && !AWALL ? 36 : 999;
+  const V = L.filter(s => AWF === 'All' ? !(s.aw.k === 'audie' && s.aw.c !== 'Audiobook of the Year' && !s.aw.w) : AWD.a[s.aw.k][1] === AWF), cap = 9999;
   box.innerHTML = head + (fams.length > 1 ? '<div class="afl" role="group" aria-label="Award">' + ['All', ...fams].map(f => '<button class="chip' + (f === AWF ? ' on' : '') + '" data-awf="' + esc(f) + '">' + esc(f) + '</button>').join('') + '</div>' : '')
     + (V.length ? '<div class="rgrid">' + V.slice(0, cap).map(s => pickCard(s, (s.aw.w ? '🏆 ' : '🎗 ') + awName(s.aw) + ' · ' + (s.aw.w ? 'winner' : AWD.a[s.aw.k][2].toLowerCase()) + ' ' + s.aw.y, 1, s.aa)).join('') + '</div>'
       + (V.length > cap ? '<p style="text-align:center"><button class="pill" data-awall="1">Show all ' + fmt(V.length) + '</button></p>' : '')
@@ -2124,7 +2131,7 @@ function drawSoon(force){
     : L.length ? 'No new books match that search.'
     : CS.left ? 'No new books yet from the ' + fmt(CS.total - CS.left) + ' authors checked so far.'
     : 'None of your ' + fmt(CS.total) + ' authors have new books due in the next year, or out in the last 3 months.' + (genrePrefs().hide.length ? ' (Genres you hide are left out.)' : '');
-  box.innerHTML = '<h3>Coming soon from your authors</h3><p class="cdesc">New books from authors you’ve read, out in the last 3 months or the next year. Dates come from publishers and can move.</p>'
+  box.innerHTML = '<h3>Coming soon from your authors</h3><p class="cdesc">New books from authors you’ve read.</p>'
     + (vis.length ? '<div class="rgrid">' + up.concat(out).map(s => pickCard(s, s.date > t ? when(s) : 'Out now · ' + when(s), 1, s.a)).join('') + '</div>' : busy ? '' : '<p class="small">' + why + '</p>')
     + (busy ? stillLine(CS.total ? 'Still looking… checked ' + fmt(CS.done) + ' of ' + fmt(CS.total) + ' authors' : 'Looking for new books by the authors you’ve read…')
       : failed ? '' : CS.down ? '<p class="small">Book lookups stopped answering partway through, so ' + fmt(CS.left || 0) + ' of your authors are checked later.</p>'
@@ -3497,7 +3504,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 4'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 5'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -3734,6 +3741,14 @@ function bSpot(){
 bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
+(() => { let D = null, moved = false;
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; const g = e.target.closest('body.recs .rgrid'); if (!g) return; D = { g, x: e.clientX, l: g.scrollLeft }; moved = false; });
+  document.addEventListener('pointermove', e => { if (!D) return; const dx = e.clientX - D.x; if (!moved && Math.abs(dx) < 6) return; if (!moved) { moved = true; D.g.classList.add('drag'); } D.g.scrollLeft = D.l - dx; e.preventDefault(); });
+  const end = () => { if (!D) return; D.g.classList.remove('drag'); D = null; if (moved) setTimeout(() => { moved = false; }, 0); };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+  document.addEventListener('click', e => { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('body.recs .rgrid')) e.preventDefault(); });
+})();
 /* ---------- v35: badges & achievements (owner only). Worked out from the sheet on every load; nothing new is saved
    except the on/off switch (Settings "Badges") and which medals are pinned (Settings "Pinned badges", ids comma-separated,
    blank = your 6 newest, "none" = nothing). Medals: bronze/silver/gold levels, ruby one-offs, gray still to earn. ---------- */
