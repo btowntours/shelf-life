@@ -3287,7 +3287,6 @@ function look(){
     ['How do I put Shelf Life on my home screen?', 'Open Settings → Your shelf → “Add to your home screen” on your phone: it shows the steps for that phone. On an iPhone: tap the Share button in Safari (a square with an arrow; on newer iPhones it may be inside the ••• menu), scroll down, tap “Add to Home Screen”, then Add. Pick “Add to Home Screen”, not “Add to Favorites”, which only makes a bookmark. The first time you open the icon, tap “Open my shelf” and sign in once. On Android: tap ⋮ in Chrome, then “Add to Home screen” or “Install app”.'],
     ['I skipped importing when I set up. How do I bring my books in now?', 'Open Settings → Your shelf → “Import more books” and pick Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. The steps change to match your phone. If Goodreads only shows your export as a page of text on your phone, select all of it, copy it, and paste it into “Paste a list”: it’s read like the file, with your ratings and dates. A computer is the easiest way to get the Goodreads file.'],
     ['How do the games work?', 'Tap Games at the top (on a phone, it’s in the side menu). They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.'],
-    ['What are badges?', 'Medals you earn for what you read: book and page milestones, big and small books, genres, and a few just for fun. Bronze, silver and gold are levels; ruby ones are one-time badges; gray ones are still to earn. They’re worked out from your spreadsheet, so past reading counts. See them all at the bottom of Games, where you can pin your favorites (pinned ones show under your title plate, or in the side menu on a phone) or turn badges off.']
   ];
   $('lbody').innerHTML = (mine ? sfold('shelf', 'Your shelf', '<div class="sets">'
       + '<div class="set"><div><b>Your link</b><span>Share it with anyone, or send it to yourself. They can look, not change.</span><code id="mylink">' + esc(SITE.link || '') + '</code></div><button class="pill hot" id="copylink">' + (navigator.share ? 'Share' : 'Copy') + '</button></div>'
@@ -3472,7 +3471,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 2'; $('ver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 3'; $('ver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -3681,7 +3680,7 @@ function bdClose(then){ if (!document.body.classList.contains('bdo')) { if (then
 addEventListener('popstate', () => { if (!BDPUSH) return; BDPUSH = false; bdShut(); const f = BDNEXT; BDNEXT = null; if (f) setTimeout(f, 0); });
 $('homebtn').onclick = homePanel;
 $('btmenu').onclick = bdOpen; $('btedge').onclick = bdOpen; $('bdscrim').onclick = () => bdClose();
-$('btt').onclick = () => scrollTo({ top: 0, behavior: 'smooth' }); $('btsign').onclick = () => scrollTo({ top: 0, behavior: 'smooth' }); $('btsign').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('btsign').click(); } };
+$('btt').onclick = () => scrollTo({ top: 0, behavior: 'smooth' }); $('btsign').onclick = plateGo; $('btsign').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('btsign').click(); } };
 $('bd').addEventListener('click', e => {
   const pc = !phoneMQ.matches, later = f => { f(); setTimeout(() => bdClose(), 500); };
   const t = e.target.closest('[data-bdt]'); if (t) { const k = t.dataset.bdt, go = () => { if (k !== TAB) selectTab(k); scrollTo(0, 0); }; if (pc) { later(go); $('bd').querySelectorAll('.bdi.on').forEach(x => x.classList.remove('on')); t.classList.add('on'); bdBar(); } else bdClose(go); return; }
@@ -3727,7 +3726,7 @@ function mdlArt(tier, icon, s){
 }
 const MDLG = [['m', 'Milestones'], ['s', 'Big and small books'], ['g', 'Genres'], ['f', 'Just for fun']];
 let MDL = [], MDLCLUB = null, MDLX = 0, MDLSAVE = 0;
-const mdlOwner = () => SITE.mine && !SITE.demo;
+const mdlOwner = () => false;   // ink test: badges off on b.html
 const mdlShow = () => mdlOwner() && SITE.medals !== 'off';
 const mdlWhen = d => { const p = String(d || '').split('-'); return p.length >= 2 && +p[1] ? MON[p[1] - 1] + ' ' + p[0] : /^\d{4}$/.test(p[0]) ? p[0] : ''; };
 function mdlCalc(){
