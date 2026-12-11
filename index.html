@@ -911,6 +911,7 @@ html.inkb .inkupd[hidden]{display:none}
 
 </style>
 <script>
+try { window.SL_OLD = Object.keys(localStorage).some(x => /^sl_/.test(x)); } catch (e) {}   // v39: was this site used here before this visit?
 {
 const SITE = { title: 'Shelf Life', name: '', look: 'library', font: 'marquee', bfont: 'clean', rating: 'stars10' };
 let BOOKS = [], ALL = [], TAB = 'read';
@@ -3751,7 +3752,8 @@ async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t='
   if (start) { const t = +sessionStorage.getItem('sl_vtry') || 0; if (Date.now() - t > 60000) { sessionStorage.setItem('sl_vtry', Date.now()); location.reload(); return; } }
   updPill('New version ' + nice + ' is out. Tap to update.', true); } catch (e) {} }
 (() => { try { const k = 'sl_lastv' + (VJSON === 'version.json' ? '' : 'b'), was = localStorage.getItem(k); localStorage.setItem(k, BUILD);
-  if (was && was !== BUILD) setTimeout(() => updPill('Updated to v' + BUILD.replace(/-t(\d+)$/, ' · ink test $1')), 600); } catch (e) {}
+  const old = was ? was !== BUILD : window.SL_OLD;   // no record yet but used the site before = came from v38 or older
+  if (old) setTimeout(() => updPill('Updated to v' + BUILD.replace(/-t(\d+)$/, ' · ink test $1')), 600); } catch (e) {}
   updCheck(true); document.addEventListener('visibilitychange', () => { if (!document.hidden) updCheck(false); }); })();
 (() => { let D = null, moved = false;
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; const g = e.target.closest('body.recs .rgrid'); if (!g) return; D = { g, x: e.clientX, l: g.scrollLeft }; moved = false; });
