@@ -905,6 +905,9 @@ html.inkb body.recs .rgrid::-webkit-scrollbar{display:none}
 html.inkb .menubtn,html.inkb .tabs,html.inkb .skipq button,html.inkb .plusbtn,html.inkb .chip,html.inkb .wbtn,html.inkb .seg button,html.inkb .yrbar button,html.inkb .opt,html.inkb .gopt,html.inkb .mdlsw,html.inkb .gbtn,html.inkb .lrow select,html.inkb .q,html.inkb .sel,html.inkb .fld input,html.inkb .fld textarea,html.inkb .linkbox input,html.inkb .prow2 input,html.inkb .plusnote{border-width:var(--bw)}
 html.inkb .menubtn:not(.on),html.inkb .skipq button,html.inkb .chip:not(.on):not(.lib):not(.no):not(.tap):not(.tg),html.inkb .seg button:not(.on),html.inkb .yrbar button:not(.on),html.inkb .opt:not(.on),html.inkb .gopt:not(.right):not(.wrong),html.inkb .wbtn,html.inkb .plusbtn{border-color:var(--bob)}
 html.inkb .rrd{margin:2px 0 0;font-size:13px;color:var(--muted)}
+/* v39: update notice, a white pill at the top */
+html.inkb .inkupd{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2000;max-width:calc(100% - 24px);padding:10px 18px;border:0;border-radius:999px;background:#EDEDED;color:#111;font:600 14px var(--bfont);box-shadow:0 6px 20px rgba(0,0,0,.5);cursor:pointer}
+html.inkb .inkupd[hidden]{display:none}
 
 </style>
 <script>
@@ -3147,7 +3150,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '38';
+const VERSION = '39';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -3739,6 +3742,17 @@ function bSpot(){
 bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
+/* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
+const BUILD = '39-t7', VJSON = 'version-b.json';
+function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
+async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
+  if (!v || v === BUILD) return; const nice = 'v' + v.replace(/-t(\d+)$/, ' · ink test $1');
+  if (start) { const t = +sessionStorage.getItem('sl_vtry') || 0; if (Date.now() - t > 60000) { sessionStorage.setItem('sl_vtry', Date.now()); location.reload(); return; } }
+  updPill('New version ' + nice + ' is out. Tap to update.', true); } catch (e) {} }
+(() => { try { const k = 'sl_lastv' + (VJSON === 'version.json' ? '' : 'b'), was = localStorage.getItem(k); localStorage.setItem(k, BUILD);
+  if (was && was !== BUILD) setTimeout(() => updPill('Updated to v' + BUILD.replace(/-t(\d+)$/, ' · ink test $1')), 600); } catch (e) {}
+  updCheck(true); document.addEventListener('visibilitychange', () => { if (!document.hidden) updCheck(false); }); })();
 (() => { let D = null, moved = false;
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; const g = e.target.closest('body.recs .rgrid'); if (!g) return; D = { g, x: e.clientX, l: g.scrollLeft }; moved = false; });
   document.addEventListener('pointermove', e => { if (!D) return; const dx = e.clientX - D.x; if (!moved && Math.abs(dx) < 6) return; if (!moved) { moved = true; D.g.classList.add('drag'); } D.g.scrollLeft = D.l - dx; e.preventDefault(); });
@@ -4056,8 +4070,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=38"></script>
-<script src="js/data.js?v=38"></script>
-<script src="js/games.js?v=38"></script>
-<script src="js/setup.js?v=38"></script>
+<script src="js/import.js?v=39"></script>
+<script src="js/data.js?v=39"></script>
+<script src="js/games.js?v=39"></script>
+<script src="js/setup.js?v=39"></script>
 </body></html>
