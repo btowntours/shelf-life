@@ -7,7 +7,11 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#120D0A">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Shelf Life">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700;800&family=Limelight&family=Playfair+Display:wght@700&family=Special+Elite&family=Cinzel:wght@700&family=Bebas+Neue&family=Orbitron:wght@700&family=Cormorant+Garamond:wght@600&family=Literata:wght@400;600;700;800&family=Atkinson+Hyperlegible:wght@400;700&family=Libre+Baskerville:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
 <style>
@@ -102,7 +106,7 @@ body[data-look=paperback] .err,body[data-look=bright] .err{background:#fde8e8;co
 .opts.one{grid-template-columns:1fr}
 .rs{letter-spacing:1px}
 .how{margin-top:16px;padding:14px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
-.how ol{margin:0 0 14px;padding-left:20px}.how li{margin-bottom:8px}.how a{color:var(--brass);font-weight:700}.how small{color:var(--muted);font-size:13px}
+.how ol{margin:0 0 14px;padding-left:20px}.how .stuck{margin:12px 0 0}.hs li{margin-bottom:10px}.hsib{display:inline-flex;vertical-align:middle;padding:2px 5px;border-radius:6px;background:var(--panel);border:1px solid var(--line);color:var(--brass)}.hsok{color:var(--brass);font-weight:700}.how li{margin-bottom:8px}.how a{color:var(--brass);font-weight:700}.how small{color:var(--muted);font-size:13px}
 .filebtn{display:inline-flex;align-items:center;justify-content:center;background:var(--brass);color:var(--on);border-radius:999px;padding:12px 22px;font-weight:800;cursor:pointer;min-height:48px;margin-right:10px}
 .filebtn input{position:absolute;opacity:0;width:1px;height:1px}
 .filebtn:focus-within{outline:2px solid var(--ink);outline-offset:3px}
@@ -170,7 +174,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:calc(44px * var(--tsz,1));
   <button class="pill hot cyc" id="cyc" type="button" hidden aria-label="Switch list" aria-haspopup="true" aria-expanded="false"></button>
   <div class="menu cycmenu" id="cycmenu" role="menu" hidden></div>
   <button class="menubtn" id="menubtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><span></span><span></span><span></span></button>
-  <div class="menu" id="menu" role="menu" hidden><button role="menuitem" data-go="statsbtn">Stats</button><button role="menuitem" data-go="gamesbtn">Games</button><button role="menuitem" data-go="viewbtn" id="mview">List mode</button><button role="menuitem" id="mshare">Share</button><button role="menuitem" data-go="lookbtn" id="mlook">Look</button></div>
+  <div class="menu" id="menu" role="menu" hidden><button role="menuitem" data-go="statsbtn">Stats</button><button role="menuitem" data-go="gamesbtn">Games</button><button role="menuitem" data-go="viewbtn" id="mview">List mode</button><button role="menuitem" id="mshare">Share</button><button role="menuitem" data-go="lookbtn" id="mlook">Look</button></div><button id="homebtn" hidden>Add to home screen</button>
 </header>
 <div class="bt" id="bt"><div class="btr"><button class="bti" id="btmenu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="bd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="btt" id="btt"><b id="btname">Read</b><small id="btsub">&nbsp;</small></div><button class="bti" id="btsearch" type="button" aria-label="Search" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><span class="bti btsort" id="btsort" title="Sort"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></span></div><div class="bts" id="bts"></div></div>
 <button class="btedge" id="btedge" type="button" aria-label="Open menu"><span></span></button>
@@ -2350,6 +2354,15 @@ function mergePlan(inc){
   });
   return { add, fill, same, maybe, tbr };
 }
+/* v38: home screen steps for this phone */
+const SS = () => window.ShelfSetup || {};
+function homePanel(){
+  OPEN = null; UNREAD_FOR = null;
+  $('dtitle').textContent = 'Add to your home screen';
+  $('dbody').innerHTML = '<div class="how" style="margin-top:0">' + (SS().homeHow ? SS().homeHow() : '') + '</div>';
+  if (SS().bindHome) SS().bindHome($('dbody'));
+  dTop(); show('dov');
+}
 function importPanel(){
   OPEN = null; UNREAD_FOR = null;
   const S = (window.ShelfSetup || {}).SOURCES || {};
@@ -3016,7 +3029,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '37';
+const VERSION = '38';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -3183,7 +3196,9 @@ function look(){
     ['Why did my backups stop?', 'If the site sees something that looks wrong with your spreadsheet, like a lot of books gone at once, it shows a warning and pauses automatic backups, so they don’t copy a broken sheet over your good ones. Tap “It’s fine” if you made the change yourself, and backups start again. If you didn’t, get your books back first (see “How do I get my books back from a backup?”). Backups also don’t run while you’re offline, on a saved copy of your shelf, or when they’re turned off in Settings.'],
     ['What does “Since your last visit” mean?', 'Each time you open your shelf, a small pop-up near the top says what changed. Shelf Life compares your spreadsheet with how it looked the last time you opened it on that phone or computer, and lists it: books added, changed, removed, or moved to another row (like after sorting the sheet). Changes you make on the site don’t count. If something looks wrong, like a lot of books gone at once, you get a warning with a link to your backups, and automatic backups wait until you say it’s fine, so they don’t copy a broken sheet.'],
     ['What does DNF mean?', 'Did Not Finish. Type DNF in the rating column for a book you gave up on.'],
-    ['Does it work without a signal?', 'Yes, once you’ve opened your shelf on that phone or computer. Shelf Life saves itself and the last shelf you looked at, so you can browse, search, see stats and play games offline. Covers you’ve already seen are saved too. Adding or fixing books needs a connection. Tip: add the site to your home screen (browser menu → Add to Home screen) and it opens like an app.'],
+    ['Does it work without a signal?', 'Yes, once you’ve opened your shelf on that phone or computer. Shelf Life saves itself and the last shelf you looked at, so you can browse, search, see stats and play games offline. Covers you’ve already seen are saved too. Adding or fixing books needs a connection. Tip: put it on your home screen (Settings → Your shelf → Add to your home screen) and it opens like an app.'],
+    ['How do I put Shelf Life on my home screen?', 'Open Settings → Your shelf → “Add to your home screen” on your phone: it shows the steps for that phone. On an iPhone: tap the Share button in Safari (a square with an arrow; on newer iPhones it may be inside the ••• menu), scroll down, tap “Add to Home Screen”, then Add. Pick “Add to Home Screen”, not “Add to Favorites”, which only makes a bookmark. The first time you open the icon, tap “Open my shelf” and sign in once. On Android: tap ⋮ in Chrome, then “Add to Home screen” or “Install app”.'],
+    ['I skipped importing when I set up. How do I bring my books in now?', 'Open Settings → Your shelf → “Import more books” and pick Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. The steps change to match your phone. If Goodreads only shows your export as a page of text on your phone, select all of it, copy it, and paste it into “Paste a list”: it’s read like the file, with your ratings and dates. A computer is the easiest way to get the Goodreads file.'],
     ['How do the games work?', 'Tap Games at the top (on a phone, it’s in the side menu). They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.'],
     ['What are badges?', 'Medals you earn for what you read: book and page milestones, big and small books, genres, and a few just for fun. Bronze, silver and gold are levels; ruby ones are one-time badges; gray ones are still to earn. They’re worked out from your spreadsheet, so past reading counts. See them all at the bottom of Games, where you can pin your favorites (pinned ones show under your title plate, or in the side menu on a phone) or turn badges off.']
   ];
@@ -3192,6 +3207,7 @@ function look(){
       + '<div class="set"><div><b>Your spreadsheet</b><span>Opens the Google Sheet your books live in, to fix or add things by hand.</span></div><a class="pill" href="' + esc(SITE.sheetUrl || '#') + '" target="_blank" rel="noopener">Open</a></div>'
       + libSetHtml()
       + fillHtml()
+      + (SS().DEV && !SS().DEV.app() ? '<div class="set"><div><b>Add to your home screen</b><span>Puts a Shelf Life icon on your phone, so your shelf opens like an app.</span></div><button class="pill" id="hsbtn">Show me</button></div>' : '')
       + '<div class="set"><div><b>Import more books</b><span>Add books from Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. Books you already have only get blanks filled in.</span></div><button class="pill" id="impbtn">Import</button></div>'
       + bkSetHtml()
       + '<div class="set"><div><b>Find duplicates</b><span>Books that are on your shelf more than once. Pick the copy to keep; it can take any details it’s missing from the other.</span></div><button class="pill" id="dupbtn">Find</button></div>'
@@ -3205,6 +3221,7 @@ function look(){
     + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
   bindFill(); bindLib(); bindClubSet(); bindGenres(); bindBk();
   if ($('impbtn')) $('impbtn').onclick = () => { if (!noNet()) importPanel(); };
+  if ($('hsbtn')) $('hsbtn').onclick = homePanel;
   if ($('dupbtn')) $('dupbtn').onclick = () => { if (!noNet()) dupPanel(); };
   if ($('copylink')) $('copylink').onclick = () => { const t = SITE.link;
     if (navigator.share) { navigator.share({ title: SITE.title, text: (SITE.name ? SITE.name + '’s' : 'My') + ' books on Shelf Life', url: t }).catch(() => {}); return; }
@@ -3548,6 +3565,7 @@ function bUpd(){
 function bdFill(){
   $('bdtabs').innerHTML = cycTabs().map(x => '<button class="bdi' + (x.dataset.tab === TAB ? ' on' : '') + '" data-bdt="' + x.dataset.tab + '"' + (x.dataset.tab === TAB ? ' aria-current="page"' : '') + '><span>' + esc(menuName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join('');
   $('bdtools').innerHTML = [['statsbtn', 'Stats'], ['gamesbtn', 'Games'], ['viewbtn', $('mview').textContent], ['mshare', 'Share'], ['lookbtn', $('lookbtn').textContent]]
+    .concat(SITE.mine && SITE.id && SS().DEV && !SS().DEV.app() ? [['homebtn', 'Add to home screen']] : [])
     .map(t => '<button class="bdi tool" data-bdgo="' + t[0] + '">' + esc(t[1]) + '</button>').join('');
 }
 let BDPUSH = false, BDNEXT = null;
@@ -3561,6 +3579,7 @@ function bdShut(){ document.body.classList.remove('bdo'); $('btmenu').setAttribu
 function bdClose(then){ if (!document.body.classList.contains('bdo')) { if (then) then(); return; }
   bdShut(); if (BDPUSH) { BDNEXT = then || null; history.back(); } else if (then) then(); }
 addEventListener('popstate', () => { if (!BDPUSH) return; BDPUSH = false; bdShut(); const f = BDNEXT; BDNEXT = null; if (f) setTimeout(f, 0); });
+$('homebtn').onclick = homePanel;
 $('btmenu').onclick = bdOpen; $('btedge').onclick = bdOpen; $('bdscrim').onclick = () => bdClose();
 $('btt').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
 $('bd').addEventListener('click', e => {
@@ -3896,8 +3915,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=37"></script>
-<script src="js/data.js?v=37"></script>
-<script src="js/games.js?v=37"></script>
-<script src="js/setup.js?v=37"></script>
+<script src="js/import.js?v=38"></script>
+<script src="js/data.js?v=38"></script>
+<script src="js/games.js?v=38"></script>
+<script src="js/setup.js?v=38"></script>
 </body></html>
