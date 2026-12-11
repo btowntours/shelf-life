@@ -176,7 +176,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:calc(44px * var(--tsz,1));
   <button class="menubtn" id="menubtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><span></span><span></span><span></span></button>
   <div class="menu" id="menu" role="menu" hidden><button role="menuitem" data-go="statsbtn">Stats</button><button role="menuitem" data-go="gamesbtn">Games</button><button role="menuitem" data-go="viewbtn" id="mview">List mode</button><button role="menuitem" id="mshare">Share</button><button role="menuitem" data-go="lookbtn" id="mlook">Look</button></div><button id="homebtn" hidden>Add to home screen</button>
 </header>
-<div class="bt" id="bt"><div class="btr"><button class="bti" id="btmenu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="bd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="btsign" id="btsign" role="button" tabindex="0" aria-label="Back to the top"><b id="btsignt">Shelf Life</b></div><div class="btt" id="btt"><b id="btname">Read</b><small id="btsub">&nbsp;</small></div><button class="bti" id="btsearch" type="button" aria-label="Search" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><span class="bti btsort" id="btsort" title="Sort"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></span></div><div class="bts" id="bts"></div></div>
+<div class="bt" id="bt"><span class="inkver" id="inkver" hidden></span><div class="btr"><button class="bti" id="btmenu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="bd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="btsign" id="btsign" role="button" tabindex="0" aria-label="Back to the top"><b id="btsignt">Shelf Life</b></div><div class="btt" id="btt"><b id="btname">Read</b><small id="btsub">&nbsp;</small></div><button class="bti" id="btsearch" type="button" aria-label="Search" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><span class="bti btsort" id="btsort" title="Sort"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></span></div><div class="bts" id="bts"></div></div>
 <button class="btedge" id="btedge" type="button" aria-label="Open menu"><span></span></button>
 <div class="bdscrim" id="bdscrim"></div><button class="inktop" id="inktop" type="button" aria-label="Back to top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <nav class="bd" id="bd" aria-label="Menu"><div id="bdplate"></div><div class="bdmdl" id="bdmdl" hidden></div><div class="bdh">YOUR BOOKS</div><div id="bdtabs"></div><div class="bdline"></div><div id="bdtools"></div><div class="bdfoot">Swipe left or tap outside to close</div></nav>
@@ -884,6 +884,19 @@ html.inkb .note.off{background:var(--panel2)}
 html.inkb .bd .plate{display:flex;flex-direction:column;align-items:flex-start}
 html.inkb .bd .plate .ver{order:9;margin-top:6px}
 html.inkb .bdmdl{padding:0 18px 14px}html.inkb .bdmdl .bdh{padding:0 0 8px}
+/* ink test 4: Recs as rows */
+html.inkb body.recs .rsec{background:none;border:0;border-radius:0;padding:0;margin:0 0 34px}
+html.inkb body.recs .rsec h3{font-size:26px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+html.inkb body.recs .rsec .cdesc{margin:2px 0 4px}
+html.inkb body.recs .rgrid{display:flex;gap:18px;overflow-x:auto;padding:12px 2px 10px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--edge2) transparent}
+html.inkb body.recs .rgrid .pick{width:140px;flex:none}
+html.inkb .rrow{margin:16px 0 4px}
+html.inkb .rrh{margin:0;font:800 13px var(--bfont);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+html.inkb .rrh span{color:var(--muted);font-weight:600;margin-left:6px}
+@media (max-width:700px){html.inkb body.recs .rsec{margin:0 0 26px}html.inkb body.recs .rsec h3{font-size:20px}html.inkb body.recs .rgrid{gap:10px;scrollbar-width:none}html.inkb body.recs .rgrid .pick{width:104px}}
+/* owner-only version number, upper right */
+html.inkb .inkver{position:absolute;top:3px;right:8px;z-index:2;font:600 11px/1 var(--bfont);color:#fff;pointer-events:none}
+html.inkb .inkver[hidden]{display:none}
 
 </style>
 <script>
@@ -2090,9 +2103,9 @@ const recShown = { soon: new Set() };
 const stillLine = t => '<p class="rmore" role="status">' + t + '</p>';
 function recsHtml(){
   return '<section class="rsec" id="rsoon"><h3>Coming soon from your authors</h3>' + stillLine('Looking for new books by the authors you’ve read…') + '</section>'
+    + '<section class="rsec" id="rgen"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3>' + stillLine('Finding new books you might like…') + '</section>'
     + '<section class="rsec" id="rclubs"></section>'
-    + (awOn() ? '<section class="rsec" id="raw"></section>' : '')
-    + '<section class="rsec" id="rgen"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3>' + stillLine('Finding new books you might like…') + '</section>';
+    + (awOn() ? '<section class="rsec" id="raw"></section>' : '');
 }
 function loadRecs(){ if (TAB !== 'recs' || !$('rgen')) return; drawSoon(true); csRun(); drawClubs(); drawAw(); drawGen(); }
 function drawSoon(force){
@@ -2112,7 +2125,7 @@ function drawSoon(force){
     : CS.left ? 'No new books yet from the ' + fmt(CS.total - CS.left) + ' authors checked so far.'
     : 'None of your ' + fmt(CS.total) + ' authors have new books due in the next year, or out in the last 3 months.' + (genrePrefs().hide.length ? ' (Genres you hide are left out.)' : '');
   box.innerHTML = '<h3>Coming soon from your authors</h3><p class="cdesc">New books from authors you’ve read, out in the last 3 months or the next year. Dates come from publishers and can move.</p>'
-    + (groups.length ? groups.map(g => '<h4 class="rmon">' + g.pre + monName(g.m) + '</h4><div class="rgrid">' + g.L.map(s => pickCard(s, when(s), 1, s.a)).join('') + '</div>').join('') : busy ? '' : '<p class="small">' + why + '</p>')
+    + (vis.length ? '<div class="rgrid">' + up.concat(out).map(s => pickCard(s, s.date > t ? when(s) : 'Out now · ' + when(s), 1, s.a)).join('') + '</div>' : busy ? '' : '<p class="small">' + why + '</p>')
     + (busy ? stillLine(CS.total ? 'Still looking… checked ' + fmt(CS.done) + ' of ' + fmt(CS.total) + ' authors' : 'Looking for new books by the authors you’ve read…')
       : failed ? '' : CS.down ? '<p class="small">Book lookups stopped answering partway through, so ' + fmt(CS.left || 0) + ' of your authors are checked later.</p>'
       : CS.left ? '<p class="small">' + fmt(CS.total - CS.left) + ' of your ' + fmt(CS.total) + ' authors checked so far. More are checked each time you open Recs.</p>' : '');
@@ -2138,6 +2151,19 @@ function drawClubs(){
   recCount(); fixCovers(box);
 }
 let RECP = null, RECDONE = false;
+/* ink test 4: recommendations as rows, one per reason; reasons with fewer than 3 books go in "More for you" */
+function recRows(vis, Y){
+  const BS = 'Bestsellers this week', MORE = 'More for you', G = new Map();
+  const grp = w => { w = String(w || ''); let m; if (/bestseller/i.test(w)) return BS; if ((m = w.match(/^Because you like (.+)$/i))) return 'Because you like ' + m[1].toLowerCase(); if (/^You rate /i.test(w)) return 'From authors you rate highest'; return MORE; };
+  vis.forEach(p => { const k = grp(p.why); if (!G.has(k)) G.set(k, []); G.get(k).push(p); });
+  const more = G.get(MORE) || []; G.delete(MORE);
+  [...G.keys()].forEach(k => { if (k !== BS && G.get(k).length < 3) { more.push(...G.get(k)); G.delete(k); } });
+  const rows = [...G.entries()].sort((a, b) => (b[0] === BS) - (a[0] === BS) || b[1].length - a[1].length);
+  if (more.length) rows.push([MORE, more]);
+  const yr = p => p.s.y ? (p.s.y === Y ? 'This year' : String(p.s.y)) : '';
+  return rows.map(([k, L]) => '<div class="rrow"><h4 class="rrh">' + esc(k) + ' <span>' + L.length + '</span></h4><div class="rgrid">'
+    + L.map(p => pickCard(p.s, k === MORE ? (yr(p) ? yr(p) + ' · ' : '') + p.why : (yr(p) || p.why), 1, p.s.a)).join('') + '</div></div>').join('');
+}
 function drawGen(quick){
   const box = $('rgen'); if (!box || (quick && box.querySelector('.skipq'))) return;
   if (!RECS) { if (quick) return; RECDONE = false; RECP = null;
@@ -2155,7 +2181,7 @@ function drawGen(quick){
   box.innerHTML = '<div class="ph"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3><button class="link" data-gogenres="1">Genres</button></div>'
     + '<p class="cdesc">' + (R.old ? 'New and older books' : 'New books, newest first') + ', from the authors and subjects ' + (SITE.mine ? 'you rate' : 'rated') + ' highest' + (R.best ? ' and this week’s bestseller lists' : '') + '.'
     + (gp.fav.length ? ' Your favorite genres come first.' : '') + (SITE.mine ? ' Tap a cover for more, + Add to add one, or Skip to hide it.' : ' Tap a cover for more.') + '</p>'
-    + (vis.length ? '<div class="rgrid">' + vis.map(p => pickCard(p.s, (p.s.y ? (p.s.y === Y ? 'This year' : p.s.y) + ' · ' : '') + p.why, 1, p.s.a)).join('') + '</div>'
+    + (vis.length ? recRows(vis, Y)
       : busy ? '' : show.length ? '<p class="small">No recommendations match that search.</p>'
       : R.fail ? '<p class="small">Couldn’t reach the book lookups right now. Try again later.</p>'
       : '<div class="olderq"><p>' + (R.L.length ? 'You’ve gone through every new recommendation.' : 'No new books turned up for this shelf yet.') + '</p>' + (R.old ? '<p class="small">New ones show up every few days.</p>' : '<p><b>Want to see older books too?</b></p><button class="pill hot" data-recold="1">Yes, show older books</button>') + '</div>')
@@ -3471,7 +3497,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 3'; $('ver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 4'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
