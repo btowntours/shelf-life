@@ -2158,18 +2158,15 @@ function drawClubs(){
   recCount(); fixCovers(box);
 }
 let RECP = null, RECDONE = false;
-/* ink test 4: recommendations as rows, one per reason; reasons with fewer than 3 books go in "More for you" */
+/* ink test 6: recommendations in three rows (Daniel, Dec 11): Bestsellers this week, From your favorite authors, Picked for your tastes */
 function recRows(vis, Y){
-  const BS = 'Bestsellers this week', MORE = 'More for you', G = new Map();
-  const grp = w => { w = String(w || ''); let m; if (/bestseller/i.test(w)) return BS; if ((m = w.match(/^Because you like (.+)$/i))) return 'Because you like ' + m[1].toLowerCase(); if (/^You rate /i.test(w)) return 'From authors you rate highest'; return MORE; };
-  vis.forEach(p => { const k = grp(p.why); if (!G.has(k)) G.set(k, []); G.get(k).push(p); });
-  const more = G.get(MORE) || []; G.delete(MORE);
-  [...G.keys()].forEach(k => { if (k !== BS && G.get(k).length < 3) { more.push(...G.get(k)); G.delete(k); } });
-  const rows = [...G.entries()].sort((a, b) => (b[0] === BS) - (a[0] === BS) || b[1].length - a[1].length);
-  if (more.length) rows.push([MORE, more]);
+  const BS = 'Bestsellers this week', AU = 'From your favorite authors', TA = 'Picked for your tastes', G = { [BS]: [], [AU]: [], [TA]: [] };
+  const grp = w => { w = String(w || ''); if (/bestseller/i.test(w)) return BS; if (/^You rate /i.test(w)) return AU; return TA; };
+  vis.forEach(p => G[grp(p.why)].push(p));
   const yr = p => p.s.y ? (p.s.y === Y ? 'This year' : String(p.s.y)) : '';
-  return rows.map(([k, L]) => '<div class="rrow"><h4 class="rrh">' + esc(k) + ' <span>' + L.length + '</span></h4><div class="rgrid">'
-    + L.map(p => pickCard(p.s, k === MORE ? (yr(p) ? yr(p) + ' · ' : '') + p.why : (yr(p) || p.why), 1, p.s.a)).join('') + '</div></div>').join('');
+  const line = (k, p) => { if (k !== TA) return yr(p) || p.why; const m = String(p.why || '').match(/^Because you like (.+)$/i); return m ? 'You like ' + m[1].toLowerCase() : (p.why || yr(p)); };
+  return [BS, AU, TA].filter(k => G[k].length).map(k => '<div class="rrow"><h4 class="rrh">' + esc(k) + ' <span>' + G[k].length + '</span></h4><div class="rgrid">'
+    + G[k].map(p => pickCard(p.s, line(k, p), 1, p.s.a)).join('') + '</div></div>').join('');
 }
 function drawGen(quick){
   const box = $('rgen'); if (!box || (quick && box.querySelector('.skipq'))) return;
@@ -3504,7 +3501,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 5'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 6'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
