@@ -4,7 +4,7 @@
    - Covers and fonts are saved as they're seen, so a shelf you've browsed looks right offline.
    - Google sign-in, the spreadsheet and the book lookups are never saved here; they always go to the network.
    The shelf's books themselves are saved by setup.js (cache "shelf-copies"). */
-const VERSION = '40';
+const VERSION = '41';
 const APP = 'shelf-v' + VERSION, AWARDS = 'shelf-awards', COVERS = 'shelf-covers', OPAQUE = 'shelf-covers-o', FONTS = 'shelf-fonts';
 const FILES = ['./', './js/import.js?v=' + VERSION, './js/data.js?v=' + VERSION, './js/setup.js?v=' + VERSION, './js/games.js?v=' + VERSION,
   './manifest.json', './icon-192.png', './icon-512.png'];

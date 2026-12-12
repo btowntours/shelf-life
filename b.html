@@ -3269,7 +3269,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '40';
+const VERSION = '41';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -3415,7 +3415,6 @@ function look(){
     ['A book has the wrong cover, or none.', 'Open the book and tap “Wrong book or no cover? Fix it” at the bottom, then pick the right one from Open Library or Google Books. If neither has it, add your own cover image link and description. The fix is saved to your spreadsheet.'],
     ['Why is opening a book slow sometimes?', 'The first time, Shelf Life looks the book up online, which can take a few seconds. “Fill in my books” (above) looks up your whole shelf once and saves the details to your spreadsheet, so books open instantly after that, on every device. Missing page counts have their own button there too.'],
     ['Where do covers and descriptions come from?', 'Most book details (covers, descriptions, subjects, page counts) come from <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a>, a free, non-profit book catalog, with Google Books as a backup. Anyone can add or fix books there: if a book is missing or wrong, you can <a href="https://openlibrary.org/help/faq/editing" target="_blank" rel="noopener">make an account and edit it</a>, and it helps every reader who uses it. Your ratings, dates and reviews come from you.', 1],
-    ['How do I change the look for everyone?', 'Pick a theme, title font, body font (the everyday text) or rating style here. It’s saved to the Settings tab of your spreadsheet, so every device and visitor sees it. Visitors can try a different look, but only on their own device.'],
     ['What are private notes?', 'Open any book and tap “✎ Edit” (or “+ Add a review or notes”). The Review & notes box has a lock: 🔒 Private (the way new text starts) or 🔓 Public, which shows on your shelf as your review. Tap the lock to switch. Private notes are kept in a second spreadsheet in your Google Drive called “Private notes”, which is never shared, so visitors can’t see them, even with your sheet’s link. Your search finds words in your notes too.'],
     ['Where do reviews go when I import books?', 'Into your private notes, so only you see them. That goes for Goodreads, StoryGraph, other spreadsheets and pasted lists, and for the books you bring in when you first set up your shelf. To share one, open the book, tap “✎ Edit”, and tap the lock on its Review & notes box to make it 🔓 Public. Reviews already on your shelf stay as they are.'],
     ['Where do the award ribbons come from?', 'Shelf Life ships with a list of winners and shortlisted books since 2000 for the Booker, International Booker, National Book Award, Pulitzer, Women’s Prize, National Book Critics Circle, Hugo, Nebula, Edgar, Bram Stoker, Baillie Gifford, RITA (until it ended in 2019), Audie and Grammy audiobook awards, plus Goodreads Choice winners. It comes from Wikipedia’s award pages and is updated after each award season. A book gets a ribbon when its title and an author’s last name match. Search an award’s name (like “booker” or “hugo”) to see every book on your shelf that won or was shortlisted, and Recs shows the latest winners and shortlists you don’t have yet. Only the shelf’s owner sees the ribbons.'],
@@ -3451,10 +3450,10 @@ function look(){
       + bkSetHtml()
       + '<div class="set"><div><b>Find duplicates</b><span>Books that are on your shelf more than once. Pick the copy to keep; it can take any details it’s missing from the other.</span></div><button class="pill" id="dupbtn">Find</button></div>'
       + '</div>') : '')
-    + (mine ? sfold('look', 'Look', '<p class="small" style="margin:0 0 10px">Changes how your site looks for everyone. It’s saved to the Settings tab of your spreadsheet. Cover size is for this device only.</p>'
-        + grp('Theme', LOOKS, SITE.look, 'look') + grp('Title font', FONTS, SITE.font, 'font') + grp('Body font', BFONTS, SITE.bfont, 'bfont') + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp(), '', LOOKS[SITE.look][0])
-      : '<div class="h3" style="margin-top:0">Look</div><p class="small" style="margin:0 0 10px">Try a different look on this device.</p>'
-        + grp('Theme', LOOKS, SITE.look, 'look') + grp('Title font', FONTS, SITE.font, 'font') + grp('Body font', BFONTS, SITE.bfont, 'bfont') + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp())
+    + (mine ? sfold('look', 'Ratings & covers', '<p class="small" style="margin:0 0 10px">How ratings show is saved to your spreadsheet, for everyone. Cover size is for this device only.</p>'
+        + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp(), '', RATES[SITE.rating] || '')
+      : '<div class="h3" style="margin-top:0">Ratings & covers</div><p class="small" style="margin:0 0 10px">Changes only this device.</p>'
+        + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp())
     + clubSetHtml() + genreSetHtml() + (mine ? shSetHtml() : '') + (mine && SITE.id ? skipSetHtml() : '')
     + (mine ? sfold('faq', 'Questions', '<div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + (q[2] ? q[1] : esc(q[1])) + '</p></details>').join('') + '</div>') : '')
     + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
@@ -3624,7 +3623,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 11'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 12'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -3867,7 +3866,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '40-t11', VJSON = 'version-b.json';
+const BUILD = '41-t12', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -4195,8 +4194,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=40"></script>
-<script src="js/data.js?v=40"></script>
-<script src="js/games.js?v=40"></script>
-<script src="js/setup.js?v=40"></script>
+<script src="js/import.js?v=41"></script>
+<script src="js/data.js?v=41"></script>
+<script src="js/games.js?v=41"></script>
+<script src="js/setup.js?v=41"></script>
 </body></html>
