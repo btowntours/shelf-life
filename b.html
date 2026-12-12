@@ -950,6 +950,9 @@ html.inkb body.recs h4.awrow{margin:12px 0 0;font-size:13px;font-weight:600;lett
 /* ink test 16: award buttons wrap onto more lines on PC; on phones one swipeable row that fades at the right edge */
 @media (min-width:701px){html.inkb body.recs #raw .afl{flex-wrap:wrap;overflow:visible;row-gap:8px}}
 @media (max-width:700px){html.inkb body.recs #raw .afl{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);padding-right:36px}html.inkb body.recs #raw .afl.end{-webkit-mask-image:none;mask-image:none}}
+/* ink test 19: balanced, justified award button rows on PC */
+html.inkb body.recs #raw .afl.bal .chip{flex:1 1 auto;text-align:center}
+html.inkb body.recs #raw .afl .aflbr{flex-basis:100%;height:0}
 
 </style>
 <script>
@@ -1997,6 +2000,22 @@ function awPast(fam){
   return [...rows.entries()].sort((x, y) => ord(x[0]) - ord(y[0]) || x[0].localeCompare(y[0]))
     .map(([rk, L]) => ({ name: awFor(L[0].aw), L: L.sort((x, y) => y.aw.y - x.aw.y || y.aw.w - x.aw.w) }));
 }
+/* ink test 19 (Daniel): on PC the award buttons wrap into even, full-width rows (not 15 on top and 2 below) */
+function awBal(f){
+  f = f || document.querySelector('#raw .afl'); if (!f) return;
+  f.querySelectorAll('.aflbr').forEach(x => x.remove()); f.classList.remove('bal');
+  if (phoneMQ.matches) return;
+  const C = [...f.querySelectorAll('.chip')], W = C.map(c => c.getBoundingClientRect().width), gap = 6, avail = f.clientWidth;
+  const tot = W.reduce((a, b) => a + b, 0) + gap * (C.length - 1); if (tot <= avail || !avail) return;
+  for (let k = Math.ceil(tot / avail); k <= C.length; k++) {
+    const target = tot / k, br = []; let w = 0, ok = true;
+    W.forEach((x, i) => { const add = (w ? gap : 0) + x; if (w && (w + add / 2 > target || w + add > avail) && br.length < k - 1) { br.push(i); w = x; } else w += add; if (w > avail) ok = false; });
+    if (!ok) continue;
+    br.forEach(i => C[i].before(Object.assign(document.createElement('span'), { className: 'aflbr' })));
+    f.classList.add('bal'); return;
+  }
+}
+addEventListener('resize', () => { clearTimeout(awBal.t); awBal.t = setTimeout(() => awBal(), 150); });
 function drawAw(){
   const box = $('raw'); if (!box) return;
   if (!awOn()) { box.remove(); return; }
@@ -2022,7 +2041,7 @@ function drawAw(){
       : '<p class="small">You have every one of them already!</p>';
   }
   box.innerHTML = title + chips + about + body;
-  const nf = box.querySelector('.afl'); if (nf) { if (fl) nf.scrollLeft = fl; const fe = () => nf.classList.toggle('end', nf.scrollLeft + nf.clientWidth >= nf.scrollWidth - 4); nf.addEventListener('scroll', fe, { passive: true }); fe(); }
+  const nf = box.querySelector('.afl'); if (nf) { awBal(nf); if (fl) nf.scrollLeft = fl; const fe = () => nf.classList.toggle('end', nf.scrollLeft + nf.clientWidth >= nf.scrollWidth - 4); nf.addEventListener('scroll', fe, { passive: true }); fe(); }
   recCount(); fixCovers(box);
 }
 const SERC = {};
@@ -3728,7 +3747,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 18'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 19'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -3971,7 +3990,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '42-t18', VJSON = 'version-b.json';
+const BUILD = '42-t19', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
