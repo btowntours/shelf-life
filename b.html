@@ -2019,9 +2019,10 @@ function bestFit(){
 /* v17: Recommendations fill in as each lookup comes back (onPart gets a partial list); the finished list is kept 3 days. */
 async function buildRecs(onPart){
   const old = recOld(), ck = (SITE.id || 'demo') + (old ? '|old' : '') + '|h:' + genrePrefs().hide.join(',');
-  const c = store.get('sl_recs', null); if (c && c.id === ck && c.v === 170 && Date.now() - c.at < (c.part ? 6 * 36e5 : 3 * 864e5)) return c;
+  const c = store.get('sl_recs', null); if (c && c.id === ck && c.v === 171 && Date.now() - c.at < (c.part ? 6 * 36e5 : 3 * 864e5)) return c;
   const M = mstats(), Y = new Date().getFullYear(), from = Y - 5, yr = old ? '' : ' first_publish_year:[' + from + ' TO ' + Y + ']';
-  const auth = Object.entries(M.au).filter(([a, o]) => a && o.n >= 2 && o.m >= M.base).sort((x, y) => (y[1].m - x[1].m) || (y[1].n - x[1].n)).slice(0, 5);
+  let auth = Object.entries(M.au).filter(([a, o]) => a && o.n >= 2 && o.m >= M.base).sort((x, y) => (y[1].m - x[1].m) || (y[1].n - x[1].n)).slice(0, old ? 5 : 9);
+  if (!old) auth = (await Promise.all(auth.map(async x => (await authorGone(x[0])) ? null : x))).filter(Boolean).slice(0, 5);
   const subs = Object.entries(M.su).filter(([s, o]) => o.n >= 5 && s.length < 32 && !subjHidden(s)).sort((x, y) => y[1].m - x[1].m || y[1].n - x[1].n).slice(0, 5);
   const topS = new Set(subs.map(x => x[0]));
   const A = [], SG = [], SO = [], NY = []; let fails = 0, asked = 0;
@@ -2043,7 +2044,7 @@ async function buildRecs(onPart){
     L.sort((a, b) => b.sc - a.sc); L = L.filter(r => { if (r.src === 'au') return true; const l = lastName(r.s.a); if (perA[l]) return false; perA[l] = 1; return true; });
     L.forEach(r => { r.new = !r.s.y || Y - r.s.y <= 2; });
     L.sort((a, b) => (b.s.y || 0) - (a.s.y || 0) || b.sc - a.sc);
-    return { id: ck, v: 170, at: Date.now(), L: L.map(r => ({ s: r.s, why: r.why, m: r.m, src: r.src, nw: r.new, sc: r.sc })), best: NY.length > 0, old, fail: asked > 0 && fails === asked, part: fails > 0 };
+    return { id: ck, v: 171, at: Date.now(), L: L.map(r => ({ s: r.s, why: r.why, m: r.m, src: r.src, nw: r.new, sc: r.sc })), best: NY.length > 0, old, fail: asked > 0 && fails === asked, part: fails > 0 };
   };
   let t = 0; const part = () => { if (!onPart) return; clearTimeout(t); t = setTimeout(() => onPart(compute()), 350); };
   const ask = (pr, put) => { asked++; return pr.catch(() => { fails++; return []; }).then(v => { put(v); part(); }); };
@@ -2057,6 +2058,15 @@ async function buildRecs(onPart){
   const out = compute();
   if (out.L.length) store.set('sl_recs', out);
   return out;
+}
+/* ink test 14: has this author been gone more than 5 years? (Open Library author search; 0 = alive or unknown) */
+async function authorGone(a){
+  const m = store.get('sl_dead', {}) || {}, k = String(a || '').toLowerCase().replace(/[^a-z]/g, ''), Y = new Date().getFullYear();
+  if (!(k in m)) { try { const j = await getJ('https://openlibrary.org/search/authors.json?limit=5&q=' + encodeURIComponent(a));
+      const d = (j.docs || []).filter(x => String(x.name || '').toLowerCase().replace(/[^a-z]/g, '') === k).sort((x, y) => (y.work_count || 0) - (x.work_count || 0))[0];
+      const yr = v => +((String(v || '').match(/\b(\d{4})\b/) || [])[1] || 0);
+      m[k] = d ? yr(d.death_date) || (yr(d.birth_date) && yr(d.birth_date) < 1900 ? 1 : 0) : 0; store.set('sl_dead', m); } catch (er) { return false; } }
+  return m[k] > 0 && m[k] < Y - 5;
 }
 /* Run fn over items, n at a time */
 async function runPool(items, n, fn){ let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const x = items[i++]; try { await fn(x); } catch (er) {} } })); }
@@ -3625,7 +3635,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 13'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 14'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -3868,7 +3878,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '42-t13', VJSON = 'version-b.json';
+const BUILD = '42-t14', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
