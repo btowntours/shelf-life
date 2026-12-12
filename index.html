@@ -453,6 +453,7 @@ body.has-fab .toast{bottom:86px}
   body.cp-2 .plustile .cov,body.cp-3 .plustile .cov{font-size:14px}
 }
 .opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts.eshelf{margin-bottom:8px}.eshelf .opt{min-height:0;padding:10px}.eshnote{margin:0 0 6px}#eread[hidden]{display:none}
 .tile.flash .cov{animation:flash 2.4s ease-out}tr.flash td{animation:flashrow 2.4s ease-out}
 @keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--brass),0 0 30px var(--brass)}100%{box-shadow:0 10px 22px rgba(0,0,0,.5)}}
 @keyframes flashrow{0%,40%{background:var(--brass);color:var(--on)}}
@@ -1055,29 +1056,39 @@ function editNoteHtml(b){
 async function noteAdd(b, text){ if (NST !== 'ok') await notesLoad(true); const old = noteOf(b); await noteWrite(b, old ? old + '\n\n' + text : text); }
 function editBook(b, focus){
   EDIT = b; OPEN = b;
-  const isRead = b.st === 'Read' || b.st === 'DNF', dnf = b.st === 'DNF', opt = ' <small style="display:inline;margin:0">(optional)</small>';
+  const isRead = b.st === 'Read' || b.st === 'DNF', dnf = b.st === 'DNF', cur = isRead ? 'Read' : b.st, opt = ' <small style="display:inline;margin:0">(optional)</small>';
   const fld = (id, lab, val, extra) => '<label class="fld">' + lab + '<input id="' + id + '" value="' + esc(val === undefined || val === null || val === 0 ? '' : val) + '"' + (extra || '') + '></label>';
   $('dtitle').textContent = 'Edit book';
   $('dbody').innerHTML = '<p class="plusback"><button class="link" id="edback">← Back to the book</button></p><div class="editf">'
     + fld('eT', 'Title', b.t, ' maxlength="200"') + fld('eA', 'Author', b.a, ' maxlength="120"')
     + '<div class="rf">' + fld('eS', 'Series' + opt, b.s, ' maxlength="120"') + fld('eN', 'Number in it' + opt, b.n, ' inputmode="decimal" maxlength="8"') + '</div>'
-    + (isRead ? '<div class="h3">Your rating</div>' + rateIn('e', dnf ? null : score(b))
-      + '<div class="fld when" style="margin-top:12px">Date read<div class="dwhen"><input type="date" id="ed" max="' + today() + '" value="' + (fullDate(b.d) ? b.d : '') + '" aria-label="Date read"><span>or</span><input class="yr" id="ey" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Just the year" value="' + (b.d && b.d.length === 4 ? b.d : '') + '"></div><small>Leave both blank if you don’t remember.</small></div>'
+    + '<div class="h3">Shelf</div><div class="opts three eshelf" id="eshelf" role="radiogroup" aria-label="Shelf" data-st="' + cur + '">'
+    + [['Read', 'Read', 'Finished it'], ['Reading', 'Reading', 'Reading it now'], ['Want to read', 'To Be Read', 'Want to read it']].map(([st, l, sub]) => '<button type="button" class="opt' + (st === cur ? ' on' : '') + '" role="radio" aria-checked="' + (st === cur) + '" data-shelf="' + st + '"><b>' + l + '</b><span>' + sub + '</span></button>').join('')
+    + '</div><p class="small eshnote" id="eshnote" hidden></p>'
+    + '<div id="eread"' + (isRead ? '' : ' hidden') + '><div class="h3">Your rating</div>' + rateIn('e', dnf || !isRead ? null : score(b))
+      + '<div class="fld when" style="margin-top:12px">Date read<div class="dwhen"><input type="date" id="ed" max="' + today() + '" value="' + (isRead && fullDate(b.d) ? b.d : '') + '" aria-label="Date read"><span>or</span><input class="yr" id="ey" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Just the year" value="' + (isRead && b.d && b.d.length === 4 ? b.d : '') + '"></div><small>Leave both blank if you don’t remember.</small></div>'
       + '<label class="tick"><input type="checkbox" id="ex"' + (dnf ? ' checked' : '') + '><span>I didn’t finish it (DNF)</span></label>'
-      + '<label class="tick"><input type="checkbox" id="ef"' + (b.f ? ' checked' : '') + '><span>★ A favorite</span></label>' : '')
+      + '<label class="tick"><input type="checkbox" id="ef"' + (b.f && isRead ? ' checked' : '') + '><span>★ A favorite</span></label></div>'
     + '<div class="h3">Review &amp; notes</div>' + editNoteHtml(b)
     + '<div class="h3">Book details</div><div class="rf">' + fld('eP', 'Pages', b.p, ' inputmode="numeric" maxlength="6"') + fld('eY', 'Year published', b.y, ' inputmode="numeric" maxlength="4"') + '</div>'
     + fld('eI', 'ISBN' + opt, b.isbn, ' inputmode="numeric" maxlength="17"')
     + '<p class="small" style="margin:4px 0 0">Wrong cover? Save, then use “Fix it” at the bottom of the book.</p>'
     + '<p id="eErr" class="small" role="alert"></p><div class="acts"><button class="pill hot" id="esave">Save changes</button><button class="pill" id="ecancel">Cancel</button></div></div>';
   dTop();
-  if (isRead) { bindReadFields('e'); bindRateIn('e'); }
+  bindReadFields('e'); bindRateIn('e');
+  $('eshelf').onclick = e => { const o = e.target.closest('[data-shelf]'); if (!o) return; const st = o.dataset.shelf; $('eshelf').dataset.st = st;
+    $('eshelf').querySelectorAll('.opt').forEach(x => { const on = x === o; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
+    $('eread').hidden = st !== 'Read';
+    const lose = isRead && st !== 'Read' && (b.d || score(b) || b.st === 'DNF' || b.f), n = $('eshnote');
+    const L = ['date read', ...(score(b) ? ['rating'] : []), ...(b.f ? ['favorite'] : []), ...(b.st === 'DNF' ? ['“didn’t finish”'] : [])];
+    n.textContent = lose ? 'Moving it off Read clears its ' + (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0]) + '. Your review and notes stay.' : '';
+    n.hidden = !lose; };
   bindRn(b);
   const f = focus && $(focus); if (f) setTimeout(() => { f.focus(); if (f.setSelectionRange) f.setSelectionRange(f.value.length, f.value.length); f.scrollIntoView({ block: 'center' }); }, 40);
 }
 async function editSave(b){
   if (noNet()) return;
-  const btn = $('esave'), err = m => { $('eErr').textContent = m; }, isRead = b.st === 'Read' || b.st === 'DNF';
+  const btn = $('esave'), err = m => { $('eErr').textContent = m; }, wasRead = b.st === 'Read' || b.st === 'DNF', pick = $('eshelf').dataset.st, isRead = pick === 'Read';
   const RN = rnRead($('enote')), loaded = $('enote').dataset.loaded === '1';
   const N = { t: $('eT').value.trim(), a: $('eA').value.trim(), s: $('eS').value.trim(), n: $('eN').value.trim(), v: RN.pub,
     p: $('eP').value.replace(/[^\d]/g, ''), y: $('eY').value.trim(), isbn: $('eI').value.replace(/[^0-9X]/gi, '').toUpperCase() };
@@ -1086,14 +1097,17 @@ async function editSave(b){
   N.p = +N.p || 0; N.y = +N.y || 0;
   if (isRead) { const e0 = readErr('e'); if (e0) { err(e0); return; }
     const dnf = $('ex').checked; N.d = readDate('e'); N.st = dnf ? 'DNF' : 'Read'; N.r = dnf ? 0 : rateRead('e').r; N.f = !dnf && $('ef').checked ? 1 : 0; }
-  const ups = [], put = (c, v) => ups.push({ cell: c + b.row, values: [v] });
+  else N.st = pick;
+  const ups = [], put = (c, v) => ups.push({ cell: c + b.row, values: [v] }), gOf = st => st === 'DNF' ? 'Read' : st;
+  if (gOf(N.st) !== gOf(b.st)) put('G', gOf(N.st));
+  if (wasRead && !isRead) { if (b.d) put('A', ''); if (b.st === 'DNF' || (b.r !== undefined && b.r !== null && b.r !== '')) put('F', ''); if (b.f) put('K', ''); }
   if (N.t !== b.t) put('B', N.t); if (N.a !== (b.a || '')) put('C', N.a); if (N.s !== (b.s || '')) put('D', N.s); if (N.n !== String(b.n || '')) put('E', N.n);
   if (N.v !== (b.v || '')) put('H', N.v); if (N.p !== (b.p || 0)) put('I', N.p || ''); if (N.y !== (b.y || 0)) put('J', N.y || ''); if (N.isbn !== (b.isbn || '')) put('L', N.isbn);
   if (isRead) {
-    if (N.d !== (b.d || '')) put('A', N.d);
-    const oldR = b.st === 'DNF' ? 'DNF' : (b.r ?? ''), newR = N.st === 'DNF' ? 'DNF' : (N.r ?? '');
+    if (N.d !== (wasRead ? b.d || '' : '')) put('A', N.d);
+    const oldR = !wasRead ? '' : b.st === 'DNF' ? 'DNF' : (b.r ?? ''), newR = N.st === 'DNF' ? 'DNF' : (N.r ?? '');
     if (String(newR) !== String(oldR)) put('F', newR);
-    if (N.f !== (b.f ? 1 : 0)) put('K', N.f ? 'Yes' : '');
+    if (N.f !== (wasRead && b.f ? 1 : 0)) put('K', N.f ? 'Yes' : '');
   }
   // private note: the typed one, or carry the old one over when the title changes (notes are matched by row and title)
   const oldNote = noteOf(b), newNote = loaded ? RN.priv : oldNote, renamed = norm(N.t) !== norm(b.t);
@@ -1105,11 +1119,13 @@ async function editSave(b){
     if (ups.length) await D.saveCells(SITE.id, ups);
     const oldKey = key(b);
     b.t = N.t; b.a = N.a; ['s', 'n', 'v', 'isbn'].forEach(k => { if (N[k]) b[k] = N[k]; else delete b[k]; }); ['p', 'y'].forEach(k => { if (N[k]) b[k] = N[k]; else delete b[k]; });
+    const moved = gOf(N.st) !== gOf(b.st);
     if (isRead) { b.d = N.d; b.st = N.st; if (N.st === 'DNF') b.r = 0; else if (N.r !== null && N.r !== undefined) b.r = N.r; else delete b.r; b.f = N.f; }
+    else { if (wasRead) { b.d = ''; delete b.r; b.f = 0; } b.st = N.st; }
     if (key(b) !== oldKey && OL[oldKey]) { OL[key(b)] = OL[oldKey]; delete OL[oldKey]; olSave(); }
     let warn = '';
     if (noteDo) { try { await noteWrite(b, newNote); } catch (er) { warn = 'Your changes were saved, but the private note couldn’t be: ' + er.message; } }
-    EDIT = null; rebuild(); detail(b, true); toast('Saved');
+    EDIT = null; rebuild(); detail(b, true); toast(moved ? 'Saved. Moved to ' + ({ Read: 'Read', Reading: 'Reading', 'Want to read': 'To Be Read' })[gOf(N.st)] : 'Saved');
     if (warn) $('dbody').insertAdjacentHTML('afterbegin', '<p class="err">' + esc(warn) + '</p>');
   } catch (er) { btn.disabled = false; btn.textContent = 'Save changes'; err('Couldn’t save it: ' + er.message); }
 }
@@ -1565,6 +1581,17 @@ function detail(b, refresh){
     }).catch(async er => { const d = er === 404 ? '' : await gbDesc(b).catch(() => '');
       o.desc = d; if (!d && er !== 404) o.dtmp = 1; else if (d) keep(b, o); if (OPEN === b) detail(b, true); });
   }
+  else if (o && OL[key(b)] === o && !o.k && o.desc === undefined && !o.dq && navigator.onLine){
+    // a book with its own cover (Libby) but no Open Library / Google Books match yet: find it for the description, keep the cover
+    o.dq = 1;
+    lookup(b, true).then(async e => {
+      if (e.tmp) { o.desc = e.desc || ''; o.dtmp = 1; if (OPEN === b) detail(b, true); return; }
+      o.k = e.k || '-'; if (!o.c && e.c) o.c = e.c; if (!(o.s || []).length) o.s = e.s || []; if (!(o.pl || []).length) o.pl = e.pl || []; if (!o.fs) o.fs = e.fs || '';
+      o.desc = e.desc || (o.k !== '-' ? await gbDesc(b).catch(() => '') : '');
+      if (!b.p && e.p) b.p = e.p; if (!b.y && e.y) b.y = e.y;
+      olSave(); keep(b, o, true); if (OPEN === b) detail(b, true);
+    }).catch(() => { o.desc = ''; o.dtmp = 1; if (OPEN === b) detail(b, true); });
+  }
 }
 /* v33: a description from Google Books (when Open Library can't give one) */
 async function gbDesc(b){
@@ -1575,7 +1602,7 @@ async function gbDesc(b){
 /* The description laid out like the back of a book: first line as a pull quote, the blurb, a little barcode */
 function backCover(b, o){
   const msg = o.k === '-' ? 'Open Library and Google Books don’t have details for this book yet.' + (SITE.mine ? ' Use “Fix it” below to add your own cover and description.' : '')
-    : o.desc === undefined ? (o.k && !/^gb:|^own|^-/.test(o.k) ? 'Loading the description…' : (OL[key(b)] ? '' : 'Looking up this book…')) : '';
+    : o.desc === undefined ? (o.k && !/^gb:|^own|^-/.test(o.k) ? 'Loading the description…' : (OL[key(b)] && o.k ? '' : 'Looking up this book…')) : '';
   const d = o.desc || '', fs = o.fs || '';
   if (!d && !fs) return '<div class="desc' + (o.desc === undefined ? ' wait' : ' none') + '" id="desc">' + esc(msg) + '</div>';
   const ps = d.split(/\n\s*\n|\n/).map(x => x.trim()).filter(Boolean);
@@ -2457,7 +2484,7 @@ async function addBook(list, st, ex){
     d: st === 'Read' ? ex.d || '' : '', r: st === 'Read' ? (ex.dnf ? 0 : ex.r ?? undefined) : undefined, v: st === 'Read' ? ex.v || '' : '', f: st === 'Read' && ex.f ? 1 : 0, y: s.y || 0, p: s.p || 0, c: s.c || 0, k: s.k || '', img: s.img || '', isbn: s.isbn || '', subj: s.subj || [], pl: [], desc: s.desc || '', fs: '' }));
   const row = await D.addBooks(SITE.id, books);
   books.forEach((b, j) => { b.row = row + j; b.i = ALL.length; ALL.push(b);
-    if (b.k || b.img) OL[key(b)] = { c: b.c, k: b.k, img: b.img, y: b.y, p: b.p, s: b.subj, pl: [], fs: '', desc: b.desc || (/^\/works\//.test(b.k) ? undefined : '') }; });
+    if (b.k || b.img) OL[key(b)] = { c: b.c, k: b.k, img: b.img, y: b.y, p: b.p, s: b.subj, pl: [], fs: '', desc: b.desc || (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
   rebuild(); return books;
 }
 /* Change a book's status in the sheet: TBR → Reading → Read */
@@ -3393,10 +3420,10 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '43';
+const VERSION = '44';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
-const needsFill = () => live().filter(b => !b.k && !b.img);
+const needsFill = () => live().filter(b => !b.k);
 function fillHtml(){
   const total = live().length, need = needsFill().length, have = total - need;
   return '<div class="set" style="display:block" id="fillsec"><b>Book details</b><span>' + fmt(have) + ' of ' + fmt(total) + ' books have their cover, description and subjects saved in your spreadsheet. '
@@ -3481,8 +3508,9 @@ async function fillAll(){
   const worker = async () => {
     while (FILL.on && idx < todo.length) {
       const b = todo[idx++];
-      try { const e = await lookup(b, true);
+      try { let e = await lookup(b, true);
         if (e.tmp) { FILL.on = false; FILL.err = 'Open Library isn’t answering right now. Try again later.'; continue; }
+        if (b.img) e = { ...e, img: b.img };   // keep a cover the book came with (Libby)
         OL[key(b)] = e; apply(b, e); if (e.k !== '-') FILL.found++; SAVEQ.set(b.row, b); paint(b); }
       catch (er) { if (lkDown('ol') && lkDown('gb')) { FILL.on = false; FILL.err = 'Book lookups are down right now. Try again later.'; continue; } await new Promise(r => setTimeout(r, 4000)); }
       FILL.done++;
@@ -3746,7 +3774,7 @@ function start(list, site){
   if (!site.mine && !site.demo) note.push('<a href="' + esc(location.pathname) + '" style="color:var(--brass);font-weight:700">Make your own Shelf Life</a>');
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
-  ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
+  ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
   $('ver').textContent = 'v' + VERSION; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
@@ -3990,16 +4018,16 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '43', VJSON = 'version.json';
+const BUILD = '44', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
-  if (!v || v === BUILD) return; const nice = 'v' + v.replace(/-t(\d+)$/, ' · ink test $1');
+  if (!v || v === BUILD) return; const nice = 'v' + v.replace(/-t\d+$/, '');
   if (start) { const t = +sessionStorage.getItem('sl_vtry') || 0; if (Date.now() - t > 60000) { sessionStorage.setItem('sl_vtry', Date.now()); location.reload(); return; } }
   updPill('New version ' + nice + ' is out. Tap to update.', true); } catch (e) {} }
 (() => { try { const k = 'sl_lastv' + (VJSON === 'version.json' ? '' : 'b'), was = localStorage.getItem(k); localStorage.setItem(k, BUILD);
   const old = was ? was !== BUILD : window.SL_OLD;   // no record yet but used the site before = came from v38 or older
-  if (old) setTimeout(() => updPill('Updated to v' + BUILD.replace(/-t(\d+)$/, ' · ink test $1')), 600); } catch (e) {}
+  if (old) setTimeout(() => updPill('Updated to v' + BUILD.replace(/-t\d+$/, '')), 600); } catch (e) {}
   updCheck(true); document.addEventListener('visibilitychange', () => { if (!document.hidden) updCheck(false); }); })();
 (() => { let D = null, moved = false;
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; const g = e.target.closest('body.recs .rgrid'); if (!g) return; D = { g, x: e.clientX, l: g.scrollLeft }; moved = false; });
@@ -4231,15 +4259,18 @@ async function ledStatus(st){
   const L = [...SEL].map(i => ALL[i]).filter(b => b && !b.gone && b.row && b.st !== st);
   if (!L.length) { toast('They’re all ' + (st === 'DNF' ? 'marked didn’t finish' : 'on ' + PLACE[st]) + ' already'); return; }
   if (noNet()) return;
+  const off = st !== 'Read' && st !== 'DNF', lose = off ? L.filter(b => (b.st === 'Read' || b.st === 'DNF') && (score(b) || b.f)).length : 0;
+  if (lose && !(await lAsk('Move ' + plural(L.length, 'book') + '?', '<p>' + (lose === L.length ? (L.length === 1 ? 'It has' : 'They have') : fmt(lose) + ' of them have') + ' a rating or favorite. Moving books off Read clears their date read, rating and favorite. Reviews and notes stay.</p>', [['yes', 'Move them', 'hot'], ['no', 'Cancel']]))) { $('lsst').value = ''; return; }
   const sel = $('lsst'); sel.disabled = true;
   try {
     const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn();
     const ups = [];
     L.forEach(b => { ups.push({ cell: 'G' + b.row, values: [st === 'DNF' ? 'Read' : st] });
       if (st === 'DNF') ups.push({ cell: 'F' + b.row, values: ['DNF'] }, { cell: 'K' + b.row, values: [''] });
+      else if (off && (b.st === 'Read' || b.st === 'DNF')) ups.push({ cell: 'A' + b.row, values: [''] }, { cell: 'F' + b.row, values: [''] }, { cell: 'K' + b.row, values: [''] });
       else if (b.st === 'DNF') ups.push({ cell: 'F' + b.row, values: [''] }); });
     for (let i = 0; i < ups.length; i += 450) await D.saveCells(SITE.id, ups.slice(i, i + 450));
-    L.forEach(b => { if (st === 'DNF') { b.r = 0; b.f = 0; } else if (b.st === 'DNF') delete b.r; b.st = st; });
+    L.forEach(b => { if (st === 'DNF') { b.r = 0; b.f = 0; } else if (off && (b.st === 'Read' || b.st === 'DNF')) { b.d = ''; delete b.r; b.f = 0; } else if (b.st === 'DNF') delete b.r; b.st = st; });
     SEL.clear(); rebuild();
     toast('Moved ' + plural(L.length, 'book') + ' to ' + (st === 'DNF' ? 'Didn’t finish' : PLACE[st]));
   } catch (er) { toast('Couldn’t change them: ' + er.message); }
@@ -4318,8 +4349,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=43"></script>
-<script src="js/data.js?v=43"></script>
-<script src="js/games.js?v=43"></script>
-<script src="js/setup.js?v=43"></script>
+<script src="js/import.js?v=44"></script>
+<script src="js/data.js?v=44"></script>
+<script src="js/games.js?v=44"></script>
+<script src="js/setup.js?v=44"></script>
 </body></html>
