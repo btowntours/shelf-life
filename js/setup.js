@@ -77,7 +77,7 @@
   window.ShelfDataActive = Data;
 
   const W = { step: 'start', site: { name: '', title: 'Shelf Life', look: 'library', font: 'marquee', bfont: 'clean', rating: 'stars10' }, source: '', books: null, kind: '', wantToo: true, err: '' };
-  const STEPS = ['signin', 'you', 'look', 'books', 'check'];
+  const STEPS = ['signin', 'you', 'books', 'check'];   // v42: no "Pick a look" step (Ink is the only look)
   const LOOKS = { library: ['Library', 'Dark walnut and brass', ['#120D0A', '#2A1F19', '#D9A84E']], leather: ['Leather', 'Deep oxblood', ['#1A0709', '#3A121A', '#E9C46A']],
     ink: ['Ink', 'Black and silver', ['#0E0E0F', '#262628', '#D9D9D9']], paperback: ['Paperback', 'Light and warm', ['#FBF6EE', '#F3EADC', '#B57A10']],
     reading: ['Reading room', 'Library green and brass', ['#0F1D16', '#1E3629', '#C9A24A']], bright: ['Bright', 'Clean white, orange-red', ['#FFFFFF', '#EAEFF5', '#E4572E']] };
@@ -181,7 +181,7 @@
       body: '<label class="fld">Your first name<input id="nm" autocomplete="given-name" maxlength="40" value="' + esc(W.site.name) + '" placeholder="Your name"><small>Shown on your site as “read by …”.</small></label>'
         + '<label class="fld">Your site’s title<input id="tt" maxlength="40" value="' + esc(W.site.title) + '"><small>The big title at the top. Keep it, or make it yours, like “Your Name’s Books”.</small></label>',
       back: 'signin', next: 'Next',
-      go: () => { W.site.name = $('nm').value.trim(); W.site.title = $('tt').value.trim() || 'Shelf Life'; wizard('look'); }
+      go: () => { W.site.name = $('nm').value.trim(); W.site.title = $('tt').value.trim() || 'Shelf Life'; wizard('books'); }
     }),
     look: () => ({
       h: 'Pick a look',
@@ -204,7 +204,7 @@
             + '<label class="filebtn">Choose file<input type="file" id="file" accept=".csv,.json,text/csv,application/json,text/plain"></label><span class="small" id="fname"></span>'
             + '<p class="small stuck"><b>Stuck?</b> No problem. Go back up and pick <b>Start empty</b>, finish setting up, and bring your books in later from your shelf: Settings → Your shelf → <b>Import more books</b>.</p></div>' : '')
           + (W.source === 'list' ? '<div class="how" id="how"><label class="fld">One book per line<textarea id="paste" rows="8" placeholder="Project Hail Mary by Andy Weir&#10;The Hobbit by J.R.R. Tolkien&#10;Dune">' + esc(W.paste || '') + '</textarea></label></div>' : ''),
-        back: 'look', next: W.source === 'empty' ? 'Next' : W.source === 'list' ? 'Check my list' : null,
+        back: 'you', next: W.source === 'empty' ? 'Next' : W.source === 'list' ? 'Check my list' : null,
         go: () => {
           if (W.source === 'empty') { W.books = []; W.kind = 'empty'; wizard('check'); return; }
           W.paste = $('paste').value; const r = ShelfImport.importText(W.paste, 'list');
