@@ -1944,7 +1944,7 @@ const AWABOUT = {
   'Edgar': ['The Edgars, from the Mystery Writers of America, honor the best mystery and crime writing. Shown here: Best Novel and Best First Novel.', 'https://mysterywriters.org/'],
   'Stoker': ['The Bram Stoker Awards, from the Horror Writers Association, honor the best horror. Shown here: Best Novel and Best First Novel.', 'https://horror.org/'],
   'Baillie Gifford': ['The Baillie Gifford Prize goes to the best nonfiction book written in English, on any subject.', 'https://www.thebailliegiffordprize.co.uk/'],
-  'Goodreads Choice': ['The Goodreads Choice Awards are voted on by Goodreads readers each fall, one winner per genre. Shown here: your genres.', 'https://www.goodreads.com/choiceawards'],
+  'Goodreads Choice': ['The Goodreads Choice Awards are voted on by Goodreads readers each fall, with 20 nominees per genre. Shown here: your genres.', 'https://www.goodreads.com/choiceawards'],
   'RITA': ['The RITA Awards, from the Romance Writers of America, honored the best romance novels until 2019.', 'https://www.rwa.org/'],
   'Audie': ['The Audies, from the Audio Publishers Association, honor the best audiobooks of the year, by genre. Shown here: your genres.', 'https://www.audiopub.org/'],
   'Grammy': ['The Grammy for Best Audio Book goes to the best spoken-word recording of the year, often a memoir read by its author.', 'https://www.grammy.com/'] };
@@ -1961,6 +1961,17 @@ function awFor(e){
 const AWSHORT = { 'Goodreads Choice': 'Goodreads', 'International Booker': 'Intl Booker', 'National Book Award': 'Natl Book Award' };
 const awShort = e => (e.w ? '🏆 ' : '🎗 ') + (AWSHORT[AWD.a[e.k][1]] || AWD.a[e.k][1]) + ' ' + (e.w ? 'winner' : AWD.a[e.k][2].toLowerCase()) + ' ' + e.y;
 const awCard = s => pickCard(s, awShort(s.aw), 1, s.aa).replace('</small></div><div class="pf">', '</small><small class="awfor">' + esc(awFor(s.aw)) + '</small></div><div class="pf">');
+/* ink test 16: every Goodreads Choice nominee (awards-gr.json, from Goodreads' own pages; only this page reads it).
+   Rows [year, category, winner, title, author]; loaded the first time the Goodreads button is picked. */
+let AWGR = null, AWGRP = null;
+const AWGRCAT = { 'Graphic Novels & Comics': 'Graphic Novel & Comics' };
+function awGrLoad(){
+  if (AWGRP) return AWGRP;
+  AWGRP = fetch('awards-gr.json?v=' + VERSION).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(j => { AWGR = j.b.map(r => ['goodreads', r[0], r[2], r[3], r[4], AWGRCAT[r[1]] || r[1]]); if (TAB === 'recs' && AWF === 'Goodreads Choice') drawAw(); })
+    .catch(() => { AWGRP = null; });
+  return AWGRP;
+}
 /* one award picked: its last 5 years (Audie: older years winners only), one row per category, newest first */
 function awPast(fam){
   const Y = new Date().getFullYear(), top = {}, P = genrePrefs();
@@ -1970,10 +1981,14 @@ function awPast(fam){
   const fav = c => { const g = AWGEN[c]; return !!g && g.replace('!', '').split(',').some(x => P.fav.includes(x)); };
   const anyFav = P.fav.length && AWD.b.some(r => r[5] && AWD.a[r[0]][1] === fam && r[1] > top[r[0]] - 5 && fav(r[5]));
   const keys = Object.keys(AWD.a).filter(k => AWD.a[k][1] === fam && top[k] >= Y - 1), rows = new Map(), seen = new Set();
-  AWD.b.forEach(r => {
+  /* Goodreads: the newest year's full nominee list, older years' winners (keeps cover lookups down) */
+  let src = AWD.b;
+  if (fam === 'Goodreads Choice') { if (AWGR) { const gy = new Set(AWGR.map(r => r[1])), ny = Math.max(...gy); src = [...AWD.b.filter(r => r[0] !== 'goodreads' || !gy.has(r[1])), ...AWGR.filter(r => r[1] === ny || r[2])]; } else awGrLoad(); }
+  src.forEach(r => {
     if (!keys.includes(r[0]) || r[1] <= top[r[0]] - 5) return;
     if (r[5] && (!ok(r[5]) || (anyFav && !fav(r[5]) && !/^audiobook of/i.test(r[5])))) return;
     if (r[0] === 'audie' && !r[2] && r[1] < top[r[0]]) return;
+    if (r[0] === 'goodreads' && !r[2] && r[1] < top[r[0]]) return;
     const s = { t: r[3], a: String(r[4]).split(/,| and | & /)[0].trim(), aa: r[4], y: r[1], c: 0, k: '', aw: { k: r[0], y: r[1], w: r[2], c: r[5] || '' } };
     const id = recKey(s) + r[0] + awCat(r[5] || ''); if (seen.has(id) || !recOk(s) || !recHit(s)) return; seen.add(id);
     const rk = r[0] + '|' + awCat(r[5] || ''); if (!rows.has(rk)) rows.set(rk, []); rows.get(rk).push(s);
@@ -3713,7 +3728,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 16'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 17'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -3956,7 +3971,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '42-t16', VJSON = 'version-b.json';
+const BUILD = '42-t17', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
