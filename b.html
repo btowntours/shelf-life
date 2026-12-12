@@ -179,7 +179,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:calc(44px * var(--tsz,1));
 <div class="bt" id="bt"><span class="inkver" id="inkver" hidden></span><div class="btr"><button class="bti" id="btmenu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="bd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="btsign" id="btsign" role="button" tabindex="0" aria-label="Back to the top"><b id="btsignt">Shelf Life</b></div><div class="btt" id="btt"><b id="btname">Read</b><small id="btsub">&nbsp;</small></div><button class="bti" id="btsearch" type="button" aria-label="Search" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><span class="bti btsort" id="btsort" title="Sort"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></span></div><div class="bts" id="bts"></div></div>
 <button class="btedge" id="btedge" type="button" aria-label="Open menu"><span></span></button>
 <div class="bdscrim" id="bdscrim"></div><button class="inktop" id="inktop" type="button" aria-label="Back to top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-<nav class="bd" id="bd" aria-label="Menu"><div id="bdplate"></div><div class="bdmdl" id="bdmdl" hidden></div><div class="bdh">YOUR BOOKS</div><div id="bdtabs"></div><div class="bdline"></div><div id="bdtools"></div><div class="bdfoot">Swipe left or tap outside to close</div></nav>
+<nav class="bd" id="bd" aria-label="Menu"><div id="bdplate"></div><div class="bdmdl" id="bdmdl" hidden></div><div class="bdh">YOUR BOOKS</div><div id="bdtabs"></div><div id="bdshelves"></div><div class="bdline"></div><div id="bdtools"></div><div class="bdfoot">Swipe left or tap outside to close</div></nav>
 <div class="mdlpop" id="mdlpop" role="status" hidden></div>
 
 <style>
@@ -272,7 +272,7 @@ body[data-look=paperback] .cov,body[data-look=bright] .cov{box-shadow:0 8px 18px
   #grid .blank b{font-size:10px}#grid .blank i{font-size:9px}#grid .blank{padding:7px 5px 6px 9px}.plustile .cov{font-size:11px}}
 @media (min-width:701px) and (max-width:1000px){#grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 </style>
-<h2 class="inkh" id="inkh"></h2><div class="awnote" id="awnote" aria-live="polite" hidden></div>
+<h2 class="inkh" id="inkh"></h2><div class="shbar" id="shbar" hidden></div><div class="awnote" id="awnote" aria-live="polite" hidden></div>
 <main id="grid" aria-label="Your books"></main>
 
 <style>
@@ -917,6 +917,25 @@ html.inkb .tbrh span{color:var(--muted);font-weight:600;margin-left:6px}
 html.inkb .cov{position:relative}
 html.inkb .reld{position:absolute;left:6px;top:6px;z-index:2;padding:3px 8px;border-radius:999px;background:#EDEDED;color:#111;font:700 11px var(--bfont);box-shadow:0 2px 8px rgba(0,0,0,.5);white-space:nowrap}
 @media (max-width:700px){html.inkb .reld{left:3px;top:3px;padding:2px 5px;font-size:8px}html.inkb .tbrh{font-size:11px;margin-top:10px}}
+/* ink test 10: Shelves (saved searches) */
+html.inkb .shbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 16px 14px;padding:10px 12px 10px 16px;border:var(--bw) solid var(--edge2);border-radius:14px;background:var(--panel);color:var(--ink);font-size:14px}
+html.inkb .shbar[hidden]{display:none}
+html.inkb .shbar span{flex:1 1 200px;min-width:0}
+html.inkb .shbar .pill{flex:none;min-height:40px}
+html.inkb .shh{display:flex;align-items:center;justify-content:space-between;margin-top:14px}
+html.inkb .shedb{background:none;border:0;color:var(--muted);font:700 11.5px var(--bfont);letter-spacing:.1em;text-transform:uppercase;padding:8px 0 8px 12px;cursor:pointer;min-height:32px}
+html.inkb .shedb:hover{color:var(--ink)}
+html.inkb .shl{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+html.inkb .shr{display:flex;align-items:center;gap:6px}
+html.inkb .shg{flex:1;min-width:0}
+html.inkb .shg small{display:block;margin-top:4px;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.inkb .shn{width:100%;box-sizing:border-box;height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--edge);background:var(--panel);color:var(--ink);font-size:16px}
+html.inkb .shn:focus{outline:none;border-color:#D9D9D9}
+html.inkb .shlbl{display:block;margin:0 0 6px;font-weight:600}
+html.inkb .shmb{flex:none;width:44px;height:44px;border-radius:999px;border:var(--bw) solid var(--bob);background:transparent;color:var(--ink);font-size:18px;cursor:pointer}
+html.inkb .shmb:disabled{opacity:.3;cursor:default}
+html.inkb .shmb:hover:not(:disabled){background:var(--brass);border-color:var(--brass);color:var(--on)}
+@media (max-width:700px){html.inkb .shbar{margin:12px 10px 12px;font-size:13.5px}html.inkb .shmb{width:40px;height:40px}}
 
 </style>
 <script>
@@ -1336,14 +1355,15 @@ function val(b, k){
   if (k === 'match') return predict(b).v;
   if (k === 'added') return b.added || '';
 }
-function filtered(){
-  const q = query.trim().toLowerCase().replace(/\s+/g, ' '), tq = SITE.mine && q[0] === '#' ? q.slice(1) : null;
+function filtered(QQ, BASE){
+  if (QQ === undefined && SHELF) { const b0 = filtered(SHELF.q, shBase()); return query.trim() ? filtered(query, b0) : b0; }
+  const q = (QQ === undefined ? query : QQ).trim().toLowerCase().replace(/\s+/g, ' '), tq = SITE.mine && q[0] === '#' ? q.slice(1) : null;
   /* #robots = books with that tag (owner only). Plain words = title, author, series, subjects, review, and the owner's notes and tags. */
   const hit = b => !q || (tq !== null ? tagsOf(b).some(t => t.startsWith(tq)) && (tq || tagsOf(b).length)
     : (b.t + ' ' + b.a + ' ' + (b.s || '') + ' ' + ((OL[key(b)] || {}).s || b.subj || []).join(' ') + ' ' + (b.v || '') + (SITE.mine ? ' ' + noteOf(b) : '')).toLowerCase().includes(q));
-  const awk = tq === null ? awQuery() : null, hit2 = awk ? b => hit(b) || awHitB(b, awk).length > 0 : hit;
-  let L = (TAB === 'next' ? WANT : TAB === 'now' ? BOOKS.filter(b => b.st === 'Reading') : BOOKS.filter(b => b.st !== 'Reading')).filter(hit2);
-  if (TAB === 'next' && AVAIL && SITE.mine && libby()) L = L.filter(b => libaGet(b) === 'ok');
+  const awk = tq === null && QQ === undefined ? awQuery() : null, hit2 = awk ? b => hit(b) || awHitB(b, awk).length > 0 : hit;
+  let L = (BASE || (TAB === 'next' ? WANT : TAB === 'now' ? BOOKS.filter(b => b.st === 'Reading') : BOOKS.filter(b => b.st !== 'Reading'))).filter(hit2);
+  if (!BASE && TAB === 'next' && AVAIL && SITE.mine && libby()) L = L.filter(b => libaGet(b) === 'ok');
   const empty = b => { if (sortKey === 'date') return false; const v = val(b, sortKey); return v === '' || v === 0 || v === -1; };
   L.sort((x, y) => { const ex = empty(x), ey = empty(y); if (ex !== ey) return ex ? 1 : -1;
     const a = val(x, sortKey), c = val(y, sortKey); return (a < c ? -1 : a > c ? 1 : 0) * sortDir || x.i - y.i; });
@@ -1373,13 +1393,71 @@ function relLook(){
     RELD[key(b)] = { d: ds[0] || '', at: Date.now() }; got++;
   }).then(() => { RELQ = 0; if (!got) return; try { localStorage.setItem('sl_reld', JSON.stringify(RELD)); } catch (e) {} if (TAB === 'next' && !LIST) render(); });
 }
+/* ink test 10: Shelves. A shelf is a saved search (#beach, an author, a word) over all your books, TBR included. It fills itself.
+   Owner only. Saved as JSON on the Settings tab ("Shelves"): {"on":1,"l":[{"n":"Beach reads","q":"#beach"}]}. */
+let SHELF = null;
+function shGet(){ try { const o = JSON.parse(SITE.shelves || '{}') || {}; return { on: o.on !== 0, l: Array.isArray(o.l) ? o.l.filter(x => x && x.q && x.n) : [] }; } catch (e) { return { on: true, l: [] }; } }
+const shOn = () => !!(SITE.mine && SITE.id && shGet().on);
+const shBase = () => ALL.filter(b => !b.gone);
+const shBooks = x => filtered(x.q, shBase());
+const shPretty = q => { q = q.trim().replace(/^#/, ''); return q.charAt(0).toUpperCase() + q.slice(1); };
+function shRedraw(){ if (SHELF) { const m = shOn() && shGet().l.find(x => x.q === SHELF.q); SHELF = m || null; } skipRedraw(); render(); setBarH(); }
+async function shSave(o, msg){
+  const v = JSON.stringify({ on: o.on ? 1 : 0, l: o.l.map(x => ({ n: x.n, q: x.q })) }), was = SITE.shelves;
+  SITE.shelves = v; shRedraw();
+  if (!navigator.onLine) { SITE.shelves = was; shRedraw(); toast('You’re offline. Changes need a connection.'); return false; }
+  try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.setSetting(SITE.id, 'shelves', v); toast(msg || 'Saved'); return true; }
+  catch (er) { SITE.shelves = was; shRedraw(); toast('Couldn’t save it: ' + er.message); return false; }
+}
+function shOpen(i){ const x = shGet().l[i]; if (!x) return;
+  $('q').value = ''; $('qx').hidden = true; query = ''; qTags(); if (TAB !== 'read') selectTab('read');
+  SHELF = x; listLimit = 200; render(); setBarH(); scrollTo(0, 0); }
+function shBar(){
+  const el = $('shbar'); if (!el) return; let h = '';
+  if (SHELF) h = '<span>Saved search for “' + esc(SHELF.q) + '”. It fills itself.</span><button class="pill" id="shedit">Edit shelves</button>';
+  else if (shOn() && TAB !== 'recs' && query.trim()) { const q = query.trim(), L = shGet().l, have = L.find(x => x.q.toLowerCase() === q.toLowerCase());
+    if (have) h = '<span>This search is your <b>' + esc(have.n) + '</b> shelf.</span><button class="pill" data-shopen="' + L.indexOf(have) + '">Open shelf</button>';
+    else { const n = shBooks({ q }).length; if (n) h = '<span><b>' + fmt(n) + (n === 1 ? ' book' : ' books') + '</b> match “' + esc(q) + '”. Keep this as a shelf?</span><button class="pill hot" id="shadd">Save as shelf</button>'; } }
+  el.innerHTML = h; el.hidden = !h;
+}
+document.addEventListener('click', async e => {
+  const op = e.target.closest('[data-shopen]'); if (op) { shOpen(+op.dataset.shopen); return; }
+  if (e.target.closest('#shedit')) { goSet('shelves', 'shsec'); return; }
+  if (!e.target.closest('#shadd')) return;
+  const q = query.trim(); if (!q) return;
+  const p = lAsk('Save as shelf', '<label class="shlbl" for="shname">Name</label><input id="shname" class="shn" maxlength="40" value="' + esc(shPretty(q)) + '" autocomplete="off">'
+    + '<p class="small" style="margin:10px 0 0">It holds every book that matches “' + esc(q) + '”, now and later, your TBR included. Find it in the ☰ menu under Shelves.</p>', [['no', 'Cancel'], ['ok', 'Save', 'hot']]);
+  const inp = $('shname'); if (inp) { setTimeout(() => { inp.focus(); inp.select(); }, 60); inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const b = $('lpa').querySelector('[data-lp=ok]'); if (b) b.click(); } }; }
+  if (await p !== 'ok') return;
+  const n = (($('shname') || {}).value || '').trim() || shPretty(q), o = shGet(); o.l.push({ n, q }); o.on = true;
+  if (await shSave(o, '“' + n + '” added to your shelves')) shOpen(o.l.length - 1);
+});
+function shSetHtml(){
+  const o = shGet();
+  return sfold('shelves', 'Shelves', '<p class="small" style="margin:0 0 8px">A shelf is a saved search, like #beach or an author. It fills itself as you add books. To make one, search, then tap “Save as shelf”. Saved to your spreadsheet. Your books aren’t changed.</p>'
+    + '<label class="tick"><input type="checkbox" id="shon"' + (o.on ? ' checked' : '') + '><span>Show shelves in the ☰ menu</span></label>'
+    + (o.l.length ? '<div class="shl">' + o.l.map((x, i) => '<div class="shr"><div class="shg"><input class="shn" data-shren="' + i + '" value="' + esc(x.n) + '" maxlength="40" aria-label="Shelf name"><small>Search: ' + esc(x.q) + ' · ' + (n => fmt(n) + (n === 1 ? ' book' : ' books'))(shBooks(x).length) + '</small></div>'
+      + '<button class="shmb" data-shup="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move up">↑</button><button class="shmb" data-shdn="' + i + '"' + (i < o.l.length - 1 ? '' : ' disabled') + ' aria-label="Move down">↓</button><button class="shmb" data-shdel="' + i + '" aria-label="Delete shelf">×</button></div>').join('') + '</div>'
+      : '<p class="small" style="margin:8px 0 0">No shelves yet.</p>'), 'shsec', o.l.length ? fmt(o.l.length) : '');
+}
+function bindShelves(){
+  const sec = $('shsec'); if (!sec) return; const box = sec.parentElement;
+  const on = box.querySelector('#shon'); if (on) on.onchange = () => { const o = shGet(); o.on = on.checked; shSave(o); };
+  box.querySelectorAll('[data-shren]').forEach(inp => { inp.onchange = () => { const o = shGet(), x = o.l[+inp.dataset.shren], n = inp.value.trim(); if (!x || !n || n === x.n) { inp.value = x ? x.n : ''; return; } x.n = n; shSave(o); };
+    inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); } }; });
+  box.querySelectorAll('[data-shup],[data-shdn]').forEach(b => b.onclick = () => { const o = shGet(), up = b.dataset.shup !== undefined, i = +(up ? b.dataset.shup : b.dataset.shdn), j = up ? i - 1 : i + 1;
+    if (j < 0 || j >= o.l.length) return; [o.l[i], o.l[j]] = [o.l[j], o.l[i]]; shSave(o); });
+  box.querySelectorAll('[data-shdel]').forEach(b => b.onclick = async () => { const o = shGet(), x = o.l[+b.dataset.shdel]; if (!x) return;
+    if (await lAsk('Delete “' + x.n + '”?', '<p>Only the shelf goes. Your books and their #tags stay as they are.</p>', [['no', 'Cancel'], ['del', 'Delete', 'dgr']]) !== 'del') return;
+    o.l = o.l.filter(y => y !== x); shSave(o, 'Shelf deleted. Your books are untouched.'); });
+}
 function render(){
   MS = null;
   const rc = TAB === 'recs'; document.body.classList.toggle('recs', rc); $('sort').hidden = rc;
-  if (rc) { $('asec').hidden = true; awNote(); shown = []; $('count').textContent = ''; if (!$('rgen')) $('grid').innerHTML = recsHtml(); loadRecs(); bUpd(); return; }
+  if (rc) { $('asec').hidden = true; awNote(); shBar(); shown = []; $('count').textContent = ''; if (!$('rgen')) $('grid').innerHTML = recsHtml(); loadRecs(); bUpd(); return; }
   if (awOn()) awLoad();
-  shown = filtered(); availBar(); awNote();
-  const nx = TAB === 'next', nw = TAB === 'now', cols = nx ? COLSN : nw ? COLSR : COLS, bare = !query.trim() && !(nx && AVAIL);
+  shown = filtered(); availBar(); awNote(); shBar();
+  const nx = TAB === 'next', nw = TAB === 'now', cols = nx ? COLSN : nw ? COLSR : COLS, bare = !SHELF && !query.trim() && !(nx && AVAIL);
   if (nx && SITE.mine && libby()) (AVAIL ? WANT : shown.slice(0, LIST ? listLimit : 400)).forEach(libaWant);
   $('count').textContent = fmt(shown.length) + (nx ? (AVAIL ? ' available' : ' to read') : nw ? ' reading' : shown.length === 1 ? ' book' : ' books');
   $('sort').value = sortKey + '|' + sortDir;
@@ -2263,7 +2341,7 @@ async function setStatus(b, ch){
   if (ch.st === 'Read' || ch.st === 'DNF'){ b.d = ch.d; if (ch.st === 'DNF') b.r = 0; else if (ch.r != null) b.r = ch.r; else delete b.r; b.f = ch.f ? 1 : 0; if (ch.v) b.v = ch.v; }
   rebuild();
 }
-function selectTab(t){ if (TAB === t) return; TAB = t; SEL.clear(); [...$('tabs').children].forEach(x => { const on = x.dataset.tab === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); cycLabel();
+function selectTab(t){ if (SHELF) { SHELF = null; if (TAB === t) { listLimit = 200; render(); setBarH(); return; } } if (TAB === t) return; TAB = t; SEL.clear(); [...$('tabs').children].forEach(x => { const on = x.dataset.tab === t; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); cycLabel();
   sortKey = t === 'next' ? 'match' : t === 'now' ? 'added' : 'date'; sortDir = -1; if (t !== 'recs') setSorts(); listLimit = 200; render(); setBarH(); }
 const readFields = pre => '<div class="rf"><div class="fld when">Date finished <small style="display:inline;margin:0">(optional)</small><div class="dwhen">'
   + '<input type="date" id="' + pre + 'd" max="' + today() + '" aria-label="Date finished"><span>or</span><input class="yr" id="' + pre + 'y" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Just the year"></div></div>'
@@ -3371,10 +3449,10 @@ function look(){
         + grp('Theme', LOOKS, SITE.look, 'look') + grp('Title font', FONTS, SITE.font, 'font') + grp('Body font', BFONTS, SITE.bfont, 'bfont') + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp(), '', LOOKS[SITE.look][0])
       : '<div class="h3" style="margin-top:0">Look</div><p class="small" style="margin:0 0 10px">Try a different look on this device.</p>'
         + grp('Theme', LOOKS, SITE.look, 'look') + grp('Title font', FONTS, SITE.font, 'font') + grp('Body font', BFONTS, SITE.bfont, 'bfont') + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp())
-    + clubSetHtml() + genreSetHtml() + (mine && SITE.id ? skipSetHtml() : '')
+    + clubSetHtml() + genreSetHtml() + (mine ? shSetHtml() : '') + (mine && SITE.id ? skipSetHtml() : '')
     + (mine ? sfold('faq', 'Questions', '<div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + (q[2] ? q[1] : esc(q[1])) + '</p></details>').join('') + '</div>') : '')
     + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
-  bindFill(); bindLib(); bindClubSet(); bindGenres(); bindBk();
+  bindFill(); bindLib(); bindClubSet(); bindGenres(); bindBk(); bindShelves();
   if ($('impbtn')) $('impbtn').onclick = () => { if (!noNet()) importPanel(); };
   if ($('hsbtn')) $('hsbtn').onclick = homePanel;
   if ($('dupbtn')) $('dupbtn').onclick = () => { if (!noNet()) dupPanel(); };
@@ -3524,7 +3602,7 @@ function start(list, site){
   BOOKS = ALL.filter(b => b.st !== 'Want to read');
   TAB = 'read'; sortKey = 'date'; sortDir = -1; setSorts();
   for (const k of ['title', 'name', 'look', 'font', 'bfont', 'rating']) if (site[k]) SITE[k] = site[k];
-  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
+  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; SITE.shelves = site.shelves || ''; MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
   RECS = null; RECP = null; RECDONE = false; RECG++; CLUBP = null; CS.run = null; CS.cache = null;
   if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!BFONTS[SITE.bfont]) SITE.bfont = 'clean'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
   if (site.demo) Object.assign(SITE, store.get('sl_site', {}));
@@ -3540,7 +3618,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 9'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 10'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -3711,15 +3789,17 @@ function nowStrip(){
 }
 function bUpd(){
   const on = cycTabs().find(x => x.dataset.tab === TAB); if (!on) return;
-  $('btname').textContent = menuName(on); $('btsignt').textContent = $('title').textContent; $('inkh').textContent = menuName(on);
+  $('btname').textContent = menuName(on); $('btsignt').textContent = $('title').textContent; $('inkh').textContent = menuName(on); if (SHELF) $('btname').textContent = $('inkh').textContent = SHELF.n;
   let sub = $('count').textContent;
   if (TAB === 'recs') sub = 'Picked for ' + (SITE.mine ? 'you' : SITE.name || 'this reader');
-  else if (TAB === 'read' && !query.trim()) { const y = String(new Date().getFullYear()), n = BOOKS.filter(b => b.st !== 'Reading' && String(b.d || '').slice(0, 4) === y).length; if (n) sub += ' · ' + fmt(n) + ' this year'; }
+  else if (TAB === 'read' && !SHELF && !query.trim()) { const y = String(new Date().getFullYear()), n = BOOKS.filter(b => b.st !== 'Reading' && String(b.d || '').slice(0, 4) === y).length; if (n) sub += ' · ' + fmt(n) + ' this year'; }
   $('btsub').textContent = sub || ' ';
   if (document.body.classList.contains('bdo')) bdFill();
 }
 function bdFill(){
-  $('bdtabs').innerHTML = cycTabs().map(x => '<button class="bdi' + (x.dataset.tab === TAB ? ' on' : '') + '" data-bdt="' + x.dataset.tab + '"' + (x.dataset.tab === TAB ? ' aria-current="page"' : '') + '><span>' + esc(menuName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join('');
+  $('bdtabs').innerHTML = cycTabs().map(x => '<button class="bdi' + (x.dataset.tab === TAB && !SHELF ? ' on' : '') + '" data-bdt="' + x.dataset.tab + '"' + (x.dataset.tab === TAB && !SHELF ? ' aria-current="page"' : '') + '><span>' + esc(menuName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join('');
+  const SL = shOn() ? shGet().l : [];
+  $('bdshelves').innerHTML = SL.length ? '<div class="bdh shh"><span>SHELVES</span><button class="shedb" data-bdshedit="1">Edit</button></div>' + SL.map((x, i) => { const on = SHELF && SHELF.q === x.q; return '<button class="bdi' + (on ? ' on' : '') + '" data-bdsh="' + i + '"' + (on ? ' aria-current="page"' : '') + '><span>' + esc(x.n) + '</span><small>' + fmt(shBooks(x).length) + '</small></button>'; }).join('') : '';
   $('bdtools').innerHTML = [['statsbtn', 'Stats'], ['gamesbtn', 'Games'], ['viewbtn', $('mview').textContent], ['mshare', 'Share'], ['lookbtn', $('lookbtn').textContent]]
     .concat(SITE.mine && SITE.id && SS().DEV && !SS().DEV.app() ? [['homebtn', 'Add to home screen']] : [])
     .map(t => '<button class="bdi tool" data-bdgo="' + t[0] + '">' + esc(t[1]) + '</button>').join('');
@@ -3742,7 +3822,7 @@ function bdOpen(){
   bdFill(); document.body.classList.add('bdo'); $('btmenu').setAttribute('aria-expanded', 'true');
   if (phoneMQ.matches) { try { history.pushState({ shelfDrawer: 1 }, ''); BDPUSH = true; } catch (e) {} }
   setTimeout(() => bdBar(true), 0);
-  setTimeout(() => { const f = $('bdtabs').querySelector('.on') || $('bdtabs').firstChild; if (f) f.focus({ preventScroll: true }); }, 60);
+  setTimeout(() => { const f = $('bd').querySelector('#bdtabs .on,#bdshelves .on') || $('bdtabs').firstChild; if (f) f.focus({ preventScroll: true }); }, 60);
 }
 function bdShut(){ document.body.classList.remove('bdo'); $('btmenu').setAttribute('aria-expanded', 'false'); }
 function bdClose(then){ if (!document.body.classList.contains('bdo')) { if (then) then(); return; }
@@ -3753,7 +3833,9 @@ $('btmenu').onclick = bdOpen; $('btedge').onclick = bdOpen; $('bdscrim').onclick
 $('btt').onclick = () => scrollTo({ top: 0, behavior: 'smooth' }); $('btsign').onclick = plateGo; $('btsign').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('btsign').click(); } };
 $('bd').addEventListener('click', e => {
   const pc = !phoneMQ.matches, later = f => { f(); setTimeout(() => bdClose(), 500); };
-  const t = e.target.closest('[data-bdt]'); if (t) { const k = t.dataset.bdt, go = () => { if (k !== TAB) selectTab(k); scrollTo(0, 0); }; if (pc) { later(go); $('bd').querySelectorAll('.bdi.on').forEach(x => x.classList.remove('on')); t.classList.add('on'); bdBar(); } else bdClose(go); return; }
+  const t = e.target.closest('[data-bdt]'); if (t) { const k = t.dataset.bdt, go = () => { if (k !== TAB || SHELF) selectTab(k); scrollTo(0, 0); }; if (pc) { later(go); $('bd').querySelectorAll('.bdi.on').forEach(x => x.classList.remove('on')); t.classList.add('on'); bdBar(); } else bdClose(go); return; }
+  const sh = e.target.closest('[data-bdsh]'); if (sh) { const go = () => shOpen(+sh.dataset.bdsh); if (pc) { later(go); $('bd').querySelectorAll('.bdi.on').forEach(x => x.classList.remove('on')); sh.classList.add('on'); bdBar(); } else bdClose(go); return; }
+  if (e.target.closest('[data-bdshedit]')) { const go = () => goSet('shelves', 'shsec'); if (pc) later(go); else bdClose(go); return; }
   const g = e.target.closest('[data-bdgo]'); if (g) { const id = g.dataset.bdgo; if (pc) later(() => $(id).click()); else bdClose(() => $(id).click()); return; }
   if (e.target.closest('#plate')) bdClose();
 });
@@ -3779,7 +3861,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '39-t9', VJSON = 'version-b.json';
+const BUILD = '39-t10', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -4108,7 +4190,7 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
 }
 </script>
 <script src="js/import.js?v=39"></script>
-<script src="js/data.js?v=39"></script>
+<script src="js/data.js?v=39s"></script>
 <script src="js/games.js?v=39"></script>
 <script src="js/setup.js?v=39"></script>
 </body></html>
