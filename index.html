@@ -3420,7 +3420,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '44';
+const VERSION = '45';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -3560,7 +3560,7 @@ function look(){
     ['Can I make the covers bigger or smaller?', 'Yes. Settings → Cover size. Phones pick 2, 3 or 4 covers across; computers pick Small, Medium or Large. It’s saved on each device, so your phone and computer can be different.'],
     ['How do I mark a book as started or finished?', 'Open a TBR book and tap “Start reading”: it moves to the Reading tab. When you’re done, open it and tap “I finished it”, then add the date (or just the year, or leave it blank) and your rating. It moves to Read.'],
     ['What is TBR?', 'Your want-to-read list, sorted by how much you’ll probably like each book. Shelf Life guesses from how you rated the same author, the same series, and books on similar subjects; open a book to see why. TBR means “to be read”.'],
-    ['Can I bring in books from somewhere else later?', 'Yes. “Import more books” above takes a Goodreads, StoryGraph, Libby or spreadsheet file, or a pasted list. It adds the books you don’t have and fills in blanks on the ones you do. It never changes a rating, date or review you already have. If a book matches one you have but with a different date read, it asks what to do.'],
+    ['Can I bring in books from somewhere else later?', 'Yes. Settings → Import → “Import more books” takes a Goodreads, StoryGraph, Libby or spreadsheet file, or a pasted list. It adds the books you don’t have and fills in blanks on the ones you do. It never changes a rating, date or review you already have. If a book matches one you have but with a different date read, it asks what to do.'],
     ['How do I bring in my Libby history?', 'In Libby, tap Shelf, then Timeline, then Actions → Export Timeline, and save it as a spreadsheet (CSV) or Data (JSON). Then use “Import more books” → Libby. Libby only knows what you borrowed, not whether you finished, so you choose Read, Didn’t finish, TBR or Leave out for each book. The date is when the book went back to the library. You can pick more than one file at once: add a title’s Reading Journey export (its highlights and notes go into that book’s private note) or a tag export (each tag becomes a #hashtag on its books).'],
     ['What do “Available now” and “Wait list” mean on my TBR?', 'If you picked your library (Settings → Your library), Shelf Life checks Libby for each TBR book and each recommendation: “Available now” means you can borrow the eBook or audiobook today, “Wait list” means it’s there but all copies are out. Tap “Available now” above your TBR to see only those. The check uses Libby’s public data, so if Libby is slow or changes, the labels just don’t show.'],
     ['Some books show up twice. How do I fix that?', '“Find duplicates” above lists books that look like the same book (same title and author, small spelling differences allowed, or the same ISBN). Pick the copy to keep. It can take any details it’s missing from the other copy, and private notes are always kept. If two copies are really a re-read, tap “Not the same book”.'],
@@ -3589,7 +3589,7 @@ function look(){
     ['What does DNF mean?', 'Did Not Finish. Type DNF in the rating column for a book you gave up on.'],
     ['Does it work without a signal?', 'Yes, once you’ve opened your shelf on that phone or computer. Shelf Life saves itself and the last shelf you looked at, so you can browse, search, see stats and play games offline. Covers you’ve already seen are saved too. Adding or fixing books needs a connection. Tip: put it on your home screen (Settings → Your shelf → Add to your home screen) and it opens like an app.'],
     ['How do I put Shelf Life on my home screen?', 'Open Settings → Your shelf → “Add to your home screen” on your phone: it shows the steps for that phone. On an iPhone: tap the Share button in Safari (a square with an arrow; on newer iPhones it may be inside the ••• menu), scroll down, tap “Add to Home Screen”, then Add. Pick “Add to Home Screen”, not “Add to Favorites”, which only makes a bookmark. The first time you open the icon, tap “Open my shelf” and sign in once. On Android: tap ⋮ in Chrome, then “Add to Home screen” or “Install app”.'],
-    ['I skipped importing when I set up. How do I bring my books in now?', 'Open Settings → Your shelf → “Import more books” and pick Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. The steps change to match your phone. If Goodreads only shows your export as a page of text on your phone, select all of it, copy it, and paste it into “Paste a list”: it’s read like the file, with your ratings and dates. A computer is the easiest way to get the Goodreads file.'],
+    ['I skipped importing when I set up. How do I bring my books in now?', 'Open Settings → Import → “Import more books” and pick Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. The steps change to match your phone. If Goodreads only shows your export as a page of text on your phone, select all of it, copy it, and paste it into “Paste a list”: it’s read like the file, with your ratings and dates. A computer is the easiest way to get the Goodreads file.'],
     ['How do the games work?', 'Tap Games at the top (on a phone, it’s in the side menu). They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.'],
   ];
   $('lbody').innerHTML = (mine ? sfold('shelf', 'Your shelf', '<div class="sets">'
@@ -3598,9 +3598,12 @@ function look(){
       + libSetHtml()
       + fillHtml()
       + (SS().DEV && !SS().DEV.app() ? '<div class="set"><div><b>Add to your home screen</b><span>Puts a Shelf Life icon on your phone, so your shelf opens like an app.</span></div><button class="pill" id="hsbtn">Show me</button></div>' : '')
-      + '<div class="set"><div><b>Import more books</b><span>Add books from Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. Books you already have only get blanks filled in.</span></div><button class="pill" id="impbtn">Import</button></div>'
       + bkSetHtml()
       + '<div class="set"><div><b>Find duplicates</b><span>Books that are on your shelf more than once. Pick the copy to keep; it can take any details it’s missing from the other.</span></div><button class="pill" id="dupbtn">Find</button></div>'
+      + '</div>') : '')
+    + (mine ? sfold('import', 'Import', '<div class="sets">'
+      + '<div class="set"><div><b>Import more books</b><span>Add books from Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. Books you already have only get blanks filled in.</span></div><button class="pill" id="impbtn">Import</button></div>'
+      + '<div class="set"><div><b>Undo an import</b><span>Within a day of an import, open List mode and tap “✎ Edit”. It asks if you want to undo it.</span></div></div>'
       + '</div>') : '')
     + (mine ? sfold('look', 'Ratings & covers', '<p class="small" style="margin:0 0 10px">How ratings show is saved to your spreadsheet, for everyone. Cover size is for this device only.</p>'
         + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp(), '', RATES[SITE.rating] || '')
@@ -4018,7 +4021,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '44', VJSON = 'version.json';
+const BUILD = '45', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -4349,8 +4352,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=44"></script>
-<script src="js/data.js?v=44"></script>
-<script src="js/games.js?v=44"></script>
-<script src="js/setup.js?v=44"></script>
+<script src="js/import.js?v=45"></script>
+<script src="js/data.js?v=45"></script>
+<script src="js/games.js?v=45"></script>
+<script src="js/setup.js?v=45"></script>
 </body></html>
