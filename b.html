@@ -2597,21 +2597,21 @@ function addRead(dnf){
   ADD.step = 'read'; const d = ADD.d;
   $('dtitle').textContent = dnf ? 'Didn’t finish' : 'You read it';
   $('dbody').innerHTML = '<p class="plusback"><button class="link" id="plusback">← Back</button></p>' + addHead(d)
-    + (dnf ? '' : '<div class="h3">Your rating <small class="hint">optional</small></div>' + rateIn('ad', null))
-    + '<div class="fld when" style="margin-top:14px">' + (dnf ? 'Date you stopped' : 'Date read') + '<div class="dwhen"><input type="date" id="plusd" max="' + today() + '" value="' + today() + '" aria-label="Date"><span>or</span><input class="yr" id="avy" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Just the year"></div>'
+    + (dnf ? '' : '<div class="h3">Your rating <small class="hint">optional</small></div>' + rateIn('pv', null))
+    + '<div class="fld when" style="margin-top:14px">' + (dnf ? 'Date you stopped' : 'Date read') + '<div class="dwhen"><input type="date" id="pvd" max="' + today() + '" value="' + today() + '" aria-label="Date"><span>or</span><input class="yr" id="pvy" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Just the year"></div>'
     + '<small><button type="button" class="link" id="avnone">No date</button> · leave it blank if you don’t remember</small></div>'
     + '<div class="h3">Review &amp; notes <small class="hint">optional</small></div>' + rnBox('avv', '', 1)
     + (dnf ? '' : '<label class="tick"><input type="checkbox" id="avf"><span>★ A favorite</span></label>')
     + '<p id="avErr" class="small" role="alert"></p><button class="pill hot sharebig" id="avgo">Add it</button>';
   dTop();
-  bindReadFields('ad'); if (!dnf) bindRateIn('ad'); bindTagSug('avv', d);
-  $('avnone').onclick = () => { $('plusd').value = ''; $('avy').value = ''; };
+  bindReadFields('pv'); if (!dnf) bindRateIn('pv'); bindTagSug('avv', d);
+  $('avnone').onclick = () => { $('pvd').value = ''; $('pvy').value = ''; };
   $('plusback').onclick = addWhere;
   $('avgo').onclick = async () => {
-    if (noNet()) return; const er0 = readErr('ad'); if (er0) { $('avErr').textContent = er0; return; } const rv = dnf ? null : rateRead('ad').r;
+    if (noNet()) return; const er0 = readErr('pv'); if (er0) { $('avErr').textContent = er0; return; } const rv = dnf ? null : rateRead('pv').r;
     const text = $('avv').value.trim(), where = $('avv').dataset.priv === '1' ? 'priv' : 'pub', btn = $('avgo'); btn.disabled = true; btn.textContent = 'Adding…'; $('avErr').textContent = '';
     let nb;
-    try { [nb] = await addBook([d], 'Read', { d: readDate('ad'), r: dnf ? 0 : rv, dnf, v: where === 'pub' ? text : '', f: !dnf && $('avf').checked }); }
+    try { [nb] = await addBook([d], 'Read', { d: readDate('pv'), r: dnf ? 0 : rv, dnf, v: where === 'pub' ? text : '', f: !dnf && $('avf').checked }); }
     catch (er) { btn.disabled = false; btn.textContent = 'Add it'; $('avErr').textContent = 'Couldn’t add it: ' + er.message; return; }
     let warn = '';
     if (text && where === 'priv') { btn.textContent = 'Saving your note…'; try { await noteWrite(nb, text); render(); } catch (er) { warn = 'The book was added, but your private note couldn’t be saved: ' + er.message + ' Open the book to try again.'; } }
@@ -3728,7 +3728,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 17'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 18'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -3971,7 +3971,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '42-t17', VJSON = 'version-b.json';
+const BUILD = '42-t18', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
