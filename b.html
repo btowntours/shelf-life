@@ -3747,7 +3747,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 19'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 20'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -3990,16 +3990,16 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '43-t19', VJSON = 'version-b.json';
+const BUILD = '43-t20', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
-  if (!v || v === BUILD) return; const nice = 'v' + v.replace(/-t(\d+)$/, ' · ink test $1');
+  if (!v || v === BUILD) return; const nice = 'v' + v.replace(/-t\d+$/, '');
   if (start) { const t = +sessionStorage.getItem('sl_vtry') || 0; if (Date.now() - t > 60000) { sessionStorage.setItem('sl_vtry', Date.now()); location.reload(); return; } }
   updPill('New version ' + nice + ' is out. Tap to update.', true); } catch (e) {} }
 (() => { try { const k = 'sl_lastv' + (VJSON === 'version.json' ? '' : 'b'), was = localStorage.getItem(k); localStorage.setItem(k, BUILD);
   const old = was ? was !== BUILD : window.SL_OLD;   // no record yet but used the site before = came from v38 or older
-  if (old) setTimeout(() => updPill('Updated to v' + BUILD.replace(/-t(\d+)$/, ' · ink test $1')), 600); } catch (e) {}
+  if (old) setTimeout(() => updPill('Updated to v' + BUILD.replace(/-t\d+$/, '')), 600); } catch (e) {}
   updCheck(true); document.addEventListener('visibilitychange', () => { if (!document.hidden) updCheck(false); }); })();
 (() => { let D = null, moved = false;
   document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; const g = e.target.closest('body.recs .rgrid'); if (!g) return; D = { g, x: e.clientX, l: g.scrollLeft }; moved = false; });
