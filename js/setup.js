@@ -202,7 +202,7 @@
           '<button class="opt' + (W.source === k ? ' on' : '') + '" data-src="' + k + '"><b>' + v[0] + '</b><span>' + v[1] + '</span></button>').join('') + '</div>'
           + (s && (W.source === 'goodreads' || W.source === 'storygraph' || W.source === 'csv' || W.source === 'libby') ? '<div class="how" id="how"><div class="h3">How to get your file</div>' + s[2]
             + '<label class="filebtn">Choose file<input type="file" id="file" accept=".csv,.json,text/csv,application/json,text/plain"></label><span class="small" id="fname"></span>'
-            + '<p class="small stuck"><b>Stuck?</b> No problem. Go back up and pick <b>Start empty</b>, finish setting up, and bring your books in later from your shelf: Settings → Your shelf → <b>Import more books</b>.</p></div>' : '')
+            + '<p class="small stuck"><b>Stuck?</b> No problem. Go back up and pick <b>Start empty</b>, finish setting up, and bring your books in later from your shelf: Settings → Import → <b>Import more books</b>.</p></div>' : '')
           + (W.source === 'list' ? '<div class="how" id="how"><label class="fld">One book per line<textarea id="paste" rows="8" placeholder="Project Hail Mary by Andy Weir&#10;The Hobbit by J.R.R. Tolkien&#10;Dune">' + esc(W.paste || '') + '</textarea></label></div>' : ''),
         back: 'you', next: W.source === 'empty' ? 'Next' : W.source === 'list' ? 'Check my list' : null,
         go: () => {
@@ -254,7 +254,7 @@
         + '<div class="linkbox"><input id="mylink" readonly value="' + esc(siteLink(W.id)) + '"><button class="pill" id="copy">Copy</button></div>'
         + '<div class="how"><div class="h3" style="margin-top:0">Put it on your home screen</div>' + homeHow()
         + '<p class="small" style="margin-bottom:0">Missed it? It’s always in Settings → Your shelf → <b>Add to your home screen</b>.</p></div>'
-        + (W.kind === 'empty' ? '<p class="small">Bring your books in any time: on your shelf, open Settings → Your shelf → <b>Import more books</b>.</p>' : '')
+        + (W.kind === 'empty' ? '<p class="small">Bring your books in any time: on your shelf, open Settings → Import → <b>Import more books</b>.</p>' : '')
         + '<p class="small">Your books are in a spreadsheet called <b>' + esc(W.site.title) + '</b> in your Google Drive. <a href="' + esc(Data.sheetUrl(W.id)) + '" target="_blank" rel="noopener">Open it</a> any time to fix or add things.</p>',
       back: null, next: 'Open my shelf', go: () => openShelf(W.id),
       bind: () => { bindHome($('setup')); $('copy').onclick = () => { const i = $('mylink'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { $('copy').textContent = 'Copied'; }, () => { document.execCommand && document.execCommand('copy'); $('copy').textContent = 'Copied'; }); }; }
