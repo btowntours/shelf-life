@@ -939,6 +939,20 @@ html.inkb .shmb:hover:not(:disabled){background:var(--brass);border-color:var(--
 /* ink test 11: TBR All / Available now on the title row (PC) */
 @media (min-width:701px){html.inkb .inkhr{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:22px 16px 0}
 html.inkb .inkhr .inkh{margin:0}html.inkb .inkhr .availbar{padding:0;margin-left:auto;flex-direction:row-reverse}html.inkb .inkhr .availbar .seg{margin:0}}
+/* ink test 15: award descriptions stacked in one spot; "what it won for" line on each card */
+html.inkb body.recs #raw .afl{padding:6px 0 4px}
+html.inkb body.recs .awabout{display:grid;margin:2px 0 2px}
+html.inkb body.recs .awabout>.cdesc{grid-area:1/1;visibility:hidden;margin:4px 0 2px}
+html.inkb body.recs .awabout>.cdesc.on{visibility:visible}
+html.inkb .awsite{color:var(--ink);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+html.inkb .rgrid .ptx small.awfor{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:2.7em;font-size:11px;color:var(--muted);margin-top:2px}
+html.inkb body.recs h4.awrow{margin:12px 0 0;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+/* ink test 16: award buttons wrap onto more lines on PC; on phones one swipeable row that fades at the right edge */
+@media (min-width:701px){html.inkb body.recs #raw .afl{flex-wrap:wrap;overflow:visible;row-gap:8px}}
+@media (max-width:700px){html.inkb body.recs #raw .afl{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 44px),transparent);padding-right:36px}html.inkb body.recs #raw .afl.end{-webkit-mask-image:none;mask-image:none}}
+/* ink test 19: balanced, justified award button rows on PC */
+html.inkb body.recs #raw .afl.bal .chip{flex:1 1 auto;text-align:center}
+html.inkb body.recs #raw .afl .aflbr{flex-basis:100%;height:0}
 
 </style>
 <script>
@@ -1916,20 +1930,118 @@ function awLatest(){
     .filter(s => { const id = recKey(s) + s.aw.k; if (seen.has(id)) return false; seen.add(id); return recOk(s); })
     .sort((x, y) => y.aw.w - x.aw.w || Object.keys(AWD.a).indexOf(x.aw.k) - Object.keys(AWD.a).indexOf(y.aw.k));
 }
+/* ink test 15: what each award is for, in plain words */
+const AWFOR = { booker: 'Best novel in English', intbooker: 'Best novel translated into English', nbaf: 'Best fiction by an American', nban: 'Best nonfiction by an American',
+  pulf: 'Best novel by an American', puln: 'Best nonfiction by an American', womens: 'Best novel by a woman', nbcc: 'Best fiction, picked by critics',
+  hugo: 'Best sci-fi & fantasy novel, fans’ vote', nebula: 'Best sci-fi & fantasy novel, writers’ vote', edgar: 'Best mystery & crime novel', edgar1: 'Best first mystery novel',
+  stoker: 'Best horror novel', stoker1: 'Best first horror novel', baillie: 'Best nonfiction book', goodreads: 'Readers’ pick', rita: 'Best romance', audie: 'Best audiobook', grammy: 'Best audiobook narration' };
+const AWABOUT = {
+  'Booker': ['The Booker Prize goes to the best novel written in English and published in the UK or Ireland, picked by a panel of judges.', 'https://thebookerprizes.com/'],
+  'International Booker': ['The International Booker Prize goes to the best novel translated into English; the author and the translator share it.', 'https://thebookerprizes.com/the-international-booker-prize'],
+  'National Book Award': ['The National Book Awards honor the best books by American writers each November. Shown here: Fiction and Nonfiction.', 'https://www.nationalbook.org/'],
+  'Pulitzer': ['The Pulitzer Prizes honor American writing each spring. Shown here: Fiction (a novel by an American) and General Nonfiction.', 'https://www.pulitzer.org/'],
+  'Women’s Prize': ['The Women’s Prize for Fiction goes to the best novel written in English by a woman, from anywhere in the world.', 'https://womensprize.com/'],
+  'Critics Circle': ['The National Book Critics Circle Awards are picked by America’s book critics and reviewers. Shown here: Fiction.', 'https://www.bookcritics.org/'],
+  'Hugo': ['The Hugo is voted on by sci-fi and fantasy fans at each year’s World Science Fiction Convention. Shown here: Best Novel.', 'https://www.thehugoawards.org/'],
+  'Nebula': ['The Nebula is voted on by sci-fi and fantasy writers themselves (the SFWA). Shown here: Best Novel.', 'https://nebulas.sfwa.org/'],
+  'Edgar': ['The Edgars, from the Mystery Writers of America, honor the best mystery and crime writing. Shown here: Best Novel and Best First Novel.', 'https://mysterywriters.org/'],
+  'Stoker': ['The Bram Stoker Awards, from the Horror Writers Association, honor the best horror. Shown here: Best Novel and Best First Novel.', 'https://horror.org/'],
+  'Baillie Gifford': ['The Baillie Gifford Prize goes to the best nonfiction book written in English, on any subject.', 'https://www.thebailliegiffordprize.co.uk/'],
+  'Goodreads Choice': ['The Goodreads Choice Awards are voted on by Goodreads readers each fall, with 20 nominees per genre. Shown here: your genres.', 'https://www.goodreads.com/choiceawards'],
+  'RITA': ['The RITA Awards, from the Romance Writers of America, honored the best romance novels until 2019.', 'https://www.rwa.org/'],
+  'Audie': ['The Audies, from the Audio Publishers Association, honor the best audiobooks of the year, by genre. Shown here: your genres.', 'https://www.audiopub.org/'],
+  'Grammy': ['The Grammy for Best Audio Book goes to the best spoken-word recording of the year, often a memoir read by its author.', 'https://www.grammy.com/'] };
+/* Goodreads renames a category now and then: count them as one row */
+const AWCAT = { 'Memoir & Autobiography': 'Memoir', 'Young Adult Fantasy': 'Young Adult Fantasy & Sci-Fi', 'Young Adult Fantasy & Science Fiction': 'Young Adult Fantasy & Sci-Fi', 'Graphic Novel': 'Graphic Novel & Comics' };
+const awCat = c => AWCAT[c] || c;
+function awFor(e){
+  const c = awCat(e.c);
+  if (e.k === 'goodreads') return 'Readers’ pick' + (c ? ' · ' + c : '');
+  if (e.k === 'audie') return !c ? 'Best audiobook' : /^audiobook/i.test(c) ? c : 'Best audiobook · ' + c;
+  if (e.k === 'rita') return 'Best romance' + (c ? ' · ' + c : '');
+  return AWFOR[e.k] || awName(e);
+}
+const AWSHORT = { 'Goodreads Choice': 'Goodreads', 'International Booker': 'Intl Booker', 'National Book Award': 'Natl Book Award' };
+const awShort = e => (e.w ? '🏆 ' : '🎗 ') + (AWSHORT[AWD.a[e.k][1]] || AWD.a[e.k][1]) + ' ' + (e.w ? 'winner' : AWD.a[e.k][2].toLowerCase()) + ' ' + e.y;
+const awCard = s => pickCard(s, awShort(s.aw), 1, s.aa).replace('</small></div><div class="pf">', '</small><small class="awfor">' + esc(awFor(s.aw)) + '</small></div><div class="pf">');
+/* ink test 16: every Goodreads Choice nominee (awards-gr.json, from Goodreads' own pages; only this page reads it).
+   Rows [year, category, winner, title, author]; loaded the first time the Goodreads button is picked. */
+let AWGR = null, AWGRP = null;
+const AWGRCAT = { 'Graphic Novels & Comics': 'Graphic Novel & Comics' };
+function awGrLoad(){
+  if (AWGRP) return AWGRP;
+  AWGRP = fetch('awards-gr.json?v=' + VERSION).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(j => { AWGR = j.b.map(r => ['goodreads', r[0], r[2], r[3], r[4], AWGRCAT[r[1]] || r[1]]); if (TAB === 'recs' && AWF === 'Goodreads Choice') drawAw(); })
+    .catch(() => { AWGRP = null; });
+  return AWGRP;
+}
+/* one award picked: its last 5 years (Audie: older years winners only), one row per category, newest first */
+function awPast(fam){
+  const Y = new Date().getFullYear(), top = {}, P = genrePrefs();
+  AWD.b.forEach(r => { if (!top[r[0]] || r[1] > top[r[0]]) top[r[0]] = r[1]; });
+  const ok = c => { const g = AWGEN[c]; if (g === undefined || g === '') return true; const need = g[0] === '!', ids = g.replace('!', '').split(',');
+    if (ids.some(x => P.hide.includes(x))) return false; return !need || ids.some(x => P.fav.includes(x)); };
+  const fav = c => { const g = AWGEN[c]; return !!g && g.replace('!', '').split(',').some(x => P.fav.includes(x)); };
+  const anyFav = P.fav.length && AWD.b.some(r => r[5] && AWD.a[r[0]][1] === fam && r[1] > top[r[0]] - 5 && fav(r[5]));
+  const keys = Object.keys(AWD.a).filter(k => AWD.a[k][1] === fam && top[k] >= Y - 1), rows = new Map(), seen = new Set();
+  /* Goodreads: the newest year's full nominee list, older years' winners (keeps cover lookups down) */
+  let src = AWD.b;
+  if (fam === 'Goodreads Choice') { if (AWGR) { const gy = new Set(AWGR.map(r => r[1])), ny = Math.max(...gy); src = [...AWD.b.filter(r => r[0] !== 'goodreads' || !gy.has(r[1])), ...AWGR.filter(r => r[1] === ny || r[2])]; } else awGrLoad(); }
+  src.forEach(r => {
+    if (!keys.includes(r[0]) || r[1] <= top[r[0]] - 5) return;
+    if (r[5] && (!ok(r[5]) || (anyFav && !fav(r[5]) && !/^audiobook of/i.test(r[5])))) return;
+    if (r[0] === 'audie' && !r[2] && r[1] < top[r[0]]) return;
+    if (r[0] === 'goodreads' && !r[2] && r[1] < top[r[0]]) return;
+    const s = { t: r[3], a: String(r[4]).split(/,| and | & /)[0].trim(), aa: r[4], y: r[1], c: 0, k: '', aw: { k: r[0], y: r[1], w: r[2], c: r[5] || '' } };
+    const id = recKey(s) + r[0] + awCat(r[5] || ''); if (seen.has(id) || !recOk(s) || !recHit(s)) return; seen.add(id);
+    const rk = r[0] + '|' + awCat(r[5] || ''); if (!rows.has(rk)) rows.set(rk, []); rows.get(rk).push(s);
+  });
+  const ord = rk => { const [k, c] = rk.split('|'); return keys.indexOf(k) * 1000 + (/^audiobook of/i.test(c) ? -1 : 0); };
+  return [...rows.entries()].sort((x, y) => ord(x[0]) - ord(y[0]) || x[0].localeCompare(y[0]))
+    .map(([rk, L]) => ({ name: awFor(L[0].aw), L: L.sort((x, y) => y.aw.y - x.aw.y || y.aw.w - x.aw.w) }));
+}
+/* ink test 19 (Daniel): on PC the award buttons wrap into even, full-width rows (not 15 on top and 2 below) */
+function awBal(f){
+  f = f || document.querySelector('#raw .afl'); if (!f) return;
+  f.querySelectorAll('.aflbr').forEach(x => x.remove()); f.classList.remove('bal');
+  if (phoneMQ.matches) return;
+  const C = [...f.querySelectorAll('.chip')], W = C.map(c => c.getBoundingClientRect().width), gap = 6, avail = f.clientWidth;
+  const tot = W.reduce((a, b) => a + b, 0) + gap * (C.length - 1); if (tot <= avail || !avail) return;
+  for (let k = Math.ceil(tot / avail); k <= C.length; k++) {
+    const target = tot / k, br = []; let w = 0, ok = true;
+    W.forEach((x, i) => { const add = (w ? gap : 0) + x; if (w && (w + add / 2 > target || w + add > avail) && br.length < k - 1) { br.push(i); w = x; } else w += add; if (w > avail) ok = false; });
+    if (!ok) continue;
+    br.forEach(i => C[i].before(Object.assign(document.createElement('span'), { className: 'aflbr' })));
+    f.classList.add('bal'); return;
+  }
+}
+addEventListener('resize', () => { clearTimeout(awBal.t); awBal.t = setTimeout(() => awBal(), 150); });
 function drawAw(){
   const box = $('raw'); if (!box) return;
   if (!awOn()) { box.remove(); return; }
   if (box.querySelector('.skipq')) return;
-  const head = '<div class="ph"><h3>Latest award winners &amp; shortlists</h3></div><p class="cdesc">The newest winners and shortlisted books from ' + (AWD ? 'each award' : 'the big book awards') + ' that aren’t on your shelf yet. Goodreads and Audie categories follow your <button class="link" data-gogenres="1">genres</button>.</p>';
-  if (!AWD) { box.innerHTML = head + (AWP ? stillLine('Loading the award lists…') : '<p class="small">Couldn’t load the award lists. Try again later.</p>'); awLoad(); return; }
+  const intro = 'The newest winners and shortlisted books from ' + (AWD ? 'each award' : 'the big book awards') + ' that aren’t on your shelf yet. Goodreads and Audie categories follow your <button class="link" data-gogenres="1">genres</button>.';
+  const title = '<div class="ph"><h3>Latest award winners &amp; shortlists</h3></div>';
+  if (!AWD) { box.innerHTML = title + '<p class="cdesc">' + intro + '</p>' + (AWP ? stillLine('Loading the award lists…') : '<p class="small">Couldn’t load the award lists. Try again later.</p>'); awLoad(); return; }
   const L = awLatest().filter(recHit), fams = [...new Set(L.map(s => AWD.a[s.aw.k][1]))];
   if (AWF !== 'All' && !fams.includes(AWF)) AWF = 'All';
-  /* under All, Audie genre categories show just their winners (the Audie chip shows their finalists too) */
-  const V = L.filter(s => AWF === 'All' ? !(s.aw.k === 'audie' && s.aw.c !== 'Audiobook of the Year' && !s.aw.w) : AWD.a[s.aw.k][1] === AWF), cap = 9999;
-  box.innerHTML = head + (fams.length > 1 ? '<div class="afl" role="group" aria-label="Award">' + ['All', ...fams].map(f => '<button class="chip' + (f === AWF ? ' on' : '') + '" data-awf="' + esc(f) + '">' + esc(f) + '</button>').join('') + '</div>' : '')
-    + (V.length ? '<div class="rgrid">' + V.slice(0, cap).map(s => pickCard(s, (s.aw.w ? '🏆 ' : '🎗 ') + awName(s.aw) + ' · ' + (s.aw.w ? 'winner' : AWD.a[s.aw.k][2].toLowerCase()) + ' ' + s.aw.y, 1, s.aa)).join('') + '</div>'
-      + (V.length > cap ? '<p style="text-align:center"><button class="pill" data-awall="1">Show all ' + fmt(V.length) + '</button></p>' : '')
-      : '<p class="small">' + (query.trim() ? 'No award books match that search.' : 'You have every one of them already!') + '</p>');
+  const oldf = box.querySelector('.afl'), fl = oldf ? oldf.scrollLeft : 0;
+  /* every description sits in the same spot (only the picked one shows), so the box is as tall as the longest and the rows never move */
+  const about = '<div class="awabout">' + ['All', ...fams].map(f => '<p class="cdesc' + (f === AWF ? ' on' : '') + '"' + (f === AWF ? '' : ' aria-hidden="true"') + '>'
+      + (f === 'All' || !AWABOUT[f] ? intro : esc(AWABOUT[f][0]) + ' <a class="awsite" href="' + AWABOUT[f][1] + '" target="_blank" rel="noopener"' + (f === AWF ? '' : ' tabindex="-1"') + '>Official site ↗</a>') + '</p>').join('') + '</div>';
+  const chips = fams.length > 1 ? '<div class="afl" role="group" aria-label="Award">' + ['All', ...fams].map(f => '<button class="chip' + (f === AWF ? ' on' : '') + '" data-awf="' + esc(f) + '">' + esc(f) + '</button>').join('') + '</div>' : '';
+  let body;
+  if (AWF === 'All') {
+    /* under All, Audie genre categories show just their winners (the Audie chip shows their finalists too) */
+    const V = L.filter(s => !(s.aw.k === 'audie' && s.aw.c !== 'Audiobook of the Year' && !s.aw.w));
+    body = V.length ? '<h4 class="awrow">Newest list of each award</h4><div class="rgrid">' + V.map(awCard).join('') + '</div>' : '<p class="small">' + (query.trim() ? 'No award books match that search.' : 'You have every one of them already!') + '</p>';
+  } else {
+    const R = awPast(AWF);
+    body = R.length ? R.map(r => '<h4 class="awrow">' + (R.length > 1 ? esc(r.name) + ' · ' : '') + 'last 5 years</h4>' + '<div class="rgrid">' + r.L.map(awCard).join('') + '</div>').join('')
+      : '<p class="small">You have every one of them already!</p>';
+  }
+  box.innerHTML = title + chips + about + body;
+  const nf = box.querySelector('.afl'); if (nf) { awBal(nf); if (fl) nf.scrollLeft = fl; const fe = () => nf.classList.toggle('end', nf.scrollLeft + nf.clientWidth >= nf.scrollWidth - 4); nf.addEventListener('scroll', fe, { passive: true }); fe(); }
   recCount(); fixCovers(box);
 }
 const SERC = {};
@@ -1988,6 +2100,7 @@ function genrePrefs(){
   const ids = v => String(v || '').split(',').map(x => x.trim()).filter(x => GENRES[x]);
   return { fav: ids(f), hide: ids(h) };
 }
+const subjHidden = x => { const h = genrePrefs().hide; x = String(x || '').toLowerCase(); return h.some(id => GENRES[id][1].test(x)); };
 const genreHidden = s => { const h = genrePrefs().hide; return h.length && genresOf(s).some(g => h.includes(g)); };
 const genreFav = s => { const f = genrePrefs().fav; return f.length && genresOf(s).some(g => f.includes(g)) ? 1 : 0; };
 const recOk = s => !onShelf(s.t, s.a) && !isSkipped(s) && !genreHidden(s) && langOk(s);
@@ -2017,11 +2130,12 @@ function bestFit(){
 }
 /* v17: Recommendations fill in as each lookup comes back (onPart gets a partial list); the finished list is kept 3 days. */
 async function buildRecs(onPart){
-  const old = recOld(), ck = (SITE.id || 'demo') + (old ? '|old' : '');
-  const c = store.get('sl_recs', null); if (c && c.id === ck && c.v === 170 && Date.now() - c.at < (c.part ? 6 * 36e5 : 3 * 864e5)) return c;
+  const old = recOld(), ck = (SITE.id || 'demo') + (old ? '|old' : '') + '|h:' + genrePrefs().hide.join(',');
+  const c = store.get('sl_recs', null); if (c && c.id === ck && c.v === 171 && Date.now() - c.at < (c.part ? 6 * 36e5 : 3 * 864e5)) return c;
   const M = mstats(), Y = new Date().getFullYear(), from = Y - 5, yr = old ? '' : ' first_publish_year:[' + from + ' TO ' + Y + ']';
-  const auth = Object.entries(M.au).filter(([a, o]) => a && o.n >= 2 && o.m >= M.base).sort((x, y) => (y[1].m - x[1].m) || (y[1].n - x[1].n)).slice(0, 5);
-  const subs = Object.entries(M.su).filter(([s, o]) => o.n >= 5 && s.length < 32).sort((x, y) => y[1].m - x[1].m || y[1].n - x[1].n).slice(0, 5);
+  let auth = Object.entries(M.au).filter(([a, o]) => a && o.n >= 2 && o.m >= M.base).sort((x, y) => (y[1].m - x[1].m) || (y[1].n - x[1].n)).slice(0, old ? 5 : 9);
+  if (!old) auth = (await Promise.all(auth.map(async x => (await authorGone(x[0])) ? null : x))).filter(Boolean).slice(0, 5);
+  const subs = Object.entries(M.su).filter(([s, o]) => o.n >= 5 && s.length < 32 && !subjHidden(s)).sort((x, y) => y[1].m - x[1].m || y[1].n - x[1].n).slice(0, 5);
   const topS = new Set(subs.map(x => x[0]));
   const A = [], SG = [], SO = [], NY = []; let fails = 0, asked = 0;
   const ok = s => s.t && s.a && !JUNK.test(s.t) && langOk(s) && (old ? !s.y || s.y <= Y : s.y >= from && s.y <= Y);
@@ -2032,16 +2146,17 @@ async function buildRecs(onPart){
       if (!r) { r = { s, src, why, hits: new Set(), m: src === 'au' ? 2 : src === 'nyt' ? 99 : 4 }; pool.set(k, r); }
       else { if (!r.s.c && s.c) r.s.c = s.c; if (!r.s.img && s.img) r.s.img = s.img; if (!r.s.y && s.y) r.s.y = s.y; if (!(r.s.subj || []).length && (s.subj || []).length) r.s.subj = s.subj; }
       if (hit) r.hits.add(hit); (s.subj || []).forEach(x => { x = String(x).toLowerCase(); if (topS.has(x)) r.hits.add(x); }); };
+    const hidSu = r => r.src === 'su' && ([...r.hits].some(subjHidden) || genreHidden(r.s));
     A.forEach((docs, i) => { if (!docs) return; const a = auth[i][0]; docs.filter(d => byAuthor(d, a)).map(d => sugOf(d, { a })).filter(ok).forEach(s => put(s, 'au', 'You rate ' + a + ' ' + rateText(auth[i][1].m))); });
     subs.forEach(([sj], i) => { (SG[i] || []).concat(SO[i] || []).filter(s => ok(s) && (s.c || s.img) && !M.au[s.a]).forEach(s => put(s, 'su', '', sj)); });
     NY.filter(l => fit(l.id)).forEach(l => l.books.filter(b => b.ready).forEach(b => { const s = { ...b, y: Y, p: 0 }; if (!M.au[s.a]) put(s, 'nyt', 'Bestseller'); }));
-    let L = [...pool.values()].filter(r => !onShelf(r.s.t, r.s.a) && (r.src !== 'su' || r.hits.size));
+    let L = [...pool.values()].filter(r => !onShelf(r.s.t, r.s.a) && (r.src !== 'su' || r.hits.size) && !hidSu(r));
     L.forEach(r => { if (r.src === 'su') { const h = [...r.hits].sort((x, y) => M.su[y].m - M.su[x].m); r.why = 'Because you like ' + cap(h[0]) + (h.length > 1 ? ' and ' + cap(h[1]) : ''); }
       r.sc = r.hits.size * 2 + (r.src === 'au' ? 3 : r.src === 'nyt' ? 2.5 - (r.s.rank || 15) / 15 : 0); });
     L.sort((a, b) => b.sc - a.sc); L = L.filter(r => { if (r.src === 'au') return true; const l = lastName(r.s.a); if (perA[l]) return false; perA[l] = 1; return true; });
     L.forEach(r => { r.new = !r.s.y || Y - r.s.y <= 2; });
     L.sort((a, b) => (b.s.y || 0) - (a.s.y || 0) || b.sc - a.sc);
-    return { id: ck, v: 170, at: Date.now(), L: L.map(r => ({ s: r.s, why: r.why, m: r.m, src: r.src, nw: r.new, sc: r.sc })), best: NY.length > 0, old, fail: asked > 0 && fails === asked, part: fails > 0 };
+    return { id: ck, v: 171, at: Date.now(), L: L.map(r => ({ s: r.s, why: r.why, m: r.m, src: r.src, nw: r.new, sc: r.sc })), best: NY.length > 0, old, fail: asked > 0 && fails === asked, part: fails > 0 };
   };
   let t = 0; const part = () => { if (!onPart) return; clearTimeout(t); t = setTimeout(() => onPart(compute()), 350); };
   const ask = (pr, put) => { asked++; return pr.catch(() => { fails++; return []; }).then(v => { put(v); part(); }); };
@@ -2055,6 +2170,15 @@ async function buildRecs(onPart){
   const out = compute();
   if (out.L.length) store.set('sl_recs', out);
   return out;
+}
+/* ink test 14: has this author been gone more than 5 years? (Open Library author search; 0 = alive or unknown) */
+async function authorGone(a){
+  const m = store.get('sl_dead', {}) || {}, k = String(a || '').toLowerCase().replace(/[^a-z]/g, ''), Y = new Date().getFullYear();
+  if (!(k in m)) { try { const j = await getJ('https://openlibrary.org/search/authors.json?limit=5&q=' + encodeURIComponent(a));
+      const d = (j.docs || []).filter(x => String(x.name || '').toLowerCase().replace(/[^a-z]/g, '') === k).sort((x, y) => (y.work_count || 0) - (x.work_count || 0))[0];
+      const yr = v => +((String(v || '').match(/\b(\d{4})\b/) || [])[1] || 0);
+      m[k] = d ? yr(d.death_date) || (yr(d.birth_date) && yr(d.birth_date) < 1900 ? 1 : 0) : 0; store.set('sl_dead', m); } catch (er) { return false; } }
+  return m[k] > 0 && m[k] < Y - 5;
 }
 /* Run fn over items, n at a time */
 async function runPool(items, n, fn){ let i = 0; await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const x = items[i++]; try { await fn(x); } catch (er) {} } })); }
@@ -2299,7 +2423,7 @@ function drawGen(quick){
       .then(r => { if (g === RECG) { RECP = r; RECDONE = true; if (TAB === 'recs') drawGen(true); } return r; }); }
   const R = RECP; if (!R) return;
   const Y = new Date().getFullYear(), cnt = {}, busy = !RECDONE;
-  const avail = R.L.filter(p => recOk(p.s) && !(p.src === 'au' && recShown.soon.has(recKey(p.s))) && (cnt[p.why] = (cnt[p.why] || 0) + 1) <= (p.m || 99));
+  const avail = R.L.filter(p => recOk(p.s) && !(p.src === 'su' && subjHidden(String(p.why || '').replace(/^Because you like /i, ''))) && !(p.src === 'au' && recShown.soon.has(recKey(p.s))) && (cnt[p.why] = (cnt[p.why] || 0) + 1) <= (p.m || 99));
   let show = avail;
   if (!R.old) { const nw = avail.filter(p => p.nw), od = avail.filter(p => !p.nw).slice(0, Math.max(4, Math.round(nw.length * 3 / 7))); show = nw.concat(od); }
   show.sort((a, b) => genreFav(b.s) - genreFav(a.s) || (b.s.y || 0) - (a.s.y || 0) || b.sc - a.sc);
@@ -2492,21 +2616,21 @@ function addRead(dnf){
   ADD.step = 'read'; const d = ADD.d;
   $('dtitle').textContent = dnf ? 'Didn’t finish' : 'You read it';
   $('dbody').innerHTML = '<p class="plusback"><button class="link" id="plusback">← Back</button></p>' + addHead(d)
-    + (dnf ? '' : '<div class="h3">Your rating <small class="hint">optional</small></div>' + rateIn('ad', null))
-    + '<div class="fld when" style="margin-top:14px">' + (dnf ? 'Date you stopped' : 'Date read') + '<div class="dwhen"><input type="date" id="plusd" max="' + today() + '" value="' + today() + '" aria-label="Date"><span>or</span><input class="yr" id="avy" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Just the year"></div>'
+    + (dnf ? '' : '<div class="h3">Your rating <small class="hint">optional</small></div>' + rateIn('pv', null))
+    + '<div class="fld when" style="margin-top:14px">' + (dnf ? 'Date you stopped' : 'Date read') + '<div class="dwhen"><input type="date" id="pvd" max="' + today() + '" value="' + today() + '" aria-label="Date"><span>or</span><input class="yr" id="pvy" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Just the year"></div>'
     + '<small><button type="button" class="link" id="avnone">No date</button> · leave it blank if you don’t remember</small></div>'
     + '<div class="h3">Review &amp; notes <small class="hint">optional</small></div>' + rnBox('avv', '', 1)
     + (dnf ? '' : '<label class="tick"><input type="checkbox" id="avf"><span>★ A favorite</span></label>')
     + '<p id="avErr" class="small" role="alert"></p><button class="pill hot sharebig" id="avgo">Add it</button>';
   dTop();
-  bindReadFields('ad'); if (!dnf) bindRateIn('ad'); bindTagSug('avv', d);
-  $('avnone').onclick = () => { $('plusd').value = ''; $('avy').value = ''; };
+  bindReadFields('pv'); if (!dnf) bindRateIn('pv'); bindTagSug('avv', d);
+  $('avnone').onclick = () => { $('pvd').value = ''; $('pvy').value = ''; };
   $('plusback').onclick = addWhere;
   $('avgo').onclick = async () => {
-    if (noNet()) return; const er0 = readErr('ad'); if (er0) { $('avErr').textContent = er0; return; } const rv = dnf ? null : rateRead('ad').r;
+    if (noNet()) return; const er0 = readErr('pv'); if (er0) { $('avErr').textContent = er0; return; } const rv = dnf ? null : rateRead('pv').r;
     const text = $('avv').value.trim(), where = $('avv').dataset.priv === '1' ? 'priv' : 'pub', btn = $('avgo'); btn.disabled = true; btn.textContent = 'Adding…'; $('avErr').textContent = '';
     let nb;
-    try { [nb] = await addBook([d], 'Read', { d: readDate('ad'), r: dnf ? 0 : rv, dnf, v: where === 'pub' ? text : '', f: !dnf && $('avf').checked }); }
+    try { [nb] = await addBook([d], 'Read', { d: readDate('pv'), r: dnf ? 0 : rv, dnf, v: where === 'pub' ? text : '', f: !dnf && $('avf').checked }); }
     catch (er) { btn.disabled = false; btn.textContent = 'Add it'; $('avErr').textContent = 'Couldn’t add it: ' + er.message; return; }
     let warn = '';
     if (text && where === 'priv') { btn.textContent = 'Saving your note…'; try { await noteWrite(nb, text); render(); } catch (er) { warn = 'The book was added, but your private note couldn’t be saved: ' + er.message + ' Open the book to try again.'; } }
@@ -3269,7 +3393,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '42';
+const VERSION = '43';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k && !b.img);
@@ -3866,7 +3990,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '42', VJSON = 'version.json';
+const BUILD = '43', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -4194,8 +4318,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=42"></script>
-<script src="js/data.js?v=42"></script>
-<script src="js/games.js?v=42"></script>
-<script src="js/setup.js?v=42"></script>
+<script src="js/import.js?v=43"></script>
+<script src="js/data.js?v=43"></script>
+<script src="js/games.js?v=43"></script>
+<script src="js/setup.js?v=43"></script>
 </body></html>
