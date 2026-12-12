@@ -1988,6 +1988,7 @@ function genrePrefs(){
   const ids = v => String(v || '').split(',').map(x => x.trim()).filter(x => GENRES[x]);
   return { fav: ids(f), hide: ids(h) };
 }
+const subjHidden = x => { const h = genrePrefs().hide; x = String(x || '').toLowerCase(); return h.some(id => GENRES[id][1].test(x)); };
 const genreHidden = s => { const h = genrePrefs().hide; return h.length && genresOf(s).some(g => h.includes(g)); };
 const genreFav = s => { const f = genrePrefs().fav; return f.length && genresOf(s).some(g => f.includes(g)) ? 1 : 0; };
 const recOk = s => !onShelf(s.t, s.a) && !isSkipped(s) && !genreHidden(s) && langOk(s);
@@ -2017,11 +2018,11 @@ function bestFit(){
 }
 /* v17: Recommendations fill in as each lookup comes back (onPart gets a partial list); the finished list is kept 3 days. */
 async function buildRecs(onPart){
-  const old = recOld(), ck = (SITE.id || 'demo') + (old ? '|old' : '');
+  const old = recOld(), ck = (SITE.id || 'demo') + (old ? '|old' : '') + '|h:' + genrePrefs().hide.join(',');
   const c = store.get('sl_recs', null); if (c && c.id === ck && c.v === 170 && Date.now() - c.at < (c.part ? 6 * 36e5 : 3 * 864e5)) return c;
   const M = mstats(), Y = new Date().getFullYear(), from = Y - 5, yr = old ? '' : ' first_publish_year:[' + from + ' TO ' + Y + ']';
   const auth = Object.entries(M.au).filter(([a, o]) => a && o.n >= 2 && o.m >= M.base).sort((x, y) => (y[1].m - x[1].m) || (y[1].n - x[1].n)).slice(0, 5);
-  const subs = Object.entries(M.su).filter(([s, o]) => o.n >= 5 && s.length < 32).sort((x, y) => y[1].m - x[1].m || y[1].n - x[1].n).slice(0, 5);
+  const subs = Object.entries(M.su).filter(([s, o]) => o.n >= 5 && s.length < 32 && !subjHidden(s)).sort((x, y) => y[1].m - x[1].m || y[1].n - x[1].n).slice(0, 5);
   const topS = new Set(subs.map(x => x[0]));
   const A = [], SG = [], SO = [], NY = []; let fails = 0, asked = 0;
   const ok = s => s.t && s.a && !JUNK.test(s.t) && langOk(s) && (old ? !s.y || s.y <= Y : s.y >= from && s.y <= Y);
@@ -2032,10 +2033,11 @@ async function buildRecs(onPart){
       if (!r) { r = { s, src, why, hits: new Set(), m: src === 'au' ? 2 : src === 'nyt' ? 99 : 4 }; pool.set(k, r); }
       else { if (!r.s.c && s.c) r.s.c = s.c; if (!r.s.img && s.img) r.s.img = s.img; if (!r.s.y && s.y) r.s.y = s.y; if (!(r.s.subj || []).length && (s.subj || []).length) r.s.subj = s.subj; }
       if (hit) r.hits.add(hit); (s.subj || []).forEach(x => { x = String(x).toLowerCase(); if (topS.has(x)) r.hits.add(x); }); };
+    const hidSu = r => r.src === 'su' && ([...r.hits].some(subjHidden) || genreHidden(r.s));
     A.forEach((docs, i) => { if (!docs) return; const a = auth[i][0]; docs.filter(d => byAuthor(d, a)).map(d => sugOf(d, { a })).filter(ok).forEach(s => put(s, 'au', 'You rate ' + a + ' ' + rateText(auth[i][1].m))); });
     subs.forEach(([sj], i) => { (SG[i] || []).concat(SO[i] || []).filter(s => ok(s) && (s.c || s.img) && !M.au[s.a]).forEach(s => put(s, 'su', '', sj)); });
     NY.filter(l => fit(l.id)).forEach(l => l.books.filter(b => b.ready).forEach(b => { const s = { ...b, y: Y, p: 0 }; if (!M.au[s.a]) put(s, 'nyt', 'Bestseller'); }));
-    let L = [...pool.values()].filter(r => !onShelf(r.s.t, r.s.a) && (r.src !== 'su' || r.hits.size));
+    let L = [...pool.values()].filter(r => !onShelf(r.s.t, r.s.a) && (r.src !== 'su' || r.hits.size) && !hidSu(r));
     L.forEach(r => { if (r.src === 'su') { const h = [...r.hits].sort((x, y) => M.su[y].m - M.su[x].m); r.why = 'Because you like ' + cap(h[0]) + (h.length > 1 ? ' and ' + cap(h[1]) : ''); }
       r.sc = r.hits.size * 2 + (r.src === 'au' ? 3 : r.src === 'nyt' ? 2.5 - (r.s.rank || 15) / 15 : 0); });
     L.sort((a, b) => b.sc - a.sc); L = L.filter(r => { if (r.src === 'au') return true; const l = lastName(r.s.a); if (perA[l]) return false; perA[l] = 1; return true; });
@@ -2299,7 +2301,7 @@ function drawGen(quick){
       .then(r => { if (g === RECG) { RECP = r; RECDONE = true; if (TAB === 'recs') drawGen(true); } return r; }); }
   const R = RECP; if (!R) return;
   const Y = new Date().getFullYear(), cnt = {}, busy = !RECDONE;
-  const avail = R.L.filter(p => recOk(p.s) && !(p.src === 'au' && recShown.soon.has(recKey(p.s))) && (cnt[p.why] = (cnt[p.why] || 0) + 1) <= (p.m || 99));
+  const avail = R.L.filter(p => recOk(p.s) && !(p.src === 'su' && subjHidden(String(p.why || '').replace(/^Because you like /i, ''))) && !(p.src === 'au' && recShown.soon.has(recKey(p.s))) && (cnt[p.why] = (cnt[p.why] || 0) + 1) <= (p.m || 99));
   let show = avail;
   if (!R.old) { const nw = avail.filter(p => p.nw), od = avail.filter(p => !p.nw).slice(0, Math.max(4, Math.round(nw.length * 3 / 7))); show = nw.concat(od); }
   show.sort((a, b) => genreFav(b.s) - genreFav(a.s) || (b.s.y || 0) - (a.s.y || 0) || b.sc - a.sc);
@@ -3623,7 +3625,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (b.k && /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 12'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 13'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -3866,7 +3868,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '42-t12', VJSON = 'version-b.json';
+const BUILD = '42-t13', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
