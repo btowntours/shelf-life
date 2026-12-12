@@ -453,7 +453,7 @@ body.has-fab .toast{bottom:86px}
   body.cp-2 .plustile .cov,body.cp-3 .plustile .cov{font-size:14px}
 }
 .opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.opts.eshelf{margin-bottom:8px}.eshelf .opt{min-height:0;padding:10px}.eshnote{margin:0 0 6px}#eread[hidden]{display:none}
+.dnote{margin:0 0 6px}.dcopy.best p{padding-right:92px}.opts.eshelf{margin-bottom:8px}.eshelf .opt{min-height:0;padding:10px}.eshnote{margin:0 0 6px}#eread[hidden]{display:none}
 .tile.flash .cov{animation:flash 2.4s ease-out}tr.flash td{animation:flashrow 2.4s ease-out}
 @keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--brass),0 0 30px var(--brass)}100%{box-shadow:0 10px 22px rgba(0,0,0,.5)}}
 @keyframes flashrow{0%,40%{background:var(--brass);color:var(--on)}}
@@ -2709,10 +2709,19 @@ const isbnOf = b => String(b.isbn || '').replace(/[^0-9X]/gi, '');
 /* v21: same title + same Open Library / Google Books ID also counts, whatever the author says (pen names: Leinad Zeraus = Daniel Suarez) */
 const workOf = b => /^(\/works\/OL\w+|gb:\S+)$/.test(b.k || '') ? b.k : '';
 const sameWork = (x, y) => !!workOf(x) && workOf(x) === workOf(y);
-const sameBook = (x, y) => (isbnOf(x) && isbnOf(x) === isbnOf(y)) || (norm(x.t) !== '' && norm(x.t) === norm(y.t) && (dupAuthor(x.a, y.a) || sameWork(x, y)));
+/* v45 test 23: titles with an alternate title (", or ...") match the short one; every author of a co-written book counts */
+const dupT = t => norm(String(t || '').replace(/,\s+or,?\s+[^,]+$/i, ''));
+const authList = x => { const l = String(x.a || '').split(/\s*(?:;|&|\band\b)\s*/i).map(s => s.trim()).filter(Boolean); (x.aa || []).forEach(n => { if (n && !l.includes(n)) l.push(n); }); return l; };
+const anyAuth = (x, y) => { const p = authList(x), q = authList(y); return !p.length || !q.length || p.some(u => q.some(v => dupAuthor(u, v))); };
+const dayN = d => /^\d{4}-\d\d-\d\d$/.test(d || '') ? Date.parse(d) / 864e5 : NaN;
+const nearRead = (x, y) => Math.abs(dayN(x.d) - dayN(y.d)) <= 60;
+const sameBook = (x, y) => (isbnOf(x) && isbnOf(x) === isbnOf(y)) || (dupT(x.t) !== '' && dupT(x.t) === dupT(y.t) && (anyAuth(x, y) || sameWork(x, y)));
 /* Index the shelf so each incoming book only checks books with the same cleaned title or ISBN */
-function bookIndex(list){ const T = {}, I = {}; list.forEach(b => { (T[norm(b.t)] = T[norm(b.t)] || []).push(b); const i = isbnOf(b); if (i) (I[i] = I[i] || []).push(b); });
-  return x => { const o = (T[norm(x.t)] || []).filter(b => dupAuthor(b.a, x.a) || sameWork(b, x)), i = isbnOf(x); if (i) (I[i] || []).forEach(b => { if (o.indexOf(b) < 0) o.push(b); }); return o; }; }
+function bookIndex(list){ const T = {}, I = {}; list.forEach(b => { (T[dupT(b.t)] = T[dupT(b.t)] || []).push(b); const i = isbnOf(b); if (i) (I[i] = I[i] || []).push(b); });
+  const f = x => { const o = (T[dupT(x.t)] || []).filter(b => anyAuth(b, x) || sameWork(b, x)), i = isbnOf(x); if (i) (I[i] || []).forEach(b => { if (o.indexOf(b) < 0) o.push(b); }); return o; };
+  /* same title, a different author, read within 60 days of each other: often a co-written book listed under the other author */
+  f.alike = x => dupT(x.t) === '' ? [] : (T[dupT(x.t)] || []).filter(b => b !== x && !anyAuth(b, x) && !sameWork(b, x) && nearRead(b, x));
+  return f; }
 
 /* ---------- import more books (merge into this shelf) ---------- */
 const COLL = { d: 'A', s: 'D', n: 'E', r: 'F', st: 'G', v: 'H', p: 'I', y: 'J', f: 'K', isbn: 'L', img: 'T' };
@@ -2731,19 +2740,19 @@ function fillCh(m, x, noDate){
 /* add: new books. fill: [book, changes]. maybe: same book but a different date read (a re-read, or one of the copies has the
    wrong date), so the person chooses. tbr: Libby books that are on your TBR (Libby can't say if you finished them). */
 function mergePlan(inc){
-  const find = bookIndex(live()), used = new Set(), add = [], fill = [], maybe = [], tbr = []; let same = 0;
+  const find = bookIndex(live()), used = new Set(), add = [], fill = [], maybe = [], tbr = [], alike = []; let same = 0;
   const dateOk = (b, x) => x.src === 'Libby' || !b.d || !x.d || b.d === x.d || b.st === 'Want to read' || b.d.slice(0, 4) === x.d || x.d.slice(0, 4) === b.d;
   inc.forEach(x => {
     const c = find(x);
     let m = c.find(b => !used.has(b) && dateOk(b, x));
-    if (!m && !x.a) { const cc = live().filter(b => !used.has(b) && norm(b.t) === norm(x.t)); if (cc.length === 1) m = cc[0]; }
-    if (!m) { if (c.length) { const mm = c.find(b => !used.has(b)) || c[0]; used.add(mm); maybe.push([mm, x, fillCh(mm, x, true)]); } else add.push(x); return; }
+    if (!m && !x.a) { const cc = live().filter(b => !used.has(b) && dupT(b.t) === dupT(x.t)); if (cc.length === 1) m = cc[0]; }
+    if (!m) { if (c.length) { const mm = c.find(b => !used.has(b)) || c[0]; used.add(mm); maybe.push([mm, x, fillCh(mm, x, true)]); } else { const al = find.alike(x).find(b => !used.has(b)); if (al) { used.add(al); alike.push([al, x]); } else add.push(x); } return; }
     used.add(m);
     const ch = fillCh(m, x);
     if (x.src === 'Libby' && m.st === 'Want to read' && !x.lib.held) { tbr.push([m, x, ch]); return; }
     if (Object.keys(ch).length) fill.push([m, ch]); else same++;
   });
-  return { add, fill, same, maybe, tbr };
+  return { add, fill, same, maybe, tbr, alike };
 }
 /* v38: home screen steps for this phone */
 const SS = () => window.ShelfSetup || {};
@@ -2787,7 +2796,9 @@ async function libbyFiles(files){
     if (r.kind === 'tag') tags.push({ ...r.tag, hash: ShelfImport.hashOf(r.tag.name), items: r.ev, on: true });
   }
   if (!ev.length) { say(bad.length ? 'Couldn’t find Libby books in ' + (bad.length === 1 ? bad[0] : 'those files') + '. Is it the Timeline, a Reading Journey or a tag export?' : 'That Libby file has no books in it. Is your Timeline filtered?'); return; }
-  const books = ShelfImport.dedupe(ShelfImport.fromLibby(ev));
+  const books = ShelfImport.dedupe(ShelfImport.fromLibby(ev)), AA = {};
+  ev.forEach(e => { const k = dupT(ShelfImport.splitSeries(String(e.t || '').trim()).t); String(e.a || '').split(/\s*(?:,|;|&|\band\b)\s*/i).map(n => n.trim()).filter(Boolean).forEach(n => { AA[k] = AA[k] || []; if (!AA[k].includes(n)) AA[k].push(n); }); });
+  books.forEach(b => { const l = AA[dupT(b.t)]; if (l && l.length > 1) b.aa = l; });
   impCheck({ kind: 'libby', name: files.length > 1 ? fmt(files.length - bad.length) + ' Libby files' : 'Libby', books, ex: { hl, tags, hlOn: true, bad } });
 }
 /* What a Libby import adds to private notes, per book row: '#tag' lines and a "From Libby" highlights block. Skips anything already there. */
@@ -2806,7 +2817,7 @@ function libExtraPlan(ex){
 /* Libby can't tell finished from not: each new borrowed book (and each borrowed TBR book) gets a choice. LIBC[i] = read | dnf | tbr | skip */
 const LIBOPT = { read: 'Read', dnf: 'Didn’t finish', tbr: 'TBR', skip: 'Leave out' };
 function impCheck(r){
-  const plan = mergePlan(r.books), lib = r.kind === 'libby'; let wantToo = true, maybeDo = 'fill';
+  const plan = mergePlan(r.books), lib = r.kind === 'libby'; let wantToo = true, maybeDo = 'fill', alikeDo = 'skip';
   // Libby rows to decide: new books, then borrowed books that are on your TBR
   const LR = lib ? plan.add.map(x => ({ x, c: x.lib.held ? 'tbr' : 'read' })).concat(plan.tbr.map(([m, x, ch]) => ({ x, m, ch, c: 'read' }))) : [];
   const libRow = (o, i) => '<li class="lrow"><div><b>' + esc(o.x.t) + '</b>' + (o.x.a ? ' <span>by ' + esc(o.x.a) + '</span>' : '')
@@ -2821,6 +2832,7 @@ function impCheck(r){
     } else add = plan.add.filter(b => wantToo || b.st !== 'Want to read');
     if (maybeDo === 'fill') plan.maybe.forEach(([m, , ch]) => { if (Object.keys(ch).length && !fills.some(f => f[0] === m)) fills.push([m, ch]); });
     if (maybeDo === 'add') add = add.concat(plan.maybe.map(([, x]) => x));
+    if (alikeDo === 'add') add = add.concat(plan.alike.map(([, x]) => x));
     const nw = lib ? 0 : plan.add.filter(b => b.st === 'Want to read').length;
     $('dbody').innerHTML = '<p style="margin-top:0">From ' + esc(r.name) + ', ' + fmt(r.books.length) + ' books:</p><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
       + '<div class="st"><b>' + fmt(add.length) + '</b><span>new to add</span></div><div class="st"><b>' + fmt(fills.length) + '</b><span>get blanks filled in</span></div><div class="st"><b>' + fmt(plan.same) + '</b><span>already up to date</span></div></div>'
@@ -2829,6 +2841,10 @@ function impCheck(r){
         + '<ul class="peek">' + plan.maybe.slice(0, 4).map(([m, x]) => '<li><b>' + esc(m.t) + '</b> <span>yours: ' + esc(m.d || 'no date') + ' · this file: ' + esc(x.d || 'no date') + '</span></li>').join('') + (plan.maybe.length > 4 ? '<li><span>and ' + fmt(plan.maybe.length - 4) + ' more</span></li>' : '') + '</ul>'
         + [['fill', 'Fill in blanks on the book I have', 'Keeps your date. Best if they’re the same read.'], ['skip', 'Skip them', 'Leaves your books exactly as they are.'], ['add', 'Add them anyway', 'For re-reads: each read gets its own entry.']].map(([k, a, b]) =>
           '<label class="tick"><input type="radio" name="impmb" value="' + k + '"' + (maybeDo === k ? ' checked' : '') + '><span>' + a + '<small>' + b + '</small></span></label>').join('') + '</div>' : '')
+      + (plan.alike.length ? '<div class="finbox"><b>' + fmt(plan.alike.length) + (plan.alike.length === 1 ? ' has' : ' have') + ' the same title as a book you have, by a different author</b><p class="small" style="margin:2px 0 6px">Usually a book with two authors, listed under the other one.</p>'
+        + '<ul class="peek">' + plan.alike.slice(0, 4).map(([m, x]) => '<li><b>' + esc(m.t) + '</b> <span>yours: ' + esc(m.a || 'no author') + ' · this file: ' + esc(x.a || 'no author') + '</span></li>').join('') + (plan.alike.length > 4 ? '<li><span>and ' + fmt(plan.alike.length - 4) + ' more</span></li>' : '') + '</ul>'
+        + [['skip', 'Skip them', 'They’re the same book. Leaves yours as it is.'], ['add', 'Add them anyway', 'They’re different books.']].map(([k, a, b]) =>
+          '<label class="tick"><input type="radio" name="impal" value="' + k + '"' + (alikeDo === k ? ' checked' : '') + '><span>' + a + '<small>' + b + '</small></span></label>').join('') + '</div>' : '')
       + (nw ? '<label class="tick"><input type="checkbox" id="impwant"' + (wantToo ? ' checked' : '') + '><span>Add the ' + fmt(nw) + ' new “want to read” ' + (nw === 1 ? 'book' : 'books') + ' to TBR</span></label>' : '')
       + (lib && LR.length ? '<div class="h3">Libby only knows what you borrowed. Did you finish them?</div><p class="small" style="margin:0 0 8px">The date is when it went back to the library. Set all borrowed books to: '
         + '<button class="link" data-lall="read">Read</button> · <button class="link" data-lall="dnf">Didn’t finish</button> · <button class="link" data-lall="skip">Leave out</button></p>'
@@ -2840,6 +2856,7 @@ function impCheck(r){
       + '<button class="pill" id="impback">Start over</button></div>';
     if ($('impwant')) $('impwant').onchange = e => { wantToo = e.target.checked; keep(draw); };
     $('dbody').querySelectorAll('[name=impmb]').forEach(i => i.onchange = () => { maybeDo = i.value; keep(draw); });
+    $('dbody').querySelectorAll('[name=impal]').forEach(i => i.onchange = () => { alikeDo = i.value; keep(draw); });
     $('dbody').querySelectorAll('[data-lc]').forEach(sl => sl.onchange = () => { LR[sl.dataset.lc].c = sl.value; keep(draw); });
     $('dbody').querySelectorAll('[data-lall]').forEach(bt => bt.onclick = () => { LR.forEach(o => { if (!o.x.lib.held) o.c = bt.dataset.lall; }); keep(draw); });
     $('dbody').querySelectorAll('[data-hall]').forEach(bt => bt.onclick = () => { LR.forEach(o => { if (o.x.lib.held && !o.m) o.c = bt.dataset.hall; }); keep(draw); });
@@ -2907,7 +2924,8 @@ async function impRun(plan, add){
     if (plan.made && plan.made.length && !plan.rec) { plan.rec = 1; impRecord(plan.made, plan.src); }
     recsReset(); rebuild();
     $('dbody').innerHTML = !plan.added && !plan.fill.length && !noted ? '<p class="ok"><b>Nothing new.</b> Everything in ' + (plan.ex ? 'those files' : 'that file') + ' was already on your shelf and in your notes.</p><div class="acts"><button class="pill hot" data-close>See my shelf</button></div>' : '<p class="ok"><b>Done.</b> Added ' + fmt(plan.added) + ' book' + (plan.added === 1 ? '' : 's') + ' and filled in ' + fmt(plan.fill.length) + '.' + (noted ? ' Updated ' + fmt(noted) + ' private note' + (noted === 1 ? '' : 's') + '.' : '') + ' They’re in your spreadsheet now.</p>'
-      + (plan.added ? '<p class="small">New books need their covers and descriptions: <button class="link" data-gofill="1">Fill in my books</button> looks them all up at once.</p>' : '') + '<div class="acts"><button class="pill hot" data-close>See my shelf</button></div>';
+      + (plan.added ? '<p class="small">New books need their covers and descriptions: <button class="link" data-gofill="1">Fill in my books</button> looks them all up at once.</p>' : '')
+      + (plan.added && dupGroups().length ? '<p class="small">' + fmt(dupGroups().length) + (dupGroups().length === 1 ? ' book looks' : ' books look') + ' like ' + (dupGroups().length === 1 ? 'it’s' : 'they’re') + ' on your shelf twice: <button class="link" data-godup="1">Find duplicates</button></p>' : '') + '<div class="acts"><button class="pill hot" data-close>See my shelf</button></div>';
   } catch (er) {
     if (plan.added) rebuild();
     btn.disabled = false; $('impback').disabled = false; say('Try again');
@@ -2927,7 +2945,7 @@ function dupGroups(){
   L.forEach(b => {
     if (seen.has(b)) return;
     const g = [b]; seen.add(b);
-    for (let i = 0; i < g.length; i++) find(g[i]).forEach(o => { if (!seen.has(o)) { seen.add(o); g.push(o); } });
+    for (let i = 0; i < g.length; i++) find(g[i]).concat(find.alike(g[i])).forEach(o => { if (!seen.has(o)) { seen.add(o); g.push(o); } });
     if (g.length > 1 && !nd.has(dupSig(g))) out.push(g.sort((x, y) => x.row - y.row));
   });
   return out;
@@ -2977,7 +2995,7 @@ function dupDraw(msg){
     + (n ? '<p style="margin-top:0">' + fmt(n) + (n === 1 ? ' book looks' : ' books look') + ' like ' + (n === 1 ? 'it’s' : 'they’re') + ' on your shelf more than once. Pick the copy to keep; the other copy is deleted. Nothing changes until you pick.</p>'
       + '<label class="tick"><input type="checkbox" id="dupfill"' + (DUPFILL ? ' checked' : '') + '><span>Fill in what the kept copy is missing from the other copy<small>Date, rating, pages, ISBN, cover and so on. The copy you keep stays Read or TBR as it is, and its own date and rating are never replaced. A different review is added below yours, and private notes are always kept.</small></span></label>'
       + (n > 1 ? '<div class="finbox"><b>Merge all ' + fmt(n) + ' at once</b><p class="small" style="margin:2px 0 8px">Keeps the copy with the most details in each (marked “Most details”).</p><button class="pill" id="dupall">Merge all ' + fmt(n) + '</button></div>' : '')
-      + DUPS.map((g, gi) => { const best = dupBest(g); return '<div class="dgrp"><div class="dcopies">' + g.map(b => dupCopy(b, best)).join('') + '</div><button class="link" data-dnot="' + gi + '">Not the same book (a re-read, or a different edition I want to keep)</button></div>'; }).join('')
+      + DUPS.map((g, gi) => { const best = dupBest(g); return '<div class="dgrp">' + (g.some(x => g.some(y => x !== y && !anyAuth(x, y) && !sameWork(x, y) && !(isbnOf(x) && isbnOf(x) === isbnOf(y)))) ? '<p class="small dnote">Same title, different author, read within two months of each other. Often a book with two authors. If they’re different books, tap “Not the same book”.</p>' : '') + '<div class="dcopies">' + g.map(b => dupCopy(b, best)).join('') + '</div><button class="link" data-dnot="' + gi + '">Not the same book (a re-read, or a different edition I want to keep)</button></div>'; }).join('')
       : '<p style="margin-top:0">No duplicates found. Every book on your shelf is there once.</p>')
     + (store.get(ndKey(), []).length ? '<p class="small">' + fmt(store.get(ndKey(), []).length) + ' marked “not the same” on this device. <button class="link" id="dupreset">Show them again</button></p>' : '')
     + '<p id="duperr" role="alert"></p><div class="acts"><button class="pill" data-close>Done</button></div>';
@@ -3563,7 +3581,7 @@ function look(){
     ['Can I bring in books from somewhere else later?', 'Yes. Settings → Import → “Import more books” takes a Goodreads, StoryGraph, Libby or spreadsheet file, or a pasted list. It adds the books you don’t have and fills in blanks on the ones you do. It never changes a rating, date or review you already have. If a book matches one you have but with a different date read, it asks what to do.'],
     ['How do I bring in my Libby history?', 'In Libby, tap Shelf, then Timeline, then Actions → Export Timeline, and save it as a spreadsheet (CSV) or Data (JSON). Then use “Import more books” → Libby. Libby only knows what you borrowed, not whether you finished, so you choose Read, Didn’t finish, TBR or Leave out for each book. The date is when the book went back to the library. You can pick more than one file at once: add a title’s Reading Journey export (its highlights and notes go into that book’s private note) or a tag export (each tag becomes a #hashtag on its books).'],
     ['What do “Available now” and “Wait list” mean on my TBR?', 'If you picked your library (Settings → Your library), Shelf Life checks Libby for each TBR book and each recommendation: “Available now” means you can borrow the eBook or audiobook today, “Wait list” means it’s there but all copies are out. Tap “Available now” above your TBR to see only those. The check uses Libby’s public data, so if Libby is slow or changes, the labels just don’t show.'],
-    ['Some books show up twice. How do I fix that?', '“Find duplicates” above lists books that look like the same book (same title and author, small spelling differences allowed, or the same ISBN). Pick the copy to keep. It can take any details it’s missing from the other copy, and private notes are always kept. If two copies are really a re-read, tap “Not the same book”.'],
+    ['Some books show up twice. How do I fix that?', '“Find duplicates” above lists books that look like the same book (same title and author, small spelling differences allowed, or the same ISBN; also the same title by a different author read within two months, which is usually a book with two authors). Pick the copy to keep. It can take any details it’s missing from the other copy, and private notes are always kept. If two copies are really a re-read, tap “Not the same book”.'],
     ['A book has the wrong cover, or none.', 'Open the book and tap “Wrong book or no cover? Fix it” at the bottom, then pick the right one from Open Library or Google Books. If neither has it, add your own cover image link and description. The fix is saved to your spreadsheet.'],
     ['Why is opening a book slow sometimes?', 'The first time, Shelf Life looks the book up online, which can take a few seconds. “Fill in my books” (above) looks up your whole shelf once and saves the details to your spreadsheet, so books open instantly after that, on every device. Missing page counts have their own button there too.'],
     ['Where do covers and descriptions come from?', 'Most book details (covers, descriptions, subjects, page counts) come from <a href="https://openlibrary.org" target="_blank" rel="noopener">Open Library</a>, a free, non-profit book catalog, with Google Books as a backup. Anyone can add or fix books there: if a book is missing or wrong, you can <a href="https://openlibrary.org/help/faq/editing" target="_blank" rel="noopener">make an account and edit it</a>, and it helps every reader who uses it. Your ratings, dates and reviews come from you.', 1],
@@ -3604,6 +3622,7 @@ function look(){
     + (mine ? sfold('import', 'Import', '<div class="sets">'
       + '<div class="set"><div><b>Import more books</b><span>Add books from Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. Books you already have only get blanks filled in.</span></div><button class="pill" id="impbtn">Import</button></div>'
       + '<div class="set"><div><b>Undo an import</b><span>Within a day of an import, open List mode and tap “✎ Edit”. It asks if you want to undo it.</span></div></div>'
+      + '<div class="set"><div><b>Find duplicates</b><span>Books that ended up on your shelf twice, like a book with two authors listed under each one.</span></div><button class="pill" data-godup="1">Find</button></div>'
       + '</div>') : '')
     + (mine ? sfold('look', 'Ratings & covers', '<p class="small" style="margin:0 0 10px">How ratings show is saved to your spreadsheet, for everyone. Cover size is for this device only.</p>'
         + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp(), '', RATES[SITE.rating] || '')
@@ -3688,6 +3707,7 @@ $('lbody').addEventListener('click', async e => { const o = e.target.closest('.o
   if (!navigator.onLine) { SITE[k] = was; applyLook(); look(); render(); toast('You’re offline. Changes need a connection.'); return; }
   try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.setSetting(SITE.id, k, v); toast(k === 'backup' ? 'Saved' : 'Saved for everyone'); if (k === 'backup') bkTick(); }
   catch (er) { SITE[k] = was; applyLook(); look(); render(); toast('Couldn’t save it: ' + er.message); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-godup]') && !noNet()) dupPanel(); });
 document.addEventListener('click', e => { if (!e.target.closest('[data-gofill]')) return; goSet('shelf', 'fillsec'); });
 /* The title plate goes back to the top of the main (Read) list */
 const plateGo = () => { if (!document.body.classList.contains('mode-shelf')) return; if (TAB !== 'read' && !$('tabs').hidden) selectTab('read'); scrollTo({ top: 0, behavior: 'smooth' }); };
@@ -3778,7 +3798,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 22'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 23'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -4021,7 +4041,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '45-t22', VJSON = 'version-b.json';
+const BUILD = '45-t23', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
