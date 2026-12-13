@@ -1,5 +1,12 @@
 <!DOCTYPE html>
 <html lang="en" class="inkb"><head>
+<script>/* ink test 28: b.html keeps its own "my shelf" so it can point at a test copy; the main page's keys stay untouched */
+(function(){try{var M={sl_mine:'slb_mine',sl_last:'slb_last',sl_wiz:'slb_wiz'},P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem,L=window.localStorage;
+var k=function(o,x){return o===L&&Object.prototype.hasOwnProperty.call(M,x)?M[x]:x;};
+P.getItem=function(x){return g.call(this,k(this,x));};P.setItem=function(x,v){return s.call(this,k(this,x),v);};P.removeItem=function(x){return r.call(this,k(this,x));};
+window.SLB_RAW=function(x){try{var v=g.call(L,x);return v===null?'':JSON.parse(v);}catch(e){return '';}};
+window.SLB_SET=function(x,v){try{if(v===null)r.call(L,x);else s.call(L,x,JSON.stringify(v));}catch(e){}};}catch(e){}})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Shelf Life</title>
@@ -176,7 +183,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:calc(44px * var(--tsz,1));
   <button class="menubtn" id="menubtn" aria-label="Menu" aria-haspopup="true" aria-expanded="false"><span></span><span></span><span></span></button>
   <div class="menu" id="menu" role="menu" hidden><button role="menuitem" data-go="statsbtn">Stats</button><button role="menuitem" data-go="gamesbtn">Games</button><button role="menuitem" data-go="viewbtn" id="mview">List mode</button><button role="menuitem" id="mshare">Share</button><button role="menuitem" data-go="lookbtn" id="mlook">Look</button></div><button id="homebtn" hidden>Add to home screen</button>
 </header>
-<div class="bt" id="bt"><span class="inkver" id="inkver" hidden></span><div class="btr"><button class="bti" id="btmenu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="bd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="btsign" id="btsign" role="button" tabindex="0" aria-label="Back to the top"><b id="btsignt">Shelf Life</b></div><div class="btt" id="btt"><b id="btname">Read</b><small id="btsub">&nbsp;</small></div><button class="bti" id="btsearch" type="button" aria-label="Search" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><span class="bti btsort" id="btsort" title="Sort"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></span></div><div class="bts" id="bts"></div></div>
+<div class="bt" id="bt"><span class="inkver" id="inkver" hidden></span><button type="button" class="tcchip" id="tcchip" hidden title="You’re on your test copy">TEST COPY</button><div class="btr"><button class="bti" id="btmenu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="bd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="btsign" id="btsign" role="button" tabindex="0" aria-label="Back to the top"><b id="btsignt">Shelf Life</b></div><div class="btt" id="btt"><b id="btname">Read</b><small id="btsub">&nbsp;</small></div><button class="bti" id="btsearch" type="button" aria-label="Search" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><span class="bti btsort" id="btsort" title="Sort"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></span></div><div class="bts" id="bts"></div></div>
 <button class="btedge" id="btedge" type="button" aria-label="Open menu"><span></span></button>
 <div class="bdscrim" id="bdscrim"></div><button class="inktop" id="inktop" type="button" aria-label="Back to top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <nav class="bd" id="bd" aria-label="Menu"><div id="bdplate"></div><div class="bdmdl" id="bdmdl" hidden></div><div class="bdh">YOUR BOOKS</div><div id="bdtabs"></div><div id="bdshelves"></div><div class="bdline"></div><div id="bdtools"></div><div class="bdfoot">Swipe left or tap outside to close</div></nav>
@@ -1132,6 +1139,21 @@ html.inkb .ltnone{margin:8px 12px 6px;color:var(--muted);font-size:14px;line-hei
 @media (min-width:701px){html.inkb body.lton .inkhr{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:22px 16px 0}html.inkb body.lton.list .inkhr{margin-bottom:6px}html.inkb body.lton.recs .inkhr{flex-direction:column;align-items:flex-start}}
 @media (max-width:700px){html.inkb body.lton .inkhr{margin:12px 0 2px;padding:0 12px}html.inkb body.lton .ltabs{gap:18px}html.inkb .lt{font-size:19px;padding-bottom:4px;border-bottom-width:2px}html.inkb .lt:focus-visible{outline-offset:2px}
   html.inkb .ltabs{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);padding-right:20px}}
+
+/* ink test 28: the test copy (b.html only) */
+html.inkb .tcchip{position:absolute;top:1px;right:48px;z-index:3;padding:2px 7px;border:0;border-radius:999px;background:#F2C14E;color:#111;font:800 9.5px/1.3 var(--bfont);letter-spacing:.1em;cursor:pointer}
+html.inkb .tcchip[hidden]{display:none}
+html.inkb .tcov{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,10,11,.97);overflow:auto}
+html.inkb .tcov[hidden]{display:none}
+html.inkb .tcbox{width:100%;max-width:440px;padding:26px 24px;border:var(--bw) solid var(--bob);border-radius:16px;background:#18181A;color:var(--ink);font:400 15.5px/1.5 var(--bfont)}
+html.inkb .tcbox h2{margin:0 0 10px;font:400 30px/1.1 Anton,Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+html.inkb .tcbox p{margin:0 0 12px}
+html.inkb .tcbox .tck{display:inline-block;margin:0 0 10px;padding:2px 9px;border-radius:999px;background:#F2C14E;color:#111;font:800 11px/1.4 var(--bfont);letter-spacing:.12em;text-transform:uppercase}
+html.inkb .tcbox .small{color:var(--muted);font-size:13.5px}
+html.inkb .tcbox a{color:var(--ink)}
+html.inkb .tcbox .pill{min-height:44px;padding:0 20px;font-size:15px}
+html.inkb .tcmsg{min-height:1.4em;color:var(--muted);font-size:14px}
+html.inkb .tcrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 0}
 
 </style>
 <script>
@@ -4030,7 +4052,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + '.b'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -4303,7 +4325,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '47-t27', VJSON = 'version-b.json';
+const BUILD = '47-t28', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -4637,5 +4659,124 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
 <script src="js/import.js?v=47"></script>
 <script src="js/data.js?v=47"></script>
 <script src="js/games.js?v=47"></script>
+<script>/* ink test 28: the test copy (b.html only) */
+(function () {
+  'use strict';
+  const D = window.ShelfData; if (!D || !window.SLB_RAW) return;
+  const DRIVE = 'https://www.googleapis.com/drive/v3/files';
+  const real = () => SLB_RAW('sl_mine');                        // the main page's shelf on this device
+  const test = () => SLB_RAW('slb_mine');
+  const realNotes = () => { const r = real(); return r ? SLB_RAW('sl_nid_' + r) : ''; };
+  const tok = () => { const t = SLB_RAW('sl_tok'); return t && t.t && t.exp > Date.now() ? t.t : ''; };
+  async function api(url, opt) {
+    if (!D.signedIn() || !tok()) await D.signIn();
+    opt = opt || {};
+    const r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + tok(), 'Content-Type': 'application/json' } });
+    if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) {} throw new Error('Google said: ' + (m || r.status)); }
+    return r.status === 204 ? null : r.json();
+  }
+  const q = s => encodeURIComponent(s);
+  const NOPE = 'This is the test page, so it never changes your real shelf. Nothing was saved.';
+  const isReal = id => !!id && (id === real() || id === realNotes() || REALS.has(id));
+  const REALS = new Set();
+  /* find the real shelf when this device doesn't know it yet */
+  async function findReal() {
+    if (real()) return real();
+    const r = await api(DRIVE + '?q=' + q("appProperties has { key='shelflife' and value='shelf' } and trashed=false") + '&fields=files(id)&orderBy=modifiedTime desc&pageSize=1');
+    const f = (r.files || [])[0]; if (f) REALS.add(f.id); return f ? f.id : '';
+  }
+  async function findTest() {
+    const r = await api(DRIVE + '?q=' + q("appProperties has { key='shelflife' and value='testshelf' } and trashed=false") + '&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=1');
+    return (r.files || [])[0] || null;
+  }
+  /* copy a file and make sure the copy carries the right tags (so the main page can never mistake it for the real one) */
+  async function copyTagged(id, name, props, desc) {
+    const c = await api(DRIVE + '/' + q(id) + '/copy?fields=id', { method: 'POST', body: JSON.stringify({ name, appProperties: props, description: desc }) });
+    const f = await api(DRIVE + '/' + q(c.id) + '?fields=id,appProperties', { method: 'PATCH', body: JSON.stringify({ appProperties: props }) });
+    const a = f.appProperties || {};
+    if (Object.keys(props).some(k => a[k] !== props[k])) { try { await api(DRIVE + '/' + q(c.id), { method: 'PATCH', body: JSON.stringify({ trashed: true }) }); } catch (e) {} throw new Error('Google didn’t tag the copy properly, so it was thrown away. Your real shelf is fine.'); }
+    return c.id;
+  }
+  async function makeCopy(step) {
+    step = step || (() => {});
+    step('Finding your real shelf');
+    const rid = await findReal(); if (!rid) throw new Error('Couldn’t find your real shelf. Open the main page once, then come back.');
+    REALS.add(rid);
+    const meta = await api(DRIVE + '/' + q(rid) + '?fields=name');
+    step('Copying your books');
+    const tid = await copyTagged(rid, 'TEST copy of ' + (meta.name || 'Shelf Life'), { shelflife: 'testshelf', real: rid },
+      'A practice copy of your Shelf Life for the test page (b.html). Changes here never touch your real shelf.');
+    step('Sharing the copy like your real one');
+    await api(DRIVE + '/' + q(tid) + '/permissions', { method: 'POST', body: JSON.stringify({ role: 'reader', type: 'anyone' }) });
+    step('Copying your private notes');
+    let rn = realNotes(); if (!rn) try { rn = await D.findNotes(rid); } catch (e) {}
+    if (rn) { REALS.add(rn); const nid = await copyTagged(rn, 'Private notes for TEST copy (Shelf Life)', { shelflife: 'notes', shelf: tid },
+      'Private notes for your Shelf Life test copy. Not shared.'); SLB_SET('sl_nid_' + tid, nid); }
+    return tid;
+  }
+  /* b.html never writes to the real sheet or its notes, and makes no backups */
+  const guard = (name, at) => { const f = D[name]; if (f) D[name] = function () { if (isReal(arguments[at || 0])) return Promise.reject(new Error(NOPE)); return f.apply(this, arguments); }; };
+  ['saveCells', 'addBooks', 'clearRow', 'clearRows', 'addSkip', 'removeSkip', 'setSetting', 'upgradeSheet', 'saveNote', 'saveNotes', 'makeNotes'].forEach(n => guard(n));
+  delete D.backupNow;                                            // the page skips backups (and the 'backup is due' note) without it
+  D.backupList = async () => ({ folder: '', sets: [] });
+  /* "Open my shelf" on a new device finds the test copy (making one from the real shelf if there isn't one yet) */
+  D.findShelf = async () => { const t = await findTest(); if (t) return t; const id = await makeCopy(); return { id, name: 'TEST copy' }; };
+  /* a brand-new shelf made on b.html is a test shelf too */
+  const mk = D.createShelf; D.createShelf = async function () { const id = await mk.apply(this, arguments);
+    try { await api(DRIVE + '/' + q(id) + '?fields=id', { method: 'PATCH', body: JSON.stringify({ appProperties: { shelflife: 'testshelf' } }) }); } catch (e) {} return id; };
+
+  /* ---- the screens ---- */
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function card(html) {
+    let o = document.getElementById('tcov'); if (!o) { o = document.createElement('div'); o.id = 'tcov'; o.className = 'tcov'; document.body.appendChild(o); }
+    o.innerHTML = '<div class="tcbox" role="dialog" aria-modal="true" aria-labelledby="tch">' + html + '</div>'; o.hidden = false; return o;
+  }
+  const shut = () => { const o = document.getElementById('tcov'); if (o) o.hidden = true; };
+  async function run(btn, fresh) {
+    const msg = document.getElementById('tcmsg'), old = test();
+    btn.disabled = true; const say = t => { msg.textContent = t + '…'; };
+    try {
+      if (!D.signedIn()) { say('Signing in'); await D.signIn(); }
+      const id = await makeCopy(say);
+      if (fresh && old && old !== id) { say('Throwing away the old copy');
+        for (const x of [old, SLB_RAW('sl_nid_' + old)]) if (x && !isReal(x)) try { await api(DRIVE + '/' + q(x), { method: 'PATCH', body: JSON.stringify({ trashed: true }) }); } catch (e) {} }
+      SLB_SET('slb_mine', id); SLB_SET('slb_last', id); msg.textContent = 'Done. Opening your test copy…';
+      setTimeout(() => { location.href = location.pathname; }, 600);
+    } catch (e) { btn.disabled = false; msg.textContent = e.message || String(e); }
+  }
+  function intro() {
+    const o = card('<p class="tck">Test page</p><h2 id="tch">Your test copy</h2>'
+      + '<p>This page now uses a <b>practice copy</b> of your shelf, so trying things here never changes your real books.</p>'
+      + '<p class="small">It takes a few seconds. The copy is a new spreadsheet in your Google Drive called “TEST copy of …”.</p>'
+      + '<p><button class="pill hot" id="tcgo">Make my test copy</button></p><p class="tcmsg" id="tcmsg" role="status"></p>'
+      + '<p class="small"><a href="./">Go to my real shelf</a></p>');
+    o.querySelector('#tcgo').onclick = e => run(e.currentTarget, false);
+  }
+  function about() {
+    const o = card('<p class="tck">Test page</p><h2 id="tch">You’re on the test copy</h2>'
+      + '<p>Everything you add, edit or delete here only changes the test copy. Your real shelf (the main page) stays as it is.</p>'
+      + '<p class="small">Want the test copy to match your real shelf again? A fresh copy replaces it (the old test copy goes to your Drive’s trash).</p>'
+      + '<p><button class="pill hot" id="tcgo">Fresh copy from my real shelf</button></p><p class="tcmsg" id="tcmsg" role="status"></p>'
+      + '<p class="tcrow"><a href="' + esc(D.sheetUrl(test())) + '" target="_blank" rel="noopener">Open the test spreadsheet</a><button class="link" id="tcx">Close</button></p>');
+    o.querySelector('#tcgo').onclick = e => run(e.currentTarget, true);
+    o.querySelector('#tcx').onclick = shut;
+  }
+  /* called when a shelf opens: the tag shows only when it's your test copy */
+  function chip(site) {
+    const el = document.getElementById('tcchip'); if (!el) return;
+    el.hidden = !(site && site.mine && site.id && site.id === test());
+  }
+  document.addEventListener('click', e => { if (e.target.closest('#tcchip')) about(); else if (e.target.id === 'tcov' && test()) shut(); });
+  document.addEventListener('keydown', e => { const o = document.getElementById('tcov'); if (e.key === 'Escape' && o && !o.hidden && test()) shut(); });
+  window.SLB = { chip, makeCopy, test, real };
+  /* first visit on a device that knows your real shelf: offer the copy instead of opening anything */
+  const P = new URLSearchParams(location.search);
+  if (!test() && real() && !P.get('shelf') && !P.has('demo')) {
+    window.SLB_HOLD = true;
+    const go = () => { document.body.className = 'mode-shelf'; intro(); };
+    if (document.body) go(); else addEventListener('DOMContentLoaded', go);
+  }
+})();
+</script>
 <script src="js/setup-b.js?v=47-t26"></script>
 </body></html>
