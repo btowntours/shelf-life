@@ -1102,6 +1102,12 @@ html.inkb .rrx{font-size:13px;font-weight:700}
   html.inkb #dov .wbtn{min-height:96px}
 }
 @media (prefers-reduced-motion:reduce){html.inkb #dov.open,html.inkb #dov.open .panel,html.inkb #dbody.swap,html.inkb #dov .skel i,html.inkb #dov .skel b{animation:none}}
+/* ink test 25: "Or paste it" box on the Goodreads / StoryGraph import steps */
+html.inkb .orpaste{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+html.inkb .orpaste .h3{margin-top:0}
+html.inkb .orpaste textarea{display:block;width:100%;padding:10px 12px;font-size:16px;border-radius:10px;border:var(--bw,2px) solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;line-height:1.5;resize:vertical}
+html.inkb .orpaste textarea:focus{outline:2px solid var(--brass);outline-offset:1px}
+html.inkb .wnote{margin:0 0 12px;color:var(--muted)}
 
 </style>
 <script>
@@ -2953,8 +2959,11 @@ function importPanel(){
   $('dbody').querySelectorAll('[data-imp]').forEach(o => o.onclick = () => {
     const k = o.dataset.imp; $('dbody').querySelectorAll('[data-imp]').forEach(x => x.classList.toggle('on', x === o));
     $('imphow').innerHTML = k === 'list' ? '<label class="fld">One book per line<textarea id="imppaste" rows="7" placeholder="Project Hail Mary by Andy Weir&#10;The Hobbit by J.R.R. Tolkien"></textarea></label><button class="pill hot" id="impgo">Check my list</button>'
-      : '<div class="how"><div class="h3" style="margin-top:0">How to get your file</div>' + S[k][2] + '<label class="filebtn">Choose file' + (k === 'libby' ? 's' : '') + '<input type="file" id="impfile" accept=".csv,.json,text/csv,application/json,text/plain"' + (k === 'libby' ? ' multiple' : '') + '></label><span class="small" id="impname"></span></div>';
-    if ($('impgo')) $('impgo').onclick = () => { const r = ShelfImport.importText($('imppaste').value, 'list'); r.books.length ? impCheck(r) : toast('Type at least one title.'); };
+      : '<div class="how"><div class="h3" style="margin-top:0">How to get your file</div>' + S[k][2] + '<label class="filebtn">Choose file' + (k === 'libby' ? 's' : '') + '<input type="file" id="impfile" accept=".csv,.json,text/csv,application/json,text/plain"' + (k === 'libby' ? ' multiple' : '') + '></label><span class="small" id="impname"></span>'
+      + (SS().pasteBox && SS().pasteBox(k, 'imppaste') ? SS().pasteBox(k, 'imppaste') + '<button class="pill hot" id="impgo" style="margin-top:10px">Check my list</button>' : '') + '</div>';
+    if ($('impgo')) $('impgo').onclick = () => { const t = $('imppaste').value, r = ShelfImport.importText(t, 'list');
+      if (k !== 'list') { const bad = SS().pasteBad ? SS().pasteBad(r, k, t) : ''; if (bad) { toast(bad); return; } r.books = ShelfImport.dedupe(r.books); impCheck(r); return; }
+      r.books.length ? impCheck(r) : toast('Type at least one title.'); };
     if ($('impfile') && k === 'libby') $('impfile').onchange = e => libbyFiles([...e.target.files]);
     else if ($('impfile')) $('impfile').onchange = e => { const f = e.target.files[0]; if (!f) return; $('impname').textContent = 'Reading ' + f.name + '…';
       const rd = new FileReader(); rd.onload = () => { const r = ShelfImport.importText(String(rd.result)); if (!r.books.length) { $('impname').textContent = r.kind === 'libby' ? 'That Libby file has no borrowed books in it. Is your Timeline filtered?' : 'Couldn’t find any books in that file. Is it the export file?'; return; } r.books = ShelfImport.dedupe(r.books); impCheck(r); };
@@ -3997,7 +4006,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + ' · ink test 24'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
+  $('ver').textContent = 'v' + VERSION + ' · ink test 25'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine;
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -4240,7 +4249,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '47-t24', VJSON = 'version-b.json';
+const BUILD = '47-t25', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -4574,5 +4583,5 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
 <script src="js/import.js?v=47"></script>
 <script src="js/data.js?v=47"></script>
 <script src="js/games.js?v=47"></script>
-<script src="js/setup.js?v=47"></script>
+<script src="js/setup-b.js?v=47-t25"></script>
 </body></html>
