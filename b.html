@@ -4306,7 +4306,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '47-t29', VJSON = 'version-b.json';
+const BUILD = '47-t30', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -4718,7 +4718,9 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
     btn.disabled = true; const say = t => { msg.textContent = t + '…'; };
     try {
       if (!D.signedIn()) { say('Signing in'); await D.signIn(); }
-      const id = await makeCopy(say);
+      const had = fresh ? null : await findTest();                // ink test 30: one test copy for every device
+      if (had) say('Found your test copy');
+      const id = had ? had.id : await makeCopy(say);
       if (fresh && old && old !== id) { say('Throwing away the old copy');
         for (const x of [old, SLB_RAW('sl_nid_' + old)]) if (x && !isReal(x)) try { await api(DRIVE + '/' + q(x), { method: 'PATCH', body: JSON.stringify({ trashed: true }) }); } catch (e) {} }
       SLB_SET('slb_mine', id); SLB_SET('slb_last', id); msg.textContent = 'Done. Opening your test copy…';
@@ -4728,8 +4730,8 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
   function intro() {
     const o = card('<p class="tck">Test page</p><h2 id="tch">Your test copy</h2>'
       + '<p>This page now uses a <b>practice copy</b> of your shelf, so trying things here never changes your real books.</p>'
-      + '<p class="small">It takes a few seconds. The copy is a new spreadsheet in your Google Drive called “TEST copy of …”.</p>'
-      + '<p><button class="pill hot" id="tcgo">Make my test copy</button></p><p class="tcmsg" id="tcmsg" role="status"></p>'
+      + '<p class="small">If your phone or computer already made one, this uses that same copy. If not, it makes one in a few seconds: a new spreadsheet in your Google Drive called “TEST copy of …”.</p>'
+      + '<p><button class="pill hot" id="tcgo">Set up my test copy</button></p><p class="tcmsg" id="tcmsg" role="status"></p>'
       + '<p class="small"><a href="./">Go to my real shelf</a></p>');
     o.querySelector('#tcgo').onclick = e => run(e.currentTarget, false);
   }
@@ -4749,7 +4751,17 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
   }
   document.addEventListener('click', e => { if (e.target.closest('#tcchip')) about(); else if (e.target.id === 'tcov' && test()) shut(); });
   document.addEventListener('keydown', e => { const o = document.getElementById('tcov'); if (e.key === 'Escape' && o && !o.hidden && test()) shut(); });
-  window.SLB = { chip, makeCopy, test, real };
+  /* ink test 30: every phone and computer uses the same test copy, the newest one in Drive. Checked when signed in. */
+  let synced = false;
+  async function sync() {
+    if (synced || !test() || !D.signedIn() || navigator.onLine === false) return; synced = true;
+    try { const t = await findTest();
+      if (t && t.id !== test()) { SLB_SET('slb_mine', t.id); SLB_SET('slb_last', t.id); location.href = location.pathname; }
+      else if (!t) { SLB_SET('slb_mine', null); SLB_SET('slb_last', null); location.href = location.pathname; }   // the copy was thrown away
+    } catch (e) { synced = false; }
+  }
+  sync(); addEventListener('sl-signin', () => { synced = false; sync(); });
+  window.SLB = { chip, makeCopy, test, real, sync };
   /* first visit on a device that knows your real shelf: offer the copy instead of opening anything */
   const P = new URLSearchParams(location.search);
   if (!test() && real() && !P.get('shelf') && !P.has('demo')) {
