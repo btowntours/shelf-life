@@ -1153,6 +1153,15 @@ html.inkb .ltedit:hover{color:var(--ink)}
 @media (min-width:701px){html.inkb .ltedit{margin-left:8px;align-self:flex-end;padding-bottom:6px}}
 @media (max-width:700px){html.inkb .ltedit{align-self:flex-end;margin-left:4px;padding:0 0 3px 4px;min-height:0;font-size:10.5px}}
 
+/* ink test 32: Edit shelves link always at the end of the row, never taller than the tabs */
+@media (min-width:701px){html.inkb .ltedit{min-height:0;padding:0 0 6px 8px}}
+/* ink test 32: Recs is a tab now, so its big title goes too */
+html.inkb body.lton .inkh{display:none!important}
+@media (min-width:701px){html.inkb body.lton.recs .inkhr{flex-direction:row;align-items:flex-end}}
+/* ink test 32: Settings → Shelves, which lists are tabs */
+html.inkb .shbt{margin:12px 0 14px}html.inkb .shbt b{display:block;margin:0 0 8px;font-weight:600}
+html.inkb .shbt div{display:flex;flex-wrap:wrap;gap:8px}html.inkb .shbt small{display:block;margin-top:8px;color:var(--muted);font-size:12.5px}
+
 </style>
 <script>
 try { window.SL_OLD = Object.keys(localStorage).some(x => /^sl_/.test(x)); } catch (e) {}   // v39: was this site used here before this visit?
@@ -1628,14 +1637,14 @@ function relLook(){
 /* ink test 10: Shelves. A shelf is a saved search (#beach, an author, a word) over all your books, TBR included. It fills itself.
    Owner only. Saved as JSON on the Settings tab ("Shelves"): {"on":1,"l":[{"n":"Beach reads","q":"#beach"}]}. */
 let SHELF = null;
-function shGet(){ try { const o = JSON.parse(SITE.shelves || '{}') || {}; return { on: o.on !== 0, l: Array.isArray(o.l) ? o.l.filter(x => x && x.q && x.n) : [] }; } catch (e) { return { on: true, l: [] }; } }
+function shGet(){ try { const o = JSON.parse(SITE.shelves || '{}') || {}; return { on: o.on !== 0, l: Array.isArray(o.l) ? o.l.filter(x => x && x.q && x.n) : [], h: Array.isArray(o.h) ? o.h.filter(x => typeof x === 'string') : [] }; } catch (e) { return { on: true, l: [], h: [] }; } }
 const shOn = () => !!(SITE.mine && SITE.id && shGet().on);
 const shBase = () => ALL.filter(b => !b.gone);
 const shBooks = x => filtered(x.q, shBase());
 const shPretty = q => { q = q.trim().replace(/^#/, ''); return q.charAt(0).toUpperCase() + q.slice(1); };
 function shRedraw(){ if (SHELF) { const m = shOn() && shGet().l.find(x => x.q === SHELF.q); SHELF = m || null; } skipRedraw(); render(); setBarH(); }
 async function shSave(o, msg){
-  const v = JSON.stringify({ on: o.on ? 1 : 0, l: o.l.map(x => x.p ? { n: x.n, q: x.q, p: 1 } : { n: x.n, q: x.q }) }), was = SITE.shelves;
+  const v = JSON.stringify(Object.assign({ on: o.on ? 1 : 0, l: o.l.map(x => x.p ? { n: x.n, q: x.q, p: 1 } : { n: x.n, q: x.q }) }, o.h && o.h.length ? { h: o.h } : {})), was = SITE.shelves;
   SITE.shelves = v; shRedraw();
   if (!navigator.onLine) { SITE.shelves = was; shRedraw(); toast('You’re offline. Changes need a connection.'); return false; }
   try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.setSetting(SITE.id, 'shelves', v); toast(msg || 'Saved'); return true; }
@@ -1667,7 +1676,8 @@ document.addEventListener('click', async e => {
 });
 function shSetHtml(){
   const o = shGet();
-  return sfold('shelves', 'Shelves', '<p class="small" style="margin:0 0 8px">A shelf is a saved search, like #beach or an author. It fills itself as you add books. To make one, search, then tap “Save as shelf”. Tap “Tab” to show a shelf next to READ, READING and TO BE READ (up to ' + SHTABS + '). Every shelf is always in the ☰ menu. Saved to your spreadsheet. Your books aren’t changed.</p>'
+  return sfold('shelves', 'Shelves', '<p class="small" style="margin:0 0 8px">A shelf is a saved search, like #beach or an author. It fills itself as you add books. To make one, search, then tap “Save as shelf”. Tap “Tab” to show a shelf as a tab on the main page. Every shelf is always in the ☰ menu. Saved to your spreadsheet. Your books aren’t changed.</p>'
+    + '<div class="shbt"><b>Tabs on the main page</b><div>' + [['read', 'Read'], ['now', 'Reading'], ['next', 'To Be Read'], ['recs', 'Recs']].map(([k, l]) => { const on = !o.h.includes(k); return '<button type="button" class="shtab' + (on ? ' on' : '') + '" data-shbt="' + k + '" aria-pressed="' + on + '">' + l + '</button>'; }).join('') + '</div><small>Your shelves: tap “Tab” on each one below.</small></div>'
     + '<label class="tick"><input type="checkbox" id="shon"' + (o.on ? ' checked' : '') + '><span>Show shelves in the ☰ menu</span></label>'
     + (o.l.length ? '<div class="shl">' + o.l.map((x, i) => '<div class="shr"><div class="shg"><input class="shn" data-shren="' + i + '" value="' + esc(x.n) + '" maxlength="40" aria-label="Shelf name"><small>Search: ' + esc(x.q) + ' · ' + (n => fmt(n) + (n === 1 ? ' book' : ' books'))(shBooks(x).length) + '</small></div>'
       + '<button class="shtab' + (x.p ? ' on' : '') + '" data-shtab="' + i + '" aria-pressed="' + !!x.p + '" title="Show as a tab on the main page">Tab</button><button class="shmb" data-shup="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move up">↑</button><button class="shmb" data-shdn="' + i + '"' + (i < o.l.length - 1 ? '' : ' disabled') + ' aria-label="Move down">↓</button><button class="shmb" data-shdel="' + i + '" aria-label="Delete shelf">×</button></div>').join('') + '</div>'
@@ -1676,6 +1686,8 @@ function shSetHtml(){
 function bindShelves(){
   const sec = $('shsec'); if (!sec) return; const box = sec.parentElement;
   const on = box.querySelector('#shon'); if (on) on.onchange = () => { const o = shGet(); o.on = on.checked; shSave(o); };
+  box.querySelectorAll('[data-shbt]').forEach(b => b.onclick = () => { const o = shGet(), k = b.dataset.shbt, n = { read: 'Read', now: 'Reading', next: 'To Be Read', recs: 'Recs' }[k];
+    o.h = o.h.includes(k) ? o.h.filter(x => x !== k) : o.h.concat(k); shSave(o, o.h.includes(k) ? n + ' is off the tabs (still in the ☰ menu)' : n + ' is a tab again'); });
   box.querySelectorAll('[data-shren]').forEach(inp => { inp.onchange = () => { const o = shGet(), x = o.l[+inp.dataset.shren], n = inp.value.trim(); if (!x || !n || n === x.n) { inp.value = x ? x.n : ''; return; } x.n = n; shSave(o); };
     inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); } }; });
   box.querySelectorAll('[data-shtab]').forEach(b => b.onclick = () => { const o = shGet(), x = o.l[+b.dataset.shtab]; if (!x) return;
@@ -1702,7 +1714,6 @@ function render(){
   $('sort').value = sortKey + '|' + sortDir;
   if (!LIST){
     let pre = '', post = '';
-    if (TAB === 'read' && bare && phoneMQ.matches) pre += nowStrip();
     if (nx && bare){
       if (SITE.mine) pre += '<button class="tile plustile" id="plustile" aria-label="Add a book"><div class="cov"><b>+</b>Add a book</div></button>';
     }
@@ -4234,21 +4245,30 @@ function bUpd(){
   ltFill();
 }
 /* ink test 27: list tabs. ink test 29: no Shelves tab; each shelf picked in Edit shelves ("Tab", up to 3) gets its own tab */
-const SHTABS = 3;
+const SHTABS = 99;   // ink test 32: no real cap (Daniel: as many as they want, the row drags sideways)
 function ltFill(){
   const el = $('ltabs'); if (!el) return;
-  const T = cycTabs().filter(x => x.dataset.tab !== 'recs'), SL = shOn() ? shGet().l : [];
-  let h = T.map(x => { const on = x.dataset.tab === TAB && !SHELF; return '<button type="button" class="lt' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-ltt="' + x.dataset.tab + '">' + esc(menuName(x)) + '</button>'; }).join('');
+  const HT = SITE.mine ? shGet().h : [], T = cycTabs().filter(x => !HT.includes(x.dataset.tab)), SL = shOn() ? shGet().l : [];
+  let h = T.map(x => { const on = x.dataset.tab === TAB && !SHELF; return '<button type="button" class="lt' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-ltt="' + x.dataset.tab + '">' + esc(x.dataset.tab === 'recs' ? 'Recs' : menuName(x)) + '</button>'; }).join('');
   h += SL.map((x, i) => [x, i]).filter(([x]) => x.p).map(([x, i]) => { const on = !!SHELF && SHELF.q === x.q; return '<button type="button" class="lt' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-ltsh="' + i + '">' + esc(x.n) + '</button>'; }).join('');
-  if (SHELF) h += '<button type="button" class="ltedit" data-ltedit="1">Edit shelves</button>';
+  if (shOn()) h += '<button type="button" class="ltedit" data-ltedit="1">' + (SL.length ? 'Edit shelves' : '+ Shelf') + '</button>';
+  const keep = el.scrollLeft;
   el.innerHTML = h; document.body.classList.toggle('lton', !!h);
-  const a = el.querySelector('.lt.on'); if (a && el.scrollWidth > el.clientWidth) { const r = a.getBoundingClientRect(), R = el.getBoundingClientRect(); if (r.right > R.right - 24 || r.left < R.left) el.scrollLeft += r.left - R.left - 12; }
+  /* ink test 32: the row stays where it was; it only slides (smoothly) if the tab you picked is cut off */
+  el.scrollLeft = keep; const a = el.querySelector('.lt.on'); if (a && el.scrollWidth > el.clientWidth) { const r = a.getBoundingClientRect(), R = el.getBoundingClientRect(); const d = r.right > R.right - 24 ? r.right - R.right + 32 : r.left < R.left ? r.left - R.left - 12 : 0; if (d) el.scrollBy({ left: d, behavior: RMQ.matches ? 'auto' : 'smooth' }); }
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-ltt]'); if (t) { const k = t.dataset.ltt; if (k !== TAB || SHELF) selectTab(k); return; }
   const sh = e.target.closest('[data-ltsh]'); if (sh) { shOpen(+sh.dataset.ltsh); return; }
   if (e.target.closest('[data-ltedit]')) goSet('shelves', 'shsec');
 });
+/* ink test 32: PC: drag the tab row sideways with the mouse (a drag doesn't open a tab), and the mouse wheel slides it */
+(() => { let D = null, moved = false; const el = $('ltabs');
+  el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || el.scrollWidth <= el.clientWidth) return; D = { x: e.clientX, l: el.scrollLeft }; moved = false; });
+  addEventListener('pointermove', e => { if (!D) return; const dx = e.clientX - D.x; if (!moved && Math.abs(dx) < 6) return; moved = true; el.scrollLeft = D.l - dx; });
+  addEventListener('pointerup', () => { if (D && moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 50); } D = null; });
+  el.addEventListener('wheel', e => { if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; el.scrollLeft += e.deltaY; e.preventDefault(); }, { passive: false });
+})();
 function bdFill(){
   $('bdtabs').innerHTML = cycTabs().map(x => '<button class="bdi' + (x.dataset.tab === TAB && !SHELF ? ' on' : '') + '" data-bdt="' + x.dataset.tab + '"' + (x.dataset.tab === TAB && !SHELF ? ' aria-current="page"' : '') + '><span>' + esc(menuName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join('');
   const SL = shOn() ? shGet().l : [];
@@ -4314,7 +4334,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '47-t31', VJSON = 'version-b.json';
+const BUILD = '47-t32', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
