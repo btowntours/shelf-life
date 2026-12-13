@@ -272,7 +272,7 @@ body[data-look=paperback] .cov,body[data-look=bright] .cov{box-shadow:0 8px 18px
   #grid .blank b{font-size:10px}#grid .blank i{font-size:9px}#grid .blank{padding:7px 5px 6px 9px}.plustile .cov{font-size:11px}}
 @media (min-width:701px) and (max-width:1000px){#grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 </style>
-<div class="inkhr" id="inkhr"><h2 class="inkh" id="inkh"></h2></div><div class="shbar" id="shbar" hidden></div><div class="awnote" id="awnote" aria-live="polite" hidden></div>
+<div class="inkhr" id="inkhr"><nav class="ltabs" id="ltabs" role="tablist" aria-label="Your lists"></nav><h2 class="inkh" id="inkh"></h2></div><div class="ltmenu" id="ltmenu" role="menu" hidden></div><div class="shbar" id="shbar" hidden></div><div class="awnote" id="awnote" aria-live="polite" hidden></div>
 <main id="grid" aria-label="Your books"></main>
 
 <style>
@@ -1108,6 +1108,30 @@ html.inkb .orpaste .h3{margin-top:0}
 html.inkb .orpaste textarea{display:block;width:100%;padding:10px 12px;font-size:16px;border-radius:10px;border:var(--bw,2px) solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;line-height:1.5;resize:vertical}
 html.inkb .orpaste textarea:focus{outline:2px solid var(--brass);outline-offset:1px}
 html.inkb .wnote{margin:0 0 12px;color:var(--muted)}
+
+/* ink test 27: list tabs where the big title was */
+html.inkb .ltabs{display:none}
+html.inkb body.lton .ltabs{display:flex;align-items:flex-end;gap:26px;margin:0;overflow-x:auto;scrollbar-width:none}
+html.inkb .ltabs::-webkit-scrollbar{display:none}
+html.inkb body.lton:not(.recs) .inkh{display:none!important}
+html.inkb .lt{flex:none;display:inline-flex;align-items:center;gap:4px;background:none;border:0;padding:0 0 6px;margin:0;font:400 30px/1.1 var(--dfont,'Anton'),Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#6E6E72;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;transition:color .15s,border-color .15s}
+html.inkb .lt:hover{color:#BDBDBD}
+html.inkb .lt.on{color:var(--ink);border-bottom-color:var(--ink)}
+html.inkb .lt:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
+html.inkb .lt svg{width:.62em;height:.62em;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;margin-left:2px}
+html.inkb .ltsh{max-width:14em;overflow:hidden;text-overflow:ellipsis}
+html.inkb .ltmenu{position:absolute;z-index:60;padding:6px;border:var(--bw) solid var(--edge2);border-radius:14px;background:var(--panel);box-shadow:0 14px 40px rgba(0,0,0,.6);animation:slFade .14s ease-out}
+html.inkb .ltmenu[hidden]{display:none}
+html.inkb .ltm{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--ink);font:600 15px var(--bfont);text-align:left;cursor:pointer}
+html.inkb .ltm span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.inkb .ltm small{color:var(--muted);font-size:13px}
+html.inkb .ltm:hover,html.inkb .ltm:focus-visible{background:var(--panel2);outline:none}
+html.inkb .ltm.on{background:#EDEDED;color:#111}html.inkb .ltm.on small{color:#444}
+html.inkb .ltm.ltedit{margin-top:4px;border-top:1px solid var(--edge);border-radius:0 0 10px 10px;color:var(--muted);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+html.inkb .ltnone{margin:8px 12px 6px;color:var(--muted);font-size:14px;line-height:1.45}
+@media (min-width:701px){html.inkb body.lton .inkhr{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:22px 16px 0}html.inkb body.lton.list .inkhr{margin-bottom:6px}html.inkb body.lton.recs .inkhr{flex-direction:column;align-items:flex-start}}
+@media (max-width:700px){html.inkb body.lton .inkhr{margin:12px 0 2px;padding:0 12px}html.inkb body.lton .ltabs{gap:18px}html.inkb .lt{font-size:19px;padding-bottom:4px;border-bottom-width:2px}html.inkb .lt:focus-visible{outline-offset:2px}
+  html.inkb .ltabs{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);padding-right:20px}}
 
 </style>
 <script>
@@ -4183,7 +4207,37 @@ function bUpd(){
   else if (TAB === 'read' && !SHELF && !query.trim()) { const y = String(new Date().getFullYear()), n = BOOKS.filter(b => b.st !== 'Reading' && String(b.d || '').slice(0, 4) === y).length; if (n) sub += ' · ' + fmt(n) + ' this year'; }
   $('btsub').textContent = sub || ' ';
   if (document.body.classList.contains('bdo')) bdFill();
+  ltFill();
 }
+/* ink test 27: list tabs */
+function ltFill(){
+  const el = $('ltabs'); if (!el) return;
+  const T = cycTabs().filter(x => x.dataset.tab !== 'recs'), SL = shOn() ? shGet().l : null;
+  let h = T.map(x => { const on = x.dataset.tab === TAB && !SHELF; return '<button type="button" class="lt' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-ltt="' + x.dataset.tab + '">' + esc(menuName(x)) + '</button>'; }).join('');
+  if (SL) h += '<button type="button" class="lt ltsh' + (SHELF ? ' on' : '') + '" role="tab" aria-selected="' + !!SHELF + '" aria-haspopup="menu" aria-expanded="false" id="ltsh">' + esc(SHELF ? SHELF.n : 'Shelves') + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>';
+  el.innerHTML = h; document.body.classList.toggle('lton', !!h);
+  ltShut();
+}
+function ltShut(){ const m = $('ltmenu'); if (!m || m.hidden) return; m.hidden = true; const b = $('ltsh'); if (b) b.setAttribute('aria-expanded', 'false'); }
+function ltMenu(b){
+  const m = $('ltmenu'), L = shGet().l;
+  m.innerHTML = (L.length ? L.map((x, i) => { const on = SHELF && SHELF.q === x.q; return '<button type="button" role="menuitem" class="ltm' + (on ? ' on' : '') + '" data-ltsh="' + i + '"><span>' + esc(x.n) + '</span><small>' + fmt(shBooks(x).length) + '</small></button>'; }).join('')
+      : '<p class="ltnone">No shelves yet. Search for something, like an author or a #hashtag, then tap “Save as shelf”.</p>')
+    + '<button type="button" role="menuitem" class="ltm ltedit" data-ltshedit="1"><span>' + (L.length ? 'Edit shelves' : 'About shelves') + '</span></button>';
+  const r = b.getBoundingClientRect(), W = Math.min(300, innerWidth - 20);
+  m.style.width = W + 'px'; m.style.left = Math.max(10, Math.min(r.left, innerWidth - W - 10)) + 'px'; m.style.top = (r.bottom + scrollY + 6) + 'px';
+  m.hidden = false; b.setAttribute('aria-expanded', 'true');
+  const f = m.querySelector('.ltm.on') || m.querySelector('.ltm'); if (f) f.focus({ preventScroll: true });
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-ltt]'); if (t) { ltShut(); const k = t.dataset.ltt; if (k !== TAB || SHELF) selectTab(k); return; }
+  const sb = e.target.closest('#ltsh'); if (sb) { if ($('ltmenu').hidden) ltMenu(sb); else ltShut(); return; }
+  const sh = e.target.closest('[data-ltsh]'); if (sh) { ltShut(); shOpen(+sh.dataset.ltsh); return; }
+  if (e.target.closest('[data-ltshedit]')) { ltShut(); goSet('shelves', 'shsec'); return; }
+  if (!e.target.closest('#ltmenu')) ltShut();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ltmenu').hidden) { ltShut(); const b = $('ltsh'); if (b) b.focus(); } });
+addEventListener('resize', ltShut);
 function bdFill(){
   $('bdtabs').innerHTML = cycTabs().map(x => '<button class="bdi' + (x.dataset.tab === TAB && !SHELF ? ' on' : '') + '" data-bdt="' + x.dataset.tab + '"' + (x.dataset.tab === TAB && !SHELF ? ' aria-current="page"' : '') + '><span>' + esc(menuName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join('');
   const SL = shOn() ? shGet().l : [];
@@ -4249,7 +4303,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '47-t26', VJSON = 'version-b.json';
+const BUILD = '47-t27', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
