@@ -1766,7 +1766,6 @@ function render(){
   if (!LIST){
     let pre = '', post = '';
     if (nx && bare){
-      if (SITE.mine) pre += '<button class="tile plustile" id="plustile" aria-label="Add a book"><div class="cov"><b>+</b>Add a book</div></button>';
     }
     const none = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (nx && AVAIL && !query.trim() ? (availTodo().length && libaOn() ? 'Checking your library…' : 'Nothing on your TBR is available right now.') : !bare ? 'No books match that search.' : nx ? 'Nothing on your TBR yet.' : nw ? 'Not reading anything right now.' + (SITE.mine ? ' Open a TBR book and tap “Start reading”, or tap “+ Add a book”.' : '') : 'No books read yet.') + '</p>';
     let G = shown;
@@ -4115,7 +4114,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b14'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b15'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -4388,7 +4387,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '47-t38', VJSON = 'version-b.json';
+const BUILD = '47-t39', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
