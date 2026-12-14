@@ -150,7 +150,8 @@
         + '<p class="small"><button class="link" id="go">New here? Start a shelf</button></p>'
       : '<button class="cta" id="go">Start my shelf</button>'
         + '<p class="small">Takes about two minutes, on your phone or a computer.</p>'
-        + '<p class="small"><button class="link" id="mine">Already have a shelf? Sign in</button></p>');
+        + '<p class="small"><button class="link" id="mine">Already have a shelf? Sign in</button></p>')
+      + '<p class="small lfoot" style="margin-top:28px"><a href="about.html" style="color:inherit">About</a> · <a href="privacy.html" style="color:inherit">Privacy policy</a> · Sheetcake Apps</p>';
     $('go').onclick = () => { store.set('sl_wiz', null); wizard('signin'); };
     $('mine').onclick = () => { W.returning = true; wizard('signin'); };
   }
