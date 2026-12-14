@@ -57,22 +57,21 @@ body[data-font=poster]{--tsz:1.12}body[data-font=space]{--tsz:.8}body[data-font=
 <body data-look="ink" class="mode-loading">
 <script>/* 17.1: use this device's last look for this shelf straight away, so the default colors don't flash first. v29: body font, splash */
 (function(){try{var q=new URLSearchParams(location.search),g=function(k){var v=localStorage.getItem(k);return v===null?'':JSON.parse(v)};
-if(q.has('demo'))return;var id=q.get('shelf')||g('sl_mine')||(q.has('app')?g('sl_last'):'');if(!id)return;
+if(q.has('demo'))return;var id=q.get('shelf')||g('sl_mine')||(q.has('app')?g('sl_last'):'')||'';
 var b=document.body,m=g('sl_lk')||{},l=m[id]||{};var F={marquee:"Anton,Impact,sans-serif",deco:"Limelight,Georgia,serif",elegant:"'Playfair Display',Georgia,serif",typewriter:"'Special Elite','Courier New',monospace",engraved:"Cinzel,Georgia,serif",poster:"'Bebas Neue',Impact,sans-serif",space:"Orbitron,Arial,sans-serif",bookplate:"'Cormorant Garamond',Georgia,serif"},
 B={clean:"Inter,Arial,sans-serif",bookish:"Literata,Georgia,serif",easy:"'Atkinson Hyperlegible',Arial,sans-serif"},r=document.documentElement.style;
 b.dataset.look='ink';if(l.rating)b.dataset.rating=l.rating;
 if(F[l.font]){r.setProperty('--tfont',F[l.font]);b.dataset.font=l.font;}if(B[l.bfont])r.setProperty('--bfont',B[l.bfont]);
 
 var d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
-if(g('sl_splash')===day||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-localStorage.setItem('sl_splash',JSON.stringify(day));
-var C=['#D9D9D9','#8A8A8E','#BDBDBD','#5E5E62','#EDEDED','#A3A3A3','#6E6E72','#CFCFCF'],H=[78,96,70,88,100,74,92,82,98,72,86],sp='';
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var C=['#E57373','#F6A96B','#F7E07A','#9FD98F','#7FD3D0','#8DB4EE','#A59BEA','#C98BE0'],H=[78,96,70,88,100,74,92,82,98,72,86],sp='';
 for(var i=0;i<11;i++)sp+='<span style="--c:'+C[(i*3)%8]+';--h:'+H[i]+'%;--i:'+i+'"></span>';
 var el=document.createElement('div');el.id='spl';el.setAttribute('role','status');el.title='Tap to skip';
-el.innerHTML='<div class="sshelf" aria-hidden="true">'+sp+'</div><div class="splate"><b></b></div><p>'+(id===g('sl_mine')?'Opening your shelf…':'Opening the shelf…')+'</p>';
+el.innerHTML='<div class="sshelf" aria-hidden="true">'+sp+'</div><div class="splate"><b></b></div><p>'+(!id?'Welcome':id===g('sl_mine')?'Opening your shelf…':'Opening the shelf…')+'</p>';
 el.querySelector('b').textContent=l.title||'Shelf Life';b.appendChild(el);
 var S=window.SPL={t0:Date.now(),el:el,hide:function(){if(S.gone)return;S.gone=1;el.classList.add('out');setTimeout(function(){el.remove()},600)}};
-el.onclick=S.hide;setTimeout(S.hide,4000);
+el.onclick=S.hide;setTimeout(S.hide,id?4000:1700);
 }catch(e){}})();</script>
 
 <style>
@@ -1663,8 +1662,11 @@ function relLook(){
 /* ink test 10: Shelves. A shelf is a saved search (#beach, an author, a word) over all your books, TBR included. It fills itself.
    Owner only. Saved as JSON on the Settings tab ("Shelves"): {"on":1,"l":[{"n":"Beach reads","q":"#beach"}]}. */
 let SHELF = null;
-function shGet(){ try { const o = JSON.parse(SITE.shelves || '{}') || {}; return { on: o.on !== 0, l: Array.isArray(o.l) ? o.l.filter(x => x && x.q && x.n) : [], h: Array.isArray(o.h) ? o.h.filter(x => typeof x === 'string') : [], o: Array.isArray(o.o) ? o.o.filter(x => typeof x === 'string') : [] }; } catch (e) { return { on: true, l: [], h: [] }; } }
-const shOn = () => !!(SITE.mine && SITE.id && shGet().on);
+function shGet(){ try { const o = JSON.parse(SITE.shelves || '{}') || {}; return { on: o.on !== 0, l: shVisible(Array.isArray(o.l) ? o.l.filter(x => x && x.q && x.n) : []), h: Array.isArray(o.h) ? o.h.filter(x => typeof x === 'string') : [], o: Array.isArray(o.o) ? o.o.filter(x => typeof x === 'string') : [] }; } catch (e) { return { on: true, l: [], h: [] }; } }
+const shOn = () => !!(SITE.id && shGet().on);
+const shEd = () => !!(SITE.mine && SITE.id);   // ink test 40: only the owner makes and edits shelves
+let SHVIS = null;   // ink test 40: visitors only see shelves that have books for them
+function shVisible(l){ if (SITE.mine) return l; const k = (SITE.shelves || '') + '|' + ALL.length; if (!SHVIS || SHVIS.k !== k) { SHVIS = { k, m: {} }; l.forEach(x => { SHVIS.m[x.q] = shBooks(x).length > 0; }); } return l.filter(x => SHVIS.m[x.q] !== false); }
 const shBase = () => ALL.filter(b => !b.gone);
 const shBooks = x => filtered(x.q, shBase());
 const shPretty = q => { q = q.trim().replace(/^#/, ''); return q.charAt(0).toUpperCase() + q.slice(1); };
@@ -1682,7 +1684,7 @@ function shOpen(i){ const x = shGet().l[i]; if (!x) return;
 function shBar(){
   const el = $('shbar'); if (!el) return; let h = '';
   if (SHELF) h = '';
-  else if (shOn() && TAB !== 'recs' && query.trim()) { const q = query.trim(), L = shGet().l, have = L.find(x => x.q.toLowerCase() === q.toLowerCase());
+  else if (shEd() && shOn() && TAB !== 'recs' && query.trim()) { const q = query.trim(), L = shGet().l, have = L.find(x => x.q.toLowerCase() === q.toLowerCase());
     if (have) h = '<span>This search is your <b>' + esc(have.n) + '</b> shelf.</span><button class="pill" data-shopen="' + L.indexOf(have) + '">Open shelf</button>';
     else { const n = shBooks({ q }).length; if (n) h = '<span><b>' + fmt(n) + (n === 1 ? ' book' : ' books') + '</b> match “' + esc(q) + '”. Keep this as a shelf?</span><button class="pill hot" id="shadd">Save as shelf</button>'; } }
   el.innerHTML = h; el.hidden = !h;
@@ -4107,14 +4109,14 @@ function start(list, site){
   SKIPS = Array.isArray(site.skips) ? site.skips.slice() : [];
   document.body.className = 'mode-shelf' + (LIST ? ' list' : '');
   applyLook(); applyCov();
-  if (window.SPL) { const S = window.SPL; setTimeout(S.hide, Math.max(0, 2200 - (Date.now() - S.t0))); }
+  if (window.SPL) { const S = window.SPL; setTimeout(S.hide, Math.max(0, 1700 - (Date.now() - S.t0))); }
   const note = [];
   if (site.demo) note.push('Preview with sample data: Daniel’s Book Diary.');
   if (!site.mine && !site.demo) note.push('<a href="' + esc(location.pathname) + '" style="color:var(--brass);font-weight:700">Make your own Shelf Life</a>');
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -4297,10 +4299,10 @@ function bUpd(){
 const SHTABS = 99;   // ink test 32: no real cap (Daniel: as many as they want, the row drags sideways)
 function ltFill(){
   const el = $('ltabs'); if (!el) return;
-  const HT = SITE.mine ? shGet().h : [], T = cycTabs().filter(x => !HT.includes(x.dataset.tab)), SL = shOn() ? shGet().l : [];
+  const HT = shGet().h, T = cycTabs().filter(x => !HT.includes(x.dataset.tab)), SL = shOn() ? shGet().l : [];
   let h = T.map(x => { const on = x.dataset.tab === TAB && !SHELF; return '<button type="button" class="lt' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-ltt="' + x.dataset.tab + '">' + esc(x.dataset.tab === 'recs' ? 'Recs' : menuName(x)) + '</button>'; }).join('');
   h += SL.map((x, i) => [x, i]).filter(([x]) => x.p).map(([x, i]) => { const on = !!SHELF && SHELF.q === x.q; return '<button type="button" class="lt' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-ltsh="' + i + '">' + esc(x.n) + '</button>'; }).join('');
-  if (shOn()) h += '<button type="button" class="ltedit" data-ltedit="1">' + (SL.length ? 'Edit shelves' : '+ Shelf') + '</button>';
+  if (shOn() && shEd()) h += '<button type="button" class="ltedit" data-ltedit="1">' + (SL.length ? 'Edit shelves' : '+ Shelf') + '</button>';
   const keep = el.scrollLeft;
   if ($('availbar') && $('availbar').parentElement === el) $('inkhr').append($('availbar'));
   el.innerHTML = h; document.body.classList.toggle('lton', !!h);
@@ -4325,7 +4327,7 @@ document.addEventListener('click', e => {
 function bdFill(){
   $('bdtabs').innerHTML = cycTabs().map(x => '<button class="bdi' + (x.dataset.tab === TAB && !SHELF ? ' on' : '') + '" data-bdt="' + x.dataset.tab + '"' + (x.dataset.tab === TAB && !SHELF ? ' aria-current="page"' : '') + '><span>' + esc(menuName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join('');
   const SL = shOn() ? shGet().l : [];
-  $('bdshelves').innerHTML = SL.length ? '<div class="bdh shh"><span>SHELVES</span><button class="shedb" data-bdshedit="1">Edit</button></div>' + SL.map((x, i) => { const on = SHELF && SHELF.q === x.q; return '<button class="bdi' + (on ? ' on' : '') + '" data-bdsh="' + i + '"' + (on ? ' aria-current="page"' : '') + '><span>' + esc(x.n) + '</span><small>' + fmt(shBooks(x).length) + '</small></button>'; }).join('') : '';
+  $('bdshelves').innerHTML = SL.length ? '<div class="bdh shh"><span>SHELVES</span>' + (shEd() ? '<button class="shedb" data-bdshedit="1">Edit</button>' : '') + '</div>' + SL.map((x, i) => { const on = SHELF && SHELF.q === x.q; return '<button class="bdi' + (on ? ' on' : '') + '" data-bdsh="' + i + '"' + (on ? ' aria-current="page"' : '') + '><span>' + esc(x.n) + '</span><small>' + fmt(shBooks(x).length) + '</small></button>'; }).join('') : '';
   $('bdtools').innerHTML = [['statsbtn', 'Stats'], ['gamesbtn', 'Games'], ['viewbtn', $('mview').textContent], ['mshare', 'Share'], ['lookbtn', $('lookbtn').textContent]]
     .concat(SITE.mine && SITE.id && SS().DEV && !SS().DEV.app() ? [['homebtn', 'Add to home screen']] : [])
     .map(t => '<button class="bdi tool" data-bdgo="' + t[0] + '">' + esc(t[1]) + '</button>').join('');
@@ -4387,7 +4389,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '48-t39', VJSON = 'version-b.json';
+const BUILD = '48-t40', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
