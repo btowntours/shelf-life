@@ -2040,7 +2040,7 @@ function mstats(){
   const base = rated.length ? rated.reduce((a, b) => a + sc(b), 0) / rated.length : 7;
   const au = {}, se = {}, su = {}, top = {};
   const add = (m, k, v) => { if (!k) return; const o = m[k] || (m[k] = { sum: 0, n: 0 }); o.sum += v; o.n++; };
-  rated.forEach(b => { const v = sc(b); add(au, b.a, v); if (b.s) add(se, (b.s + '|' + b.a).toLowerCase(), v); subjOfB(b).forEach(s => { if (!BORING.test(s)) add(su, s, v); }); });
+  rated.forEach(b => { const v = sc(b); add(au, penOf(b.a), v); if (b.s) add(se, (b.s + '|' + b.a).toLowerCase(), v); subjOfB(b).forEach(s => { if (!BORING.test(s)) add(su, s, v); }); });
   [au, se, su].forEach(m => Object.values(m).forEach(o => { o.m = o.sum / o.n; }));
   BOOKS.forEach(b => { if (b.s && b.st !== 'DNF') { const k = (b.s + '|' + b.a).toLowerCase(), n = parseFloat(b.n); top[k] = Math.max(top[k] || 0, isFinite(n) ? n : 0); } });
   return { base, au, se, su, top };
@@ -2048,7 +2048,7 @@ function mstats(){
 function predict(b){
   const M = MS || (MS = mstats());
   let v = M.base, tag = b.a || '';
-  const why = [], A = M.au[b.a];
+  const why = [], A = M.au[penOf(b.a)];
   if (A) { v += A.n / (A.n + 1.5) * (A.m - M.base); why.push('You’ve rated ' + A.n + ' book' + (A.n > 1 ? 's' : '') + ' by ' + b.a + (A.n > 1 ? ', average ' : ': ') + rateText(A.m) + '.'); if (A.n >= 2 && A.m >= M.base + .5) tag = 'An author you love'; }
   const sk = b.s ? (b.s + '|' + b.a).toLowerCase() : '', S = sk && M.se[sk];
   if (S) { v += S.n / (S.n + 1) * (S.m - v); why.push('You rate ' + (/^the /i.test(b.s) ? '' : 'the ') + b.s + (/series$/i.test(b.s) ? '' : ' series') + ' ' + rateText(S.m) + ' on average.'); }
@@ -2068,13 +2068,34 @@ function predict(b){
 const SUG = [];
 const norm = t => String(t || '').toLowerCase().replace(/\s*[:(\[].*$/, '').replace(/^(the|a|an)\s+/, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
 const lastName = a => String(a || '').toLowerCase().replace(/\b(jr|sr|ii|iii)\b\.?/g, '').replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).pop() || '';
-function onShelf(t, a){ const n = norm(t), l = lastName(a); return live().find(x => norm(x.t) === n && (!l || !x.a || lastName(x.a) === l)); }
+/* ink test 53: pen names = one author. Each line: real name, then the names they also publish under. */
+const PENS = [['J.K. Rowling', 'Robert Galbraith'], ['Stephen King', 'Richard Bachman'], ['Daniel Abraham', 'James S.A. Corey', 'M.L.N. Hanover'],
+  ['Nora Roberts', 'J.D. Robb'], ['Agatha Christie', 'Mary Westmacott'], ['Ruth Rendell', 'Barbara Vine'], ['Evan Hunter', 'Ed McBain'],
+  ['Iain Banks', 'Iain M. Banks'], ['Seanan McGuire', 'Mira Grant', 'A. Deborah Baker'], ['Megan Lindholm', 'Robin Hobb'],
+  ['Dean Koontz', 'Leigh Nichols', 'Brian Coffey', 'Owen West', 'David Axton', 'K.R. Dwyer', 'Aaron Wolfe', 'Deanna Dwyer'],
+  ['Anne Rice', 'Anne Rampling', 'A.N. Roquelaure'], ['Michael Crichton', 'John Lange', 'Jeffrey Hudson'],
+  ['Jayne Ann Krentz', 'Amanda Quick', 'Jayne Castle'], ['Sophie Kinsella', 'Madeleine Wickham'], ['John Banville', 'Benjamin Black'],
+  ['Cecil Day-Lewis', 'Nicholas Blake'], ['Eleanor Hibbert', 'Victoria Holt', 'Jean Plaidy', 'Philippa Carr'], ['Daniel Handler', 'Lemony Snicket'],
+  ['Victoria Schwab', 'V.E. Schwab'], ['Isaac Asimov', 'Paul French'], ['C.S. Lewis', 'N.W. Clerk'], ['Gore Vidal', 'Edgar Box'],
+  ['Joyce Carol Oates', 'Rosamond Smith', 'Lauren Kelly'], ['Kristine Kathryn Rusch', 'Kris Nelscott', 'Kristine Grayson'],
+  ['Ann Aguirre', 'Ava Gray'], ['Jennifer L. Armentrout', 'J. Lynn'], ['Catherine Cookson', 'Catherine Marchant'],
+  ['Elizabeth Peters', 'Barbara Michaels', 'Barbara Mertz'],
+  ['Lisa Gardner', 'Alicia Scott'], ['Julie Garwood', 'Emily Chase'],
+  ['Erle Stanley Gardner', 'A.A. Fair'], ['Donald E. Westlake', 'Richard Stark', 'Tucker Coe'], ['Rachel Caine', 'Roxanne Longstreet'],
+  ['John le Carré', 'David Cornwell'], ['George Orwell', 'Eric Blair'], ['Mark Twain', 'Samuel Clemens'], ['Dr. Seuss', 'Theo LeSieg']];
+const penN = a => String(a || '').toLowerCase().replace(/[^a-z]/g, '');
+const PENMAP = (() => { const m = {}; PENS.forEach(L => L.forEach(n => { m[penN(n)] = L[0]; })); return m; })();
+const penOf = a => PENMAP[penN(a)] || a;
+const auKey = a => lastName(penOf(a));
+let RTS = null, RTAt = 0;
+const readTitle = t => { if (!RTS || Date.now() - RTAt > 1500) { RTS = new Set(live().filter(b => b.st === 'Read' || b.st === 'Reading' || b.st === 'DNF').map(b => norm(b.t)).filter(n => n.length > 2)); RTAt = Date.now(); } return RTS.has(norm(t)); };
+function onShelf(t, a){ const n = norm(t), l = auKey(a); return live().find(x => norm(x.t) === n && (!l || !x.a || auKey(x.a) === l)); }
 const olDocs = qs => getJ('https://openlibrary.org/search.json?fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median,edition_count,subject,language&' + qs).then(j => j.docs || []);
 const sugOf = (d, extra) => ({ t: d.title, a: (d.author_name || [])[0] || '', y: d.first_publish_year || 0, c: d.cover_i || 0, k: d.key || '', p: d.number_of_pages_median || 0, subj: (d.subject || []).slice(0, 8), lang: d.language || [], ...(d._img ? { img: d._img } : {}), ...extra });
 /* v33: an Open Library search that asks Google Books instead when Open Library fails; Google's answers come back shaped like Open Library's */
 const gbDoc = v => { const i = v.volumeInfo || {}, e = gbEntry(v); return { key: e.k, title: e.t, author_name: i.authors || [], first_publish_year: e.y, cover_i: 0, _img: e.img, number_of_pages_median: e.p, subject: e.s, language: i.language ? [i.language] : [], _date: i.publishedDate || '' }; };
 const olOr = (qs, gq, n) => olDocs(qs).catch(er => { if (!gq || GBFULL) throw er; return getJ(GBA + 'maxResults=' + (n || 20) + '&q=' + encodeURIComponent(gq)).then(j => (j.items || []).map(gbDoc)); });
-const byAuthor = (d, a) => (d.author_name || []).some(x => lastName(x) === lastName(a));
+const byAuthor = (d, a) => (d.author_name || []).some(x => auKey(x) === auKey(a));
 function addBtn(s){
   const on = onShelf(s.t, s.a);
   if (on) return '<button class="plusbtn" disabled>' + (on.st === 'Want to read' ? 'On TBR' : 'On your shelf') + '</button>';
@@ -2088,7 +2109,7 @@ const pickCard = (s, why, sk, sub) => { const i = SUG.push(s) - 1, w = libw(s); 
 /* Skipped picks: kept in the sheet's Skipped tab so they stay hidden on every device */
 let SKIPS = [];
 const skipOn = x => x.until === 'Forever' || x.until > today();
-const isSkipped = s => SKIPS.some(x => skipOn(x) && ((x.k && s.k && x.k === s.k) || (norm(x.t) === norm(s.t) && lastName(x.a) === lastName(s.a))));
+const isSkipped = s => SKIPS.some(x => skipOn(x) && ((x.k && s.k && x.k === s.k) || (norm(x.t) === norm(s.t) && auKey(x.a) === auKey(s.a))));
 const addMonths = n => { const d = new Date(); d.setMonth(d.getMonth() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const skipWhen = x => x.until === 'Forever' ? 'Hidden for good' : 'Hidden until ' + new Date(x.until + 'T12:00').toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
 function skipAsk(btn){
@@ -2123,8 +2144,8 @@ async function recLookup(s){
 let RBACK = null, UNAME = '';
 /* Recs info: the books already on the shelf by the same author (newest first); tiles open their details */
 function ownLine(s){
-  const l = lastName(s.a); if (!l) return '';
-  const L = live().filter(x => x.a && lastName(x.a) === l && norm(x.t) !== norm(s.t)).sort((x, y) => (y.d || '').localeCompare(x.d || ''));
+  const l = auKey(s.a); if (!l) return '';
+  const L = live().filter(x => x.a && auKey(x.a) === l && norm(x.t) !== norm(s.t)).sort((x, y) => (y.d || '').localeCompare(x.d || ''));
   return L.length ? '<div class="h3">Your books by ' + esc(s.a) + '</div><div class="mini">' + L.map(tile).join('') + '</div>' : '';
 }
 function recInfo(s, back){
@@ -2447,7 +2468,7 @@ const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const monthsFrom = n => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return d; };
 const JUNK = /^(summary|study guide|analysis|workbook|sparknotes|cliffsnotes|a summary)\b|\b(box(ed)? set|collection set|books \d+\s*[-–]\s*\d+|summary of|trivia)\b/i;
 const titleCase = t => String(t || '').toLowerCase().replace(/(^|[\s(:"“-])(\p{L})/gu, (m, p, c) => p + c.toUpperCase()).replace(/\b(A|An|And|As|At|But|By|For|In|Nor|Of|On|Or|The|To|With)\b/g, (w, x, o) => o ? w.toLowerCase() : w);
-const recKey = s => norm(s.t) + '|' + lastName(s.a);
+const recKey = s => norm(s.t) + '|' + auKey(s.a);
 const recOld = () => !!(store.get('sl_recold', {})[SITE.id || 'demo']);
 const gbSug = v => { const e = gbEntry(v), i = v.volumeInfo || {}; return { t: e.t, a: (i.authors || [])[0] || '', y: e.y, c: 0, k: e.k, img: e.img, p: e.p, subj: e.s, date: i.publishedDate || '', lang: i.language ? [i.language] : [], isbn: ((i.industryIdentifiers || []).find(x => x.type === 'ISBN_13') || {}).identifier || '' }; };
 /* v17: keep Recs in the reader's language. OL gives 3-letter edition languages, GB a 2-letter one; with none listed, an English reader's titles get a quick look for other languages. */
@@ -2470,7 +2491,7 @@ function genrePrefs(){
 const subjHidden = x => { const h = genrePrefs().hide; x = String(x || '').toLowerCase(); return h.some(id => GENRES[id][1].test(x)); };
 const genreHidden = s => { const h = genrePrefs().hide; return h.length && genresOf(s).some(g => h.includes(g)); };
 const genreFav = s => { const f = genrePrefs().fav; return f.length && genresOf(s).some(g => f.includes(g)) ? 1 : 0; };
-const recOk = s => !onShelf(s.t, s.a) && !isSkipped(s) && !genreHidden(s) && langOk(s);
+const recOk = s => !onShelf(s.t, s.a) && !readTitle(s.t) && !isSkipped(s) && !genreHidden(s) && langOk(s);
 let RECS = null, RECN = 0, RECG = 0;
 function recsReset(){ RECS = null; RECP = null; RECDONE = false; RECG++; store.set('sl_recs', null); }
 /* v33: edits, ratings and merges keep the saved Recs. They're filtered again each time they're drawn (recOk: on the shelf, skipped,
@@ -2515,12 +2536,12 @@ async function buildRecs(onPart){
       if (hit) r.hits.add(hit); (s.subj || []).forEach(x => { x = String(x).toLowerCase(); if (topS.has(x)) r.hits.add(x); }); };
     const hidSu = r => r.src === 'su' && ([...r.hits].some(subjHidden) || genreHidden(r.s));
     A.forEach((docs, i) => { if (!docs) return; const a = auth[i][0]; docs.filter(d => byAuthor(d, a)).map(d => sugOf(d, { a })).filter(ok).forEach(s => put(s, 'au', 'You rate ' + a + ' ' + rateText(auth[i][1].m))); });
-    subs.forEach(([sj], i) => { (SG[i] || []).concat(SO[i] || []).filter(s => ok(s) && (s.c || s.img) && !M.au[s.a]).forEach(s => put(s, 'su', '', sj)); });
-    NY.filter(l => fit(l.id)).forEach(l => l.books.filter(b => b.ready).forEach(b => { const s = { ...b, y: Y, p: 0 }; if (!M.au[s.a]) put(s, 'nyt', 'Bestseller'); }));
+    subs.forEach(([sj], i) => { (SG[i] || []).concat(SO[i] || []).filter(s => ok(s) && (s.c || s.img) && !M.au[penOf(s.a)]).forEach(s => put(s, 'su', '', sj)); });
+    NY.filter(l => fit(l.id)).forEach(l => l.books.filter(b => b.ready).forEach(b => { const s = { ...b, y: Y, p: 0 }; if (!M.au[penOf(s.a)]) put(s, 'nyt', 'Bestseller'); }));
     let L = [...pool.values()].filter(r => !onShelf(r.s.t, r.s.a) && (r.src !== 'su' || r.hits.size) && !hidSu(r));
     L.forEach(r => { if (r.src === 'su') { const h = [...r.hits].sort((x, y) => M.su[y].m - M.su[x].m); r.why = 'Because you like ' + cap(h[0]) + (h.length > 1 ? ' and ' + cap(h[1]) : ''); }
       r.sc = r.hits.size * 2 + (r.src === 'au' ? 3 : r.src === 'nyt' ? 2.5 - (r.s.rank || 15) / 15 : 0); });
-    L.sort((a, b) => b.sc - a.sc); L = L.filter(r => { if (r.src === 'au') return true; const l = lastName(r.s.a); if (perA[l]) return false; perA[l] = 1; return true; });
+    L.sort((a, b) => b.sc - a.sc); L = L.filter(r => { if (r.src === 'au') return true; const l = auKey(r.s.a); if (perA[l]) return false; perA[l] = 1; return true; });
     L.forEach(r => { r.new = !r.s.y || Y - r.s.y <= 2; });
     L.sort((a, b) => (b.s.y || 0) - (a.s.y || 0) || b.sc - a.sc);
     return { id: ck, v: 171, at: Date.now(), L: L.map(r => ({ s: r.s, why: r.why, m: r.m, src: r.src, nw: r.new, sc: r.sc })), best: NY.length > 0, old, fail: asked > 0 && fails === asked, part: fails > 0 };
@@ -2722,13 +2743,53 @@ const recHit = s => { const q = q2(); return !q || q[0] === '#' || (s.t + ' ' + 
 const monName = m => MONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
 const recShown = { soon: new Set() };
 const stillLine = t => '<p class="rmore" role="status">' + t + '</p>';
+/* ink test 51: Next in your series */
+const SNKEY = 'sl_sernx', SN = { run: null, over: false, asked: 0, fail: 0 };
+const snK = x => (x.s + '|' + auKey(x.a)).toLowerCase();
+function snSeries(){ const m = {}; live().filter(b => b.s && b.a && (b.st === 'Read' || b.st === 'Reading')).forEach(b => { const a = firstAuthor(b.a), x = { s: String(b.s).trim(), a, d: b.st === 'Reading' ? '9999' : String(b.d || b.added || '0') }, k = snK(x);
+    if (!m[k] || x.d > m[k].d) m[k] = x; });
+  return Object.values(m).sort((x, y) => y.d.localeCompare(x.d)).slice(0, 40); }
+function snNext(x, L){
+  const seen = new Set();
+  for (const s of L.slice().sort((p, q) => (p.y || 9999) - (q.y || 9999))) {
+    const n = norm(s.t); if (!n || seen.has(n)) continue; seen.add(n);
+    if (BUNDLE.test(s.t) || !langOk(s)) continue;
+    if (readTitle(s.t)) continue; const on = onShelf(s.t, s.a); if (on) { if (on.st === 'Want to read') return null; continue; }
+    return isSkipped(s) ? null : { ...s, ser: x.s };
+  }
+  return null;
+}
+function snRun(){
+  if (SN.run) return SN.run;
+  const C = store.get(SNKEY, {}), todo = snSeries().filter(x => { const c = C[snK(x)]; return !c || Date.now() - c.at > 10 * 864e5; });
+  let t = 0; const kick = () => { clearTimeout(t); t = setTimeout(() => { if (TAB === 'recs') drawSer(); }, 300); };
+  SN.run = runPool(todo, 2, async x => { SN.asked++;
+      try { const docs = await olDocs('limit=50&q=' + encodeURIComponent('series:"' + x.s + '"') + '&author=' + encodeURIComponent(x.a));
+        C[snK(x)] = { at: Date.now(), L: docs.filter(d => byAuthor(d, x.a)).slice(0, 40).map(d => { const s = sugOf(d); return { t: s.t, a: s.a, y: s.y, c: s.c, k: s.k, p: s.p, lang: s.lang.slice(0, 4) }; }) };
+        store.set(SNKEY, C); } catch (e) { SN.fail++; }
+      kick(); })
+    .then(() => { SN.over = true; clearTimeout(t); if (TAB === 'recs') drawSer(true); });
+  return SN.run;
+}
+function drawSer(force){
+  const box = $('rser'); if (!box || (!force && box.querySelector('.skipq'))) return;
+  const C = store.get(SNKEY, {}), S = snSeries(), Y = new Date().getFullYear();
+  box.hidden = !S.length; if (!S.length) { box.innerHTML = ''; return; }
+  const L = S.map(x => { const c = C[snK(x)]; return c ? snNext(x, c.L) : null; }).filter(Boolean), vis = L.filter(recHit), busy = !SN.over;
+  box.innerHTML = '<h3>Next in your series</h3><p class="cdesc">The next book in series you’ve started.</p>'
+    + (vis.length ? '<div class="rgrid">' + vis.map(s => pickCard(s, (s.y > Y ? 'Coming ' + s.y + ' · ' : '') + 'Next in ' + s.ser, 1, s.a)).join('') + '</div>'
+      : busy ? '' : '<p class="small">' + (L.length ? 'No series books match that search.' : SN.asked && SN.fail === SN.asked && !Object.keys(C).length ? 'Couldn’t reach Open Library to check your series. Try again later.' : 'You’re caught up on every series on your shelf.') + '</p>')
+    + (busy ? stillLine(vis.length ? 'Still checking your series…' : 'Checking your series…') : '');
+  recCount(); fixCovers(box);
+}
 function recsHtml(){
   return '<section class="rsec" id="rsoon"><h3>Coming soon from your authors</h3>' + stillLine('Looking for new books by the authors you’ve read…') + '</section>'
     + '<section class="rsec" id="rgen"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3>' + stillLine('Finding new books you might like…') + '</section>'
+    + '<section class="rsec" id="rser"></section>'
     + '<section class="rsec" id="rclubs"></section>'
     + (awOn() ? '<section class="rsec" id="raw"></section>' : '');
 }
-function loadRecs(){ if (TAB !== 'recs' || !$('rgen')) return; drawSoon(true); csRun(); drawClubs(); drawAw(); drawGen(); }
+function loadRecs(){ if (TAB !== 'recs' || !$('rgen')) return; drawSoon(true); csRun(); drawSer(true); snRun(); drawClubs(); drawAw(); drawGen(); }
 function drawSoon(force){
   const box = $('rsoon'); if (!box || (!force && box.querySelector('.skipq'))) return;   // don't redraw under an open Skip question
   const t = today(), L = csItems().filter(recOk);
@@ -3794,7 +3855,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '51';
+const VERSION = '52';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -4095,7 +4156,7 @@ $('asec').addEventListener('click', e => { const sg = e.target.closest('[data-su
 $('grid').addEventListener('click', e => { if (e.target.closest('#plustile')) { if (!noNet()) addPanel(); return; }
   const af = e.target.closest('[data-awf]'); if (af) { AWF = af.dataset.awf; AWALL = false; drawAw(); return; } if (e.target.closest('[data-awall]')) { AWALL = true; drawAw(); return; } const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
   const sk = e.target.closest('[data-skip]'); if (sk) { skipAsk(sk); return; } const sf = e.target.closest('[data-skipfor]'); if (sf) { skipSave(sf); return; }
-  if (e.target.closest('[data-skipcancel]')) { const sec = e.target.closest('.rsec'); if (sec && sec.id === 'rsoon') drawSoon(true); else if (sec && sec.id === 'rclubs') drawClubs(); else if (sec && sec.id === 'raw') drawAw(); else drawGen(); return; }
+  if (e.target.closest('[data-skipcancel]')) { const sec = e.target.closest('.rsec'); if (sec && sec.id === 'rsoon') drawSoon(true); else if (sec && sec.id === 'rser') drawSer(true); else if (sec && sec.id === 'rclubs') drawClubs(); else if (sec && sec.id === 'raw') drawAw(); else drawGen(); return; }
   const us = e.target.closest('[data-unskip]'); if (us) { unskip(us); return; }
   if (e.target.closest('[data-gogenres]')) { goSet('genres', 'gensec'); return; }
   const inf = e.target.closest('.rgrid .pick[data-info]'); if (inf && (e.target.closest('.cov') || e.target.closest('.ptx b'))) { recInfo(SUG[inf.dataset.info]); return; }
@@ -4446,7 +4507,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '51', VJSON = 'version.json';
+const BUILD = '52', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -4777,8 +4838,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=51"></script>
-<script src="js/data.js?v=51"></script>
-<script src="js/games.js?v=51"></script>
-<script src="js/setup.js?v=51"></script>
+<script src="js/import.js?v=52"></script>
+<script src="js/data.js?v=52"></script>
+<script src="js/games.js?v=52"></script>
+<script src="js/setup.js?v=52"></script>
 </body></html>
