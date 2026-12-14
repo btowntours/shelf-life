@@ -2728,13 +2728,53 @@ const recHit = s => { const q = q2(); return !q || q[0] === '#' || (s.t + ' ' + 
 const monName = m => MONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
 const recShown = { soon: new Set() };
 const stillLine = t => '<p class="rmore" role="status">' + t + '</p>';
+/* ink test 51: Next in your series */
+const SNKEY = 'sl_sernx', SN = { run: null, over: false, asked: 0, fail: 0 };
+const snK = x => (x.s + '|' + lastName(x.a)).toLowerCase();
+function snSeries(){ const m = {}; live().filter(b => b.s && b.a && (b.st === 'Read' || b.st === 'Reading')).forEach(b => { const a = firstAuthor(b.a), x = { s: String(b.s).trim(), a, d: b.st === 'Reading' ? '9999' : String(b.d || b.added || '0') }, k = snK(x);
+    if (!m[k] || x.d > m[k].d) m[k] = x; });
+  return Object.values(m).sort((x, y) => y.d.localeCompare(x.d)).slice(0, 40); }
+function snNext(x, L){
+  const seen = new Set();
+  for (const s of L.slice().sort((p, q) => (p.y || 9999) - (q.y || 9999))) {
+    const n = norm(s.t); if (!n || seen.has(n)) continue; seen.add(n);
+    if (BUNDLE.test(s.t) || !langOk(s)) continue;
+    const on = onShelf(s.t, s.a); if (on) { if (on.st === 'Want to read') return null; continue; }
+    return isSkipped(s) ? null : { ...s, ser: x.s };
+  }
+  return null;
+}
+function snRun(){
+  if (SN.run) return SN.run;
+  const C = store.get(SNKEY, {}), todo = snSeries().filter(x => { const c = C[snK(x)]; return !c || Date.now() - c.at > 10 * 864e5; });
+  let t = 0; const kick = () => { clearTimeout(t); t = setTimeout(() => { if (TAB === 'recs') drawSer(); }, 300); };
+  SN.run = runPool(todo, 2, async x => { SN.asked++;
+      try { const docs = await olDocs('limit=50&q=' + encodeURIComponent('series:"' + x.s + '"') + '&author=' + encodeURIComponent(x.a));
+        C[snK(x)] = { at: Date.now(), L: docs.filter(d => byAuthor(d, x.a)).slice(0, 40).map(d => { const s = sugOf(d); return { t: s.t, a: s.a, y: s.y, c: s.c, k: s.k, p: s.p, lang: s.lang.slice(0, 4) }; }) };
+        store.set(SNKEY, C); } catch (e) { SN.fail++; }
+      kick(); })
+    .then(() => { SN.over = true; clearTimeout(t); if (TAB === 'recs') drawSer(true); });
+  return SN.run;
+}
+function drawSer(force){
+  const box = $('rser'); if (!box || (!force && box.querySelector('.skipq'))) return;
+  const C = store.get(SNKEY, {}), S = snSeries(), Y = new Date().getFullYear();
+  box.hidden = !S.length; if (!S.length) { box.innerHTML = ''; return; }
+  const L = S.map(x => { const c = C[snK(x)]; return c ? snNext(x, c.L) : null; }).filter(Boolean), vis = L.filter(recHit), busy = !SN.over;
+  box.innerHTML = '<h3>Next in your series</h3><p class="cdesc">The next book in series you’ve started.</p>'
+    + (vis.length ? '<div class="rgrid">' + vis.map(s => pickCard(s, (s.y > Y ? 'Coming ' + s.y + ' · ' : '') + 'Next in ' + s.ser, 1, s.a)).join('') + '</div>'
+      : busy ? '' : '<p class="small">' + (L.length ? 'No series books match that search.' : SN.asked && SN.fail === SN.asked && !Object.keys(C).length ? 'Couldn’t reach Open Library to check your series. Try again later.' : 'You’re caught up on every series on your shelf.') + '</p>')
+    + (busy ? stillLine(vis.length ? 'Still checking your series…' : 'Checking your series…') : '');
+  recCount(); fixCovers(box);
+}
 function recsHtml(){
   return '<section class="rsec" id="rsoon"><h3>Coming soon from your authors</h3>' + stillLine('Looking for new books by the authors you’ve read…') + '</section>'
+    + '<section class="rsec" id="rser"></section>'
     + '<section class="rsec" id="rgen"><h3>Recommendations' + (SITE.mine ? ' for you' : SITE.name ? ' for ' + esc(SITE.name) : '') + '</h3>' + stillLine('Finding new books you might like…') + '</section>'
     + '<section class="rsec" id="rclubs"></section>'
     + (awOn() ? '<section class="rsec" id="raw"></section>' : '');
 }
-function loadRecs(){ if (TAB !== 'recs' || !$('rgen')) return; drawSoon(true); csRun(); drawClubs(); drawAw(); drawGen(); }
+function loadRecs(){ if (TAB !== 'recs' || !$('rgen')) return; drawSoon(true); csRun(); drawSer(true); snRun(); drawClubs(); drawAw(); drawGen(); }
 function drawSoon(force){
   const box = $('rsoon'); if (!box || (!force && box.querySelector('.skipq'))) return;   // don't redraw under an open Skip question
   const t = today(), L = csItems().filter(recOk);
@@ -4101,7 +4141,7 @@ $('asec').addEventListener('click', e => { const sg = e.target.closest('[data-su
 $('grid').addEventListener('click', e => { if (e.target.closest('#plustile')) { if (!noNet()) addPanel(); return; }
   const af = e.target.closest('[data-awf]'); if (af) { AWF = af.dataset.awf; AWALL = false; drawAw(); return; } if (e.target.closest('[data-awall]')) { AWALL = true; drawAw(); return; } const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
   const sk = e.target.closest('[data-skip]'); if (sk) { skipAsk(sk); return; } const sf = e.target.closest('[data-skipfor]'); if (sf) { skipSave(sf); return; }
-  if (e.target.closest('[data-skipcancel]')) { const sec = e.target.closest('.rsec'); if (sec && sec.id === 'rsoon') drawSoon(true); else if (sec && sec.id === 'rclubs') drawClubs(); else if (sec && sec.id === 'raw') drawAw(); else drawGen(); return; }
+  if (e.target.closest('[data-skipcancel]')) { const sec = e.target.closest('.rsec'); if (sec && sec.id === 'rsoon') drawSoon(true); else if (sec && sec.id === 'rser') drawSer(true); else if (sec && sec.id === 'rclubs') drawClubs(); else if (sec && sec.id === 'raw') drawAw(); else drawGen(); return; }
   const us = e.target.closest('[data-unskip]'); if (us) { unskip(us); return; }
   if (e.target.closest('[data-gogenres]')) { goSet('genres', 'gensec'); return; }
   const inf = e.target.closest('.rgrid .pick[data-info]'); if (inf && (e.target.closest('.cov') || e.target.closest('.ptx b'))) { recInfo(SUG[inf.dataset.info]); return; }
@@ -4179,7 +4219,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -4452,7 +4492,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '51-t50', VJSON = 'version-b.json';
+const BUILD = '51-t51', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
