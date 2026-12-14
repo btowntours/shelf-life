@@ -805,6 +805,7 @@ body[data-look=paperback] .xc,body[data-look=bright] .xc{background:#fff;box-sha
   .nrt small{font-size:11.5px;color:var(--muted)}
   .nrc.one{width:100%;max-width:none}
 }
+.gsrow{margin:0 0 12px}
 </style>
 <style>
 /* ===== INK TEST (b.html only): the Rolling Credits black-and-silver look. Every rule starts with html.inkb so it can't leak. ===== */
@@ -3913,9 +3914,9 @@ function look(){
     ['I skipped importing when I set up. How do I bring my books in now?', 'Open Settings → Import → “Import more books” and pick Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. The steps change to match your phone. If Goodreads only shows your export as a page of text on your phone, select all of it, copy it, and paste it into “Paste a list”: it’s read like the file, with your ratings and dates. A computer is the easiest way to get the Goodreads file.'],
     ['How do the games work?', 'Tap Games at the top (on a phone, it’s in the side menu). They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.'],
   ];
-  $('lbody').innerHTML = (mine ? sfold('shelf', 'Your shelf', '<div class="sets">'
+  $('lbody').innerHTML = (mine && SITE.sheetUrl ? '<div class="sets gsrow"><div class="set"><div><b>Open my Google Sheet</b><span>All your books, in your own spreadsheet. Opens in a new tab.</span></div><a class="pill hot" href="' + esc(SITE.sheetUrl) + '" target="_blank" rel="noopener">Open ↗</a></div></div>' : '')
+    + (mine ? sfold('shelf', 'Your shelf', '<div class="sets">'
       + '<div class="set"><div><b>Your link</b><span>Share it with anyone, or send it to yourself. They can look, not change.</span><code id="mylink">' + esc(SITE.link || '') + '</code></div><button class="pill hot" id="copylink">' + (navigator.share ? 'Share' : 'Copy') + '</button></div>'
-      + '<div class="set"><div><b>Your spreadsheet</b><span>Opens the Google Sheet your books live in, to fix or add things by hand.</span></div><a class="pill" href="' + esc(SITE.sheetUrl || '#') + '" target="_blank" rel="noopener">Open</a></div>'
       + libSetHtml()
       + fillHtml()
       + (SS().DEV && !SS().DEV.app() ? '<div class="set"><div><b>Add to your home screen</b><span>Puts a Shelf Life icon on your phone, so your shelf opens like an app.</span></div><button class="pill" id="hsbtn">Show me</button></div>' : '')
@@ -4120,7 +4121,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -4393,7 +4394,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '49-t40', VJSON = 'version-b.json';
+const BUILD = '49-t41', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
