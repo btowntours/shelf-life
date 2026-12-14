@@ -196,7 +196,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:calc(44px * var(--tsz,1));
 <div class="bt" id="bt"><span class="inkver" id="inkver" hidden></span><div class="btr"><button class="bti" id="btmenu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="bd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="btsign" id="btsign" role="button" tabindex="0" aria-label="Back to the top"><b id="btsignt">Shelf Life</b></div><div class="btt" id="btt"><b id="btname">Read</b><small id="btsub">&nbsp;</small></div><button class="bti" id="btsearch" type="button" aria-label="Search" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><span class="bti btsort" id="btsort" title="Sort"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></span></div><div class="bts" id="bts"></div></div>
 <button class="btedge" id="btedge" type="button" aria-label="Open menu"><span></span></button>
 <div class="bdscrim" id="bdscrim"></div><button class="inktop" id="inktop" type="button" aria-label="Back to top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-<nav class="bd" id="bd" aria-label="Menu"><div id="bdplate"></div><div class="bdmdl" id="bdmdl" hidden></div><div class="bdh">YOUR BOOKS</div><div id="bdtabs"></div><div id="bdshelves"></div><div class="bdline"></div><div id="bdtools"></div><div class="bdfoot">Swipe left or tap outside to close</div></nav>
+<nav class="bd" id="bd" aria-label="Menu"><div id="bdplate"></div><div class="bdmdl" id="bdmdl" hidden></div><div id="bdgoal" hidden></div><div class="bdh">YOUR BOOKS</div><div id="bdtabs"></div><div id="bdshelves"></div><div class="bdline"></div><div id="bdtools"></div><div class="bdfoot">Swipe left or tap outside to close</div></nav>
 <div class="mdlpop" id="mdlpop" role="status" hidden></div>
 
 <style>
@@ -616,6 +616,187 @@ td .libw{position:static;display:inline;margin-left:8px}td .libb{margin:0;font-s
   <div class="phead"><h2>Stats</h2><button class="x" data-close aria-label="Close">×</button></div>
   <div class="pbody" id="sbody"></div>
 </div></div>
+<style>
+/* ink test 54: reading goal + Your year in books */
+html.inkb .glh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+html.inkb .glh b{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.03em;font-size:18px;color:var(--ink)}
+html.inkb .glt{height:8px;border-radius:99px;background:#2A2A2E;overflow:hidden;margin:8px 0 6px}
+html.inkb .glt i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#BDBDBD,#8DB4EE);transition:width .6s var(--ease-open)}
+html.inkb #bdgoal{margin:-8px 8px 14px}
+html.inkb .bdgl{display:block;width:100%;text-align:left;background:#161618;border:1px solid var(--edge);border-radius:12px;padding:10px 12px;color:var(--ink);cursor:pointer;font:inherit}
+html.inkb .bdgl:hover,html.inkb .bdgl:focus-visible{border-color:#D9D9D9;outline:none}
+html.inkb .bdgl .glh>span{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--muted)}
+html.inkb .bdgl small{display:block;font-size:12px;color:var(--muted);line-height:1.35}
+html.inkb .bdgl.none{padding:9px 12px;border-style:dashed}
+html.inkb .gcard{display:block!important}
+html.inkb .gcard .glh h3{margin:0}
+html.inkb .gcard .glh b{font-size:24px}
+html.inkb .gcard.none{padding:12px 16px}
+html.inkb .gsl{display:grid;gap:10px}
+html.inkb .gsr{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+html.inkb .gsr .glh span{font-weight:700}
+html.inkb .gsr small{font-size:13px;color:var(--muted)}
+html.inkb .gseg{margin:0 0 14px}
+html.inkb .gnr{display:flex;gap:8px;align-items:center;margin-top:6px}
+html.inkb .gnr input{flex:1;min-width:0;text-align:center;font-family:Anton,Impact,sans-serif;font-size:28px;letter-spacing:.04em;height:56px}
+html.inkb .gnr input{-moz-appearance:textfield;appearance:textfield}html.inkb .gnr input::-webkit-inner-spin-button,html.inkb .gnr input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+html.inkb .gpm{width:56px;height:56px;border-radius:50%;border:var(--bw) solid var(--bob);background:transparent;color:var(--ink);font-size:26px;line-height:1;cursor:pointer;flex:none}
+html.inkb .gpm:hover{background:var(--brass);color:var(--on)}
+html.inkb .ybplay{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:0 0 14px;padding:14px 16px;border-radius:14px;cursor:pointer;color:#111;font:inherit;border:0;
+  background:linear-gradient(120deg,#EDEDED 0%,#BDBDBD 55%,#8DB4EE 100%)}
+html.inkb .ybplay:hover{filter:brightness(1.05)}
+html.inkb .ybplay b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px;letter-spacing:.04em;text-transform:uppercase}
+html.inkb .ybplay small{display:block;font-size:13px;font-weight:600;color:#333}
+html.inkb .ybpi{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#111;color:#EDEDED;font-size:16px;flex:none;padding-left:3px}
+
+/* the recap */
+html.inkb #yov{background:rgba(4,4,5,.92)}
+html.inkb #yov.open{display:flex;align-items:center;justify-content:center}
+html.inkb .ystage{position:relative;width:min(100vw,460px);height:100%;max-height:100dvh;overflow:hidden;color:#EDEDED;background:#0E0E0F;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+@media (min-width:701px){html.inkb .ystage{height:min(92dvh,860px);border-radius:22px;border:2px solid #3A3A3E;box-shadow:0 30px 80px rgba(0,0,0,.7)}}
+html.inkb .ybsegs{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:4px;z-index:3}
+html.inkb .ybsegs span{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
+html.inkb .ybsegs i{display:block;height:100%;width:0;background:#EDEDED}
+html.inkb .ybsegs .done i{width:100%}
+html.inkb .ybsegs .run i{animation:ybfill 7s linear forwards}
+html.inkb #yov.hold .ybsegs .run i{animation-play-state:paused}
+@keyframes ybfill{to{width:100%}}
+html.inkb .ybtop{position:absolute;top:22px;left:14px;right:6px;display:flex;align-items:center;gap:10px;z-index:3}
+html.inkb .ybbrand{font-family:'Fredericka the Great',Anton,serif;font-size:15px;letter-spacing:.06em;color:#BDBDBD;flex:1}
+html.inkb .ybi{display:inline-block;color:#8DB4EE;transform:rotate(9deg)}
+html.inkb .ybyr{background:#161618;color:#EDEDED;border:1.5px solid #5A5A5E;border-radius:99px;padding:6px 30px 6px 14px;font:600 15px Inter,Arial,sans-serif;appearance:none;-webkit-appearance:none;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,#BDBDBD 50%),linear-gradient(135deg,#BDBDBD 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+html.inkb .ybx{position:static;transform:none;color:#EDEDED}
+html.inkb .ybslides{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
+html.inkb .ybsl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:78px 26px 40px;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s;overflow:hidden}
+html.inkb .ybsl.on{opacity:1;visibility:visible;transition:opacity .45s ease}
+html.inkb .ybin{width:100%;text-align:center;position:relative;z-index:1}
+html.inkb .ybsl.on .ybin>*:not(.ybmos){animation:ybup .6s var(--ease-open) both}
+html.inkb .ybsl.on .ybin>*:nth-child(2){animation-delay:.12s}html.inkb .ybsl.on .ybin>*:nth-child(3){animation-delay:.3s}
+html.inkb .ybsl.on .ybin>*:nth-child(4){animation-delay:.5s}html.inkb .ybsl.on .ybin>*:nth-child(5){animation-delay:.7s}html.inkb .ybsl.on .ybin>*:nth-child(n+6){animation-delay:.85s}
+@keyframes ybup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+/* slide backgrounds: black, silver, and the logo's blue */
+html.inkb .ybs-1{background:radial-gradient(120% 70% at 50% 100%,#1D2A3D 0%,#0E0E0F 70%)}
+html.inkb .ybs-2{background:linear-gradient(170deg,#0E0E0F 30%,#202024 100%)}
+html.inkb .ybs-3{background:radial-gradient(90% 60% at 50% 40%,#1A2536 0%,#0E0E0F 75%)}
+html.inkb .ybs-4{background:linear-gradient(180deg,#0E0E0F 40%,#18181B 100%)}
+html.inkb .ybs-5{background:radial-gradient(100% 60% at 50% 85%,#26262A 0%,#0E0E0F 70%)}
+html.inkb .ybs-6{background:linear-gradient(160deg,#141A24 0%,#0E0E0F 60%)}
+html.inkb .ybs-7{background:linear-gradient(180deg,#0E0E0F 0%,#1C1C20 100%)}
+html.inkb .ybs-8{background:#0E0E0F}
+html.inkb .ybs-9{background:radial-gradient(80% 50% at 50% 50%,#2A3A52 0%,#0E0E0F 75%)}
+html.inkb .ybs-10,html.inkb .ybs-0{background:linear-gradient(180deg,#141416,#0E0E0F)}
+html.inkb .ybk{font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#9A9A9E}
+html.inkb .ybk2{font-family:Anton,Impact,sans-serif;font-size:24px;letter-spacing:.08em;text-transform:uppercase;color:#BDBDBD;margin-top:4px}
+html.inkb .ybyear{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(110px,34vw,150px);line-height:.95;margin:6px 0 0;letter-spacing:.02em;
+  background:linear-gradient(180deg,#FFFFFF 10%,#BDBDBD 60%,#8DB4EE 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+html.inkb .ybyear.sm{font-size:84px}
+html.inkb .ybh{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:clamp(44px,13vw,60px);line-height:1;letter-spacing:.03em;text-transform:uppercase;margin:10px 0 12px;color:#F2F2F2;overflow-wrap:anywhere}
+html.inkb .ybh.sm{font-size:40px;margin-top:18px}
+html.inkb .ybh.au{font-size:clamp(36px,11vw,52px)}
+html.inkb .ybh.type{color:#8DB4EE;font-size:clamp(42px,12vw,58px)}
+html.inkb .ybn{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;color:#F2F2F2;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+html.inkb .ybn.xl{font-size:clamp(120px,38vw,170px);line-height:1;margin:10px 0 0}
+html.inkb .ybn.lg{font-size:58px;line-height:1}
+html.inkb .ybn.in{display:inline;font-size:1.5em;color:#8DB4EE}
+html.inkb .ybu{font-family:Anton,Impact,sans-serif;font-size:30px;letter-spacing:.1em;text-transform:uppercase;color:#BDBDBD;margin-bottom:16px}
+html.inkb .ybp{font-size:19px;line-height:1.45;color:#DADADA;margin:8px auto 0;max-width:340px}
+html.inkb .ybs{font-size:15px;line-height:1.45;color:#9A9A9E;margin:14px auto 0;max-width:320px}
+html.inkb .ybtap{margin-top:34px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#7A7A7A;animation:ybblink 2s ease-in-out infinite}
+@keyframes ybblink{50%{opacity:.35}}
+html.inkb .ybacts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+/* covers */
+html.inkb .ybc{position:relative;width:78px;aspect-ratio:2/3;border-radius:4px;overflow:hidden;background:hsl(var(--h) 18% 30%);box-shadow:0 8px 20px rgba(0,0,0,.55);flex:none}
+html.inkb .ybc span{position:absolute;inset:6px;font:600 9px/1.2 Inter,Arial,sans-serif;color:rgba(255,255,255,.85);text-align:left;overflow:hidden}
+html.inkb .ybc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+html.inkb .ybs-1 .ybin{position:static}
+html.inkb .ybmos{position:absolute;inset:-40px -90px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding-top:40px;transform:rotate(-12deg);opacity:.32;pointer-events:none}
+html.inkb .ybmos .ybc{width:100%}
+html.inkb .ybsl.on .ybmos .ybc{animation:ybdrop .9s var(--ease-open) both;animation-delay:calc(var(--i) * 70ms)}
+@keyframes ybdrop{from{opacity:0;transform:translateY(-60px)}to{opacity:1;transform:none}}
+html.inkb .ybfront{position:relative;z-index:1;padding:26px 0;background:radial-gradient(closest-side,rgba(14,14,15,.92),rgba(14,14,15,.6) 70%,transparent)}
+html.inkb .ybfan{display:flex;justify-content:center;margin:22px 0 4px;height:150px}
+html.inkb .ybfan .ybc{width:92px;margin:0 -16px;transform:rotate(calc(var(--i) * 7deg)) translateY(calc(var(--i) * var(--i) * 4px))}
+html.inkb .ybsl.on .ybfan .ybc{animation:ybfan .7s var(--ease-open) both;animation-delay:calc(.4s + (var(--i) + 3) * 80ms)}
+@keyframes ybfan{from{opacity:0;transform:translateY(40px)}}
+/* goal ring */
+html.inkb .ybring{position:relative;width:220px;height:220px;margin:18px auto 0}
+html.inkb .ybring svg{width:100%;height:100%;transform:rotate(-90deg)}
+html.inkb .ybring circle{fill:none;stroke-width:10;stroke-linecap:round}
+html.inkb .ybring .rt{stroke:#2A2A2E}
+html.inkb .ybring .rf{stroke:#8DB4EE;stroke-dasharray:var(--c);stroke-dashoffset:var(--c)}
+html.inkb .ybsl.on .ybring .rf{animation:ybring 1.4s var(--ease-open) .3s forwards}
+@keyframes ybring{to{stroke-dashoffset:var(--o)}}
+html.inkb .ybrn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+html.inkb .ybrn span{font-size:15px;color:#9A9A9E;font-weight:600;margin-top:2px}
+/* months */
+html.inkb .ybmon{display:flex;gap:6px;align-items:flex-end;height:170px;margin:28px auto 0;max-width:360px}
+html.inkb .ybmc{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:6px}
+html.inkb .ybmc i{display:block;height:var(--hh);min-height:3px;border-radius:4px 4px 2px 2px;background:#4A4A4E;transform-origin:bottom}
+html.inkb .ybmc.top i{background:linear-gradient(180deg,#8DB4EE,#BDBDBD)}
+html.inkb .ybmc span{font-size:12px;color:#7A7A7A;font-weight:700}
+html.inkb .ybmc.top span{color:#EDEDED}
+html.inkb .ybsl.on .ybmc i{animation:ybgrow .8s var(--ease-open) both;animation-delay:calc(.35s + var(--d))}
+@keyframes ybgrow{from{transform:scaleY(0)}}
+/* genres */
+html.inkb .ybgen{list-style:none;margin:22px auto 0;padding:0;max-width:360px;display:grid;gap:16px;text-align:left}
+html.inkb .ybgen li{display:flex;align-items:center;gap:14px}
+html.inkb .ybgi{font-family:Anton,Impact,sans-serif;font-size:38px;line-height:1;width:34px;color:#8DB4EE;text-align:center}
+html.inkb .ybgen li:first-child .ybgi{font-size:52px}
+html.inkb .ybgt{flex:1;min-width:0}
+html.inkb .ybgt b{display:block;font-size:19px;font-weight:700;color:#F2F2F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.inkb .ybgen li:first-child .ybgt b{font-size:24px}
+html.inkb .ybgt i{display:block;height:6px;border-radius:6px;background:#BDBDBD;width:var(--w);margin-top:6px}
+html.inkb .ybgen small{font-size:15px;font-weight:700;color:#9A9A9E}
+html.inkb .ybsl.on .ybgen li,html.inkb .ybsl.on .ybrank li,html.inkb .ybsl.on .ybfx>div{animation:ybup .55s var(--ease-open) both;animation-delay:calc(.3s + var(--d))}
+/* top rated */
+html.inkb .ybrank{list-style:none;margin:18px auto 0;padding:0;max-width:380px;display:grid;gap:10px;text-align:left}
+html.inkb .ybrank li{display:flex;align-items:center;gap:14px}
+html.inkb .ybrank .ybc.sm{width:52px}
+html.inkb .ybti{min-width:0;display:grid}
+html.inkb .ybti em{font-style:normal;font-family:Anton,Impact,sans-serif;font-size:14px;color:#8DB4EE;letter-spacing:.1em}
+html.inkb .ybti b{font-size:17px;color:#F2F2F2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.inkb .ybti small{font-size:13px;color:#9A9A9E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* fine print */
+html.inkb .ybfx{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px auto 0;max-width:380px;text-align:left}
+html.inkb .ybfx>div{background:#161618;border:1px solid #2E2E32;border-radius:12px;padding:12px;min-width:0}
+html.inkb .ybfx span{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#8DB4EE}
+html.inkb .ybfx b{display:block;font-size:16px;color:#F2F2F2;margin-top:4px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html.inkb .ybfx small{display:block;font-size:13px;color:#9A9A9E;margin-top:2px}
+/* wrap-up */
+html.inkb .ybsum{border:2px solid #3A3A3E;border-radius:18px;padding:22px 18px;background:#121214}
+html.inkb .ybgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 14px}
+html.inkb .ybgrid>div{background:#1A1A1D;border-radius:10px;padding:10px 6px}
+html.inkb .ybgrid b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:32px;color:#F2F2F2;line-height:1.1}
+html.inkb .ybgrid span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9A9A9E}
+html.inkb .yblines{display:grid;gap:6px;text-align:left}
+html.inkb .yblines div{display:flex;justify-content:space-between;gap:12px;font-size:14px;border-bottom:1px solid #26262A;padding-bottom:6px}
+html.inkb .yblines span{color:#9A9A9E;flex:none}
+html.inkb .yblines b{color:#F2F2F2;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.inkb .ybs-10 .ybacts{margin-top:18px}
+/* side arrows on a computer; on phones you tap the left or right side */
+html.inkb .ybnav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;border:1.5px solid #5A5A5E;background:rgba(14,14,15,.7);color:#EDEDED;font-size:26px;line-height:1;cursor:pointer;display:none}
+html.inkb .ybnav:disabled{opacity:0;pointer-events:none}
+html.inkb .ybprev{left:8px}html.inkb .ybnext{right:8px}
+@media (hover:hover) and (pointer:fine){html.inkb .ybnav{display:block}}
+@media (min-width:701px){html.inkb .ystage{overflow:visible}html.inkb .ybprev{left:-64px}html.inkb .ybnext{right:-64px}html.inkb .ybnav{width:48px;height:48px;background:#161618}}
+@media (max-height:700px){html.inkb .ybn.xl{font-size:110px}html.inkb .ybyear{font-size:100px}html.inkb .ybring{width:170px;height:170px}html.inkb .ybmon{height:120px}html.inkb .ybsl{padding-top:70px}}
+@media (prefers-reduced-motion:reduce){html.inkb .ybsl.on .ybin>*,html.inkb .ybsl.on .ybmos .ybc,html.inkb .ybsl.on .ybfan .ybc,html.inkb .ybsl.on .ybmc i,html.inkb .ybsl.on .ybgen li,html.inkb .ybsl.on .ybrank li,html.inkb .ybsl.on .ybfx>div,html.inkb .ybtap{animation:none}
+  html.inkb .ybsl.on .ybring .rf{animation:none;stroke-dashoffset:var(--o)}}
+/* ink test 55: Edit tastes list */
+html.inkb .tsl{display:grid;gap:6px;max-height:min(56vh,520px);overflow:auto;padding-right:2px}
+html.inkb .tsr{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px 12px;color:var(--muted);font:inherit;cursor:pointer}
+html.inkb .tsr .tsn{flex:1;min-width:0;font-weight:700;font-size:15px}
+html.inkb .tsr small{font-size:12px;color:var(--dim);white-space:nowrap}
+html.inkb .tsw{position:relative;width:38px;height:22px;border-radius:99px;background:#2E2E32;flex:none;transition:background .2s}
+html.inkb .tsw::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#7A7A7A;transition:transform .2s,background .2s}
+html.inkb .tsr.on{color:var(--ink);border-color:#8A8A8E}
+html.inkb .tsr.on small{color:var(--muted)}
+html.inkb .tsr.on .tsw{background:#8DB4EE}
+html.inkb .tsr.on .tsw::after{transform:translateX(16px);background:#0E0E0F}
+html.inkb .tsr:focus-visible{outline:2px solid #D9D9D9;outline-offset:1px}
+</style>
+<div class="ov" id="yov" role="dialog" aria-modal="true" aria-label="Your year in books"><div class="ystage" id="ystage"></div></div><button id="yibbtn" type="button" hidden></button><button id="goalbtn" type="button" hidden></button>
 <div class="ov" id="shov" role="dialog" aria-modal="true" aria-labelledby="shtitle"><div class="panel narrow">
   <div class="phead"><h2 id="shtitle">Share</h2><button class="x" data-close aria-label="Close">×</button></div>
   <div class="pbody" id="shbody"></div>
@@ -2518,12 +2699,12 @@ function bestFit(){
 }
 /* v17: Recommendations fill in as each lookup comes back (onPart gets a partial list); the finished list is kept 3 days. */
 async function buildRecs(onPart){
-  const old = recOld(), ck = (SITE.id || 'demo') + (old ? '|old' : '') + '|h:' + genrePrefs().hide.join(',');
+  const old = recOld(), ck = (SITE.id || 'demo') + (old ? '|old' : '') + '|h:' + genrePrefs().hide.join(',') + '|t:' + tasteSig();
   const c = store.get('sl_recs', null); if (c && c.id === ck && c.v === 171 && Date.now() - c.at < (c.part ? 6 * 36e5 : 3 * 864e5)) return c;
   const M = mstats(), Y = new Date().getFullYear(), from = Y - 5, yr = old ? '' : ' first_publish_year:[' + from + ' TO ' + Y + ']';
   let auth = Object.entries(M.au).filter(([a, o]) => a && o.n >= 2 && o.m >= M.base).sort((x, y) => (y[1].m - x[1].m) || (y[1].n - x[1].n)).slice(0, old ? 5 : 9);
   if (!old) auth = (await Promise.all(auth.map(async x => (await authorGone(x[0])) ? null : x))).filter(Boolean).slice(0, 5);
-  const subs = Object.entries(M.su).filter(([s, o]) => o.n >= 5 && s.length < 32 && !subjHidden(s)).sort((x, y) => y[1].m - x[1].m || y[1].n - x[1].n).slice(0, 5);
+  const subs = tasteSubs(M);
   const topS = new Set(subs.map(x => x[0]));
   const A = [], SG = [], SO = [], NY = []; let fails = 0, asked = 0;
   const ok = s => s.t && s.a && !JUNK.test(s.t) && langOk(s) && (old ? !s.y || s.y <= Y : s.y >= from && s.y <= Y);
@@ -2534,12 +2715,12 @@ async function buildRecs(onPart){
       if (!r) { r = { s, src, why, hits: new Set(), m: src === 'au' ? 2 : src === 'nyt' ? 99 : 4 }; pool.set(k, r); }
       else { if (!r.s.c && s.c) r.s.c = s.c; if (!r.s.img && s.img) r.s.img = s.img; if (!r.s.y && s.y) r.s.y = s.y; if (!(r.s.subj || []).length && (s.subj || []).length) r.s.subj = s.subj; }
       if (hit) r.hits.add(hit); (s.subj || []).forEach(x => { x = String(x).toLowerCase(); if (topS.has(x)) r.hits.add(x); }); };
-    const hidSu = r => r.src === 'su' && ([...r.hits].some(subjHidden) || genreHidden(r.s));
+    const hidSu = r => r.src === 'su' && ([...r.hits].some(subjHidden) || genreHidden(r.s) || tasteOff(r.s));
     A.forEach((docs, i) => { if (!docs) return; const a = auth[i][0]; docs.filter(d => byAuthor(d, a)).map(d => sugOf(d, { a })).filter(ok).forEach(s => put(s, 'au', 'You rate ' + a + ' ' + rateText(auth[i][1].m))); });
     subs.forEach(([sj], i) => { (SG[i] || []).concat(SO[i] || []).filter(s => ok(s) && (s.c || s.img) && !M.au[penOf(s.a)]).forEach(s => put(s, 'su', '', sj)); });
     NY.filter(l => fit(l.id)).forEach(l => l.books.filter(b => b.ready).forEach(b => { const s = { ...b, y: Y, p: 0 }; if (!M.au[penOf(s.a)]) put(s, 'nyt', 'Bestseller'); }));
     let L = [...pool.values()].filter(r => !onShelf(r.s.t, r.s.a) && (r.src !== 'su' || r.hits.size) && !hidSu(r));
-    L.forEach(r => { if (r.src === 'su') { const h = [...r.hits].sort((x, y) => M.su[y].m - M.su[x].m); r.why = 'Because you like ' + cap(h[0]) + (h.length > 1 ? ' and ' + cap(h[1]) : ''); }
+    L.forEach(r => { if (r.src === 'su') { const h = [...r.hits].sort((x, y) => ((M.su[y] || {}).m || 0) - ((M.su[x] || {}).m || 0)); r.why = 'Because you like ' + cap(h[0]) + (h.length > 1 ? ' and ' + cap(h[1]) : ''); }
       r.sc = r.hits.size * 2 + (r.src === 'au' ? 3 : r.src === 'nyt' ? 2.5 - (r.s.rank || 15) / 15 : 0); });
     L.sort((a, b) => b.sc - a.sc); L = L.filter(r => { if (r.src === 'au') return true; const l = auKey(r.s.a); if (perA[l]) return false; perA[l] = 1; return true; });
     L.forEach(r => { r.new = !r.s.y || Y - r.s.y <= 2; });
@@ -2849,7 +3030,7 @@ function recRows(vis, Y){
   const line = (k, p) => { if (k === BS) return yr(p) || p.why; const w = String(p.why || ''), m = w.match(/^Because you like (.+)$/i);
     return m ? 'You like ' + m[1].toLowerCase() : /^You rate /i.test(w) ? 'A favorite author' : (w || yr(p)); };
   const blurb = { [TA]: 'Books from authors and genres you might like.' };
-  return [BS, TA].filter(k => G[k].length).map(k => '<div class="rrow"><div class="rrhw"><h4 class="rrh">' + esc(k) + ' <span>' + G[k].length + '</span></h4>' + (k === TA ? '<button class="link rrx" data-gogenres="1">Edit tastes</button>' : '') + '</div>' + (blurb[k] ? '<p class="rrd">' + blurb[k] + '</p>' : '') + '<div class="rgrid">'
+  return [BS, TA].filter(k => G[k].length).map(k => '<div class="rrow"><div class="rrhw"><h4 class="rrh">' + esc(k) + ' <span>' + G[k].length + '</span></h4>' + (k === TA ? (SITE.mine && SITE.id ? '<button class="link rrx" data-tastes="1">Edit tastes</button>' : '<button class="link rrx" data-gogenres="1">Edit tastes</button>') : '') + '</div>' + (blurb[k] ? '<p class="rrd">' + blurb[k] + '</p>' : '') + '<div class="rgrid">'
     + G[k].map(p => pickCard(p.s, line(k, p), 1, p.s.a)).join('') + '</div></div>').join('');
 }
 function drawGen(quick){
@@ -2859,7 +3040,7 @@ function drawGen(quick){
       .then(r => { if (g === RECG) { RECP = r; RECDONE = true; if (TAB === 'recs') drawGen(true); } return r; }); }
   const R = RECP; if (!R) return;
   const Y = new Date().getFullYear(), cnt = {}, busy = !RECDONE;
-  const avail = R.L.filter(p => recOk(p.s) && !(p.src === 'su' && subjHidden(String(p.why || '').replace(/^Because you like /i, ''))) && !(p.src === 'au' && recShown.soon.has(recKey(p.s))) && (cnt[p.why] = (cnt[p.why] || 0) + 1) <= (p.m || 99));
+  const avail = R.L.filter(p => recOk(p.s) && !(p.src === 'su' && tasteOff(p.s)) && !(p.src === 'su' && subjHidden(String(p.why || '').replace(/^Because you like /i, ''))) && !(p.src === 'au' && recShown.soon.has(recKey(p.s))) && (cnt[p.why] = (cnt[p.why] || 0) + 1) <= (p.m || 99));
   let show = avail;
   if (!R.old) { const nw = avail.filter(p => p.nw), od = avail.filter(p => !p.nw).slice(0, Math.max(4, Math.round(nw.length * 3 / 7))); show = nw.concat(od); }
   show.sort((a, b) => genreFav(b.s) - genreFav(a.s) || (b.s.y || 0) - (a.s.y || 0) || b.sc - a.sc);
@@ -3542,7 +3723,7 @@ function allHtml(){
   const top = Math.max(1, ...Object.values(by));
   const dec = S.pubs.reduce((m, b) => { const k = b.y < 1900 ? 'Before 1900' : Math.floor(b.y / 10) * 10 + 's'; m[k] = (m[k] || 0) + 1; return m; }, {});
   const reading = BOOKS.filter(b => b.st === 'Reading');
-  return '<h3 class="allh">All time</h3><div class="tiles"><div class="st"><b>' + fmt(S.n) + '</b><span>books read</span></div><div class="st"><b>' + bigNum(S.pages) + '</b><span>pages</span></div>'
+  return ybStatsTop(GOALY(), 1) + '<h3 class="allh">All time</h3><div class="tiles"><div class="st"><b>' + fmt(S.n) + '</b><span>books read</span></div><div class="st"><b>' + bigNum(S.pages) + '</b><span>pages</span></div>'
     + '<div class="st"><b>' + (S.avg ? rateText(S.avg) : '–') + '</b><span>average rating</span></div><div class="st"><b>' + fmt(S.authors.length) + '</b><span>authors</span></div></div>'
     + (reading.length ? '<div class="card"><h3>Reading now</h3><div class="mini" style="margin-top:10px">' + reading.map(tile).join('') + '</div></div>' : '')
     + (ys.length ? '<div class="card"><h3>' + (SM === 'books' ? 'Books' : 'Pages') + ' read each year</h3><div class="cdesc">Only books with a date read. Tap a year at the top for its full recap.' + (read.length - dated.length ? ' ' + fmt(read.length - dated.length) + ' books have no date.' : '') + (early ? ' ' + fmt(early) + (SM === 'books' ? ' books' : ' pages') + ' from before ' + first + ' aren’t shown.' : '') + '</div>'
@@ -3564,7 +3745,7 @@ function yearHtml(Y){
   const num = (label, v) => '<div class="yl"><span>' + label + '</span><b>' + v + '</b></div>';
   const shortB = S.shorts.length && S.shorts[S.shorts.length - 1] !== S.lens[0] ? S.shorts[S.shorts.length - 1] : null, oldB = S.pubs[0], newB = S.pubs.length > 1 ? S.pubs[S.pubs.length - 1] : null;
   if (!S.n) return '<h3 class="allh">Your ' + Y + '</h3><p class="small">No finished books with a date in ' + Y + ' yet.</p>';
-  return '<h3 class="allh">Your ' + Y + (thisYear ? ' so far' : '') + '</h3><div class="tiles"><div class="st"><b>' + fmt(S.n) + '</b><span>books</span></div><div class="st"><b>' + bigNum(S.pages) + '</b><span>pages</span></div>'
+  return '<h3 class="allh">Your ' + Y + (thisYear ? ' so far' : '') + '</h3>' + ybStatsTop(Y) + '<div class="tiles"><div class="st"><b>' + fmt(S.n) + '</b><span>books</span></div><div class="st"><b>' + bigNum(S.pages) + '</b><span>pages</span></div>'
     + '<div class="st"><b>' + (S.avg ? rateText(S.avg) : '–') + '</b><span>average rating</span></div><div class="st"><b>' + fmt(S.fresh) + '</b><span>new authors</span></div></div>'
     + '<div class="card"><h3>Books finished each month</h3><div class="cdesc">' + (S.mon[S.busiest] ? 'Busiest: ' + MONTHS[S.busiest] + ' (' + S.mon[S.busiest] + ').' : 'No full dates yet.') + (S.yOnly ? ' ' + fmt(S.yOnly) + (S.yOnly === 1 ? ' book has' : ' books have') + ' just the year, so ' + (S.yOnly === 1 ? 'it isn’t' : 'they aren’t') + ' in a month.' : '') + '</div>'
     + '<div class="cols" style="height:120px">' + S.mon.map((n, i) => '<div class="col"><div class="cv">' + (n || '') + '</div><div class="cb" style="height:' + (n / mx * 100) + '%"></div><div class="cx">' + MON[i].slice(0, 1) + '</div></div>').join('') + '</div></div>'
@@ -3581,6 +3762,274 @@ function yearHtml(Y){
     + (S.favs ? num('Favorites', fmt(S.favs)) : '') + (S.tens ? num('Perfect 10s', fmt(S.tens)) : '')
     + '</div></div>' + shareBox('my ' + Y);
 }
+
+/* ink test 54 (Daniel, Dec 14): (1) a yearly reading goal and (2) "Your year in books", a tap-through recap of a year.
+   Goal: owner only. Saved on the sheet's Settings tab as "Reading goal" = "2027:24,2026:30" (year:books). Counts finished books
+   with a date read in that year (the same books Stats counts). Shown in the ☰ menu, at the top of Stats, in Settings and in the recap. */
+const GOALY = () => String(new Date().getFullYear());
+const goalOn = () => !!(SITE.mine && SITE.id);
+function goalGet(){ const m = {}; String(SITE.goal || '').split(/[,;\s]+/).forEach(p => { const x = p.match(/^(\d{4}):(\d{1,4})$/); if (x && +x[2] > 0) m[x[1]] = +x[2]; }); return m; }
+const goalOf = Y => goalGet()[Y] || 0;
+const goalDone = Y => finished().filter(b => b.d && b.d.startsWith(Y)).length;
+/* where a year stands: { g, n, pct, line } */
+function goalState(Y){
+  const g = goalOf(Y), n = goalDone(Y); if (!g) return null;
+  const pct = Math.min(100, Math.round(n / g * 100)), now = new Date(), cy = GOALY();
+  let line;
+  if (n >= g) line = n > g ? 'Goal beat by ' + fmt(n - g) + '. ' + Math.round(n / g * 100) + '% done.' : 'Goal reached!';
+  else if (Y < cy) line = fmt(g - n) + ' short. ' + Math.round(n / g * 100) + '% of the goal.';
+  else if (Y > cy) line = 'Starts January 1. ' + fmt(g) + ' books is about ' + (g / 12 >= 1.5 ? Math.round(g / 12) + ' a month' : g >= 12 ? '1 a month' : 'one every ' + Math.round(12 / g) + ' months') + '.';
+  else {
+    const y0 = new Date(now.getFullYear(), 0, 1), y1 = new Date(now.getFullYear() + 1, 0, 1), due = g * (now - y0) / (y1 - y0), d = Math.round(n - due);
+    const left = g - n, wk = Math.max(1, Math.ceil((y1 - now) / 6048e5));
+    line = (d > 0 ? fmt(d) + ' ahead of pace' : d < 0 ? fmt(-d) + ' behind pace' : 'Right on pace') + ' · ' + fmt(left) + ' to go' + (left / wk >= 1 ? ', about ' + Math.ceil(left / wk) + ' a week' : '') + '.';
+  }
+  return { g, n, pct, line };
+}
+const goalBar = (Y, G) => '<div class="glt" role="progressbar" aria-valuemin="0" aria-valuemax="' + G.g + '" aria-valuenow="' + Math.min(G.n, G.g) + '" aria-label="' + Y + ' reading goal"><i style="width:' + G.pct + '%"></i></div>';
+/* the year the ☰ menu shows: this year, or next year's goal in December if this year has none */
+function goalMenuY(){ const cy = GOALY(), ny = String(+cy + 1), m = goalGet(); if (m[cy]) return cy; if (new Date().getMonth() === 11 && m[ny]) return ny; return cy; }
+function goalDraw(){
+  const el = $('bdgoal'); if (!el) return;
+  if (!goalOn()) { el.innerHTML = ''; el.hidden = true; return; }
+  const Y = goalMenuY(), G = goalState(Y); el.hidden = false;
+  el.innerHTML = G ? '<button class="bdgl" data-bdgo="goalbtn"><span class="glh"><span>' + Y + ' GOAL</span><b>' + fmt(G.n) + ' / ' + fmt(G.g) + '</b></span>' + goalBar(Y, G) + '<small>' + esc(G.line) + '</small></button>'
+    : '<button class="bdgl none" data-bdgo="goalbtn"><span class="glh"><span>+ SET A READING GOAL</span></span></button>';
+}
+async function goalSave(Y, n, msg){
+  const m = goalGet(); if (n > 0) m[Y] = n; else delete m[Y];
+  const v = Object.keys(m).sort().reverse().map(y => y + ':' + m[y]).join(','), was = SITE.goal;
+  const redraw = () => { goalDraw(); if ($('sov').classList.contains('open')) { const st = $('sbody').scrollTop; stats(); $('sbody').scrollTop = st; }
+    if ($('lov').classList.contains('open')) look(); if ($('yov').classList.contains('open') && YB.Y) { const i = YB.i; ybBuild(YB.Y); ybGo(Math.min(i, YB.n - 1)); } };
+  SITE.goal = v; redraw();
+  if (!navigator.onLine) { SITE.goal = was; redraw(); toast('You’re offline. Changes need a connection.'); return false; }
+  try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.setSetting(SITE.id, 'goal', v); toast(msg || 'Saved'); return true; }
+  catch (er) { SITE.goal = was; redraw(); toast('Couldn’t save it: ' + er.message); return false; }
+}
+/* the Set goal pop-up: this year or next, and how many books */
+async function goalAsk(Y){
+  if (!goalOn() || noNet()) return;
+  const cy = GOALY(), ny = String(+cy + 1);
+  if (!Y) Y = new Date().getMonth() >= 10 && !goalOf(ny) ? ny : cy;
+  if (Y !== cy && Y !== ny) Y = cy;
+  const sug = Y2 => goalOf(Y2) || goalOf(String(+Y2 - 1)) || Math.max(12, Math.ceil((goalDone(String(+Y2 - 1)) || 12) / 4) * 4);
+  const p = lAsk('Reading goal', '<div class="seg gseg" role="group" aria-label="Which year">' + [cy, ny].map(y => '<button data-gy="' + y + '" class="' + (y === Y ? 'on' : '') + '">' + y + '</button>').join('') + '</div>'
+    + '<label class="shlbl" for="gnum">Books to finish in <span id="gyl">' + Y + '</span></label><div class="gnr"><button class="gpm" data-gpm="-1" aria-label="One less">−</button><input id="gnum" class="shn" type="number" inputmode="numeric" min="1" max="999" value="' + sug(Y) + '"><button class="gpm" data-gpm="1" aria-label="One more">+</button></div>'
+    + '<p class="small" id="gsub" style="margin:10px 0 0"></p>', [['no', 'Cancel']].concat(goalOf(Y) ? [['del', 'Remove']] : []).concat([['ok', 'Save', 'hot']]));
+  const inp = $('gnum'), sub = () => { const y = ($('lpb').querySelector('[data-gy].on') || {}).dataset.gy || Y, n = goalDone(y);
+    $('gsub').textContent = (n ? 'You’ve finished ' + fmt(n) + ' in ' + y + ' so far. ' : '') + 'Saved to your spreadsheet’s Settings tab. Only you see it.'; };
+  $('lpb').onclick = e => { const b = e.target.closest('[data-gy]'), pm = e.target.closest('[data-gpm]');
+    if (pm) { inp.value = Math.max(1, Math.min(999, (+inp.value || 0) + +pm.dataset.gpm)); return; }
+    if (!b) return; $('lpb').querySelectorAll('[data-gy]').forEach(x => x.classList.toggle('on', x === b)); $('gyl').textContent = b.dataset.gy; inp.value = sug(b.dataset.gy); sub(); };
+  inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const b = $('lpa').querySelector('[data-lp=ok]'); if (b) b.click(); } };
+  sub(); setTimeout(() => { inp.focus(); inp.select(); }, 60);
+  const r = await p, y = ($('lpb').querySelector('[data-gy].on') || {}).dataset.gy || Y, n = Math.round(+inp.value || 0); $('lpb').onclick = null;
+  if (r === 'del') { await goalSave(y, 0, 'Goal removed'); return; }
+  if (r !== 'ok') return;
+  if (n < 1 || n > 999) { toast('Pick a number from 1 to 999.'); return; }
+  goalSave(y, n, fmt(n) + ' books in ' + y + '. You’ve got this.');
+}
+/* Stats: the goal card and the "play your year" button, at the top of a year (and of All years, for this year) */
+function ybStatsTop(Y, all){
+  if (!goalOn()) return '';
+  const G = goalState(Y), n = sumUp(Y).n;
+  const play = n ? '<button class="ybplay" data-yb="' + Y + '"><span class="ybpi" aria-hidden="true">▶</span><span><b>Your ' + Y + ' in books</b><small>' + (Y === GOALY() ? 'Your year so far, ' : 'Your year, ') + 'one tap at a time</small></span></button>' : '';
+  const card = G ? '<div class="card gcard"><div class="glh"><h3>' + Y + ' reading goal</h3><b>' + fmt(G.n) + ' / ' + fmt(G.g) + '</b></div>' + goalBar(Y, G) + '<div class="cdesc">' + esc(G.line) + ' <button class="link" data-gset="' + Y + '">Change</button></div></div>'
+    : (Y >= GOALY() ? '<div class="card gcard none"><div class="cdesc" style="margin:0">No reading goal for ' + Y + ' yet. <button class="link" data-gset="' + Y + '">Set one</button></div></div>' : '');
+  return play + card;
+}
+/* Settings: Reading goal */
+function goalSetHtml(){
+  const m = goalGet(), ys = Object.keys(m).sort().reverse(), cy = GOALY();
+  return sfold('goal', 'Reading goal', '<p class="small" style="margin:0 0 8px">How many books you want to finish in a year. It shows in the ☰ menu and in Stats. Saved to your spreadsheet. Only you see it.</p>'
+    + (ys.length ? '<div class="gsl">' + ys.map(y => { const G = goalState(y); return '<div class="gsr"><div class="glh"><span>' + y + '</span><b>' + fmt(G.n) + ' / ' + fmt(G.g) + '</b></div>' + goalBar(y, G) + '<small>' + esc(G.line) + ' ' + (y >= cy ? '<button class="link" data-gset="' + y + '">Change</button>' : '') + '</small></div>'; }).join('') + '</div>' : '')
+    + '<div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="pill" data-gset="">' + (ys.length ? 'Set another goal' : 'Set a reading goal') + '</button></div>', 'goalsec', m[cy] ? fmt(goalDone(cy)) + ' / ' + fmt(m[cy]) : '');
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-gset]'); if (g) { e.stopPropagation(); goalAsk(g.dataset.gset || ''); return; }
+  const y = e.target.closest('[data-yb]'); if (y) { e.stopPropagation(); ybOpen(y.dataset.yb); }
+}, true);
+
+/* ---------- Your year in books: full-screen slides, tap right for next, left for back; each slide moves on by itself after a few seconds ---------- */
+let YB = { Y: '', i: 0, n: 0 };
+const ybYears = () => { const s = new Set(finished().filter(b => b.d).map(b => b.d.slice(0, 4))); s.add(GOALY()); return [...s].sort().reverse(); };
+const ybHue = t => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const ybCov = (b, i, cls) => { const src = coverSrc(b); return '<div class="ybc' + (cls ? ' ' + cls : '') + '" style="--i:' + (i || 0) + ';--h:' + ybHue(b.t) + '"><span>' + esc(b.t) + '</span>'
+  + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : '') + '</div>'; };
+const ybNum = (n, cls) => '<b class="ybn' + (cls ? ' ' + cls : '') + '" data-cnt="' + n + '">' + fmt(n) + '</b>';
+function ybGenres(read){
+  const m = {}; read.forEach(b => genresOf(b).forEach(g => { m[g] = (m[g] || 0) + 1; }));
+  let rows = Object.entries(m).map(([g, n]) => [GENRES[g][0], n]).sort((a, b) => b[1] - a[1]);
+  if (rows.length < 2) { const t = {}; read.forEach(b => subjOf(b).forEach(s => { t[s] = (t[s] || 0) + 1; })); rows = Object.entries(t).sort((a, b) => b[1] - a[1]); }
+  return rows.slice(0, 5);
+}
+function ybType(S){
+  const a = S.authors[0], inSer = S.read.filter(b => b.s).length;
+  if (S.n >= 52) return ['The Speed Reader', 'More than a book a week. Do you sleep?'];
+  if (a && a[1] >= 4 && a[1] / S.n >= .25) return ['The Superfan', 'You stuck with ' + a[0] + ' all year.'];
+  if (S.avgLen >= 450) return ['The Marathoner', 'Big books don’t scare you. Your average was ' + fmt(S.avgLen) + ' pages.'];
+  if (inSer >= 4 && inSer / S.n >= .4) return ['The Series Binger', 'Why stop at one? ' + fmt(inSer) + ' of your books were part of a series.'];
+  if (S.n >= 5 && S.fresh / S.n >= .6) return ['The Explorer', fmt(S.fresh) + ' authors were new to you this year.'];
+  if (S.pubs.length >= 5 && S.pubs.filter(b => b.y < 1980).length / S.pubs.length >= .3) return ['The Time Traveler', 'You went back for the classics.'];
+  return ['The Steady Reader', 'A good book, then another. That’s the whole secret.'];
+}
+function ybBuild(Y){
+  const S = sumUp(Y), cy = GOALY(), now = Y === cy, who = SITE.name ? esc(SITE.name) + '’s' : 'Your', sl = [];
+  const yrs = ybYears(); if (!yrs.includes(Y)) yrs.unshift(Y);
+  if (!S.n) {
+    sl.push(['ybs-0', '<div class="ybk">' + who + ' ' + Y + '</div><h2 class="ybh">Nothing<br>here yet</h2><p class="ybp">Books you finish' + (now ? ' this year' : ' in ' + Y) + ' show up here once they have a date read.</p>'
+      + (goalOn() && Y >= cy ? '<div class="ybacts"><button class="pill hot" data-gset="' + Y + '">' + (goalOf(Y) ? 'Change my ' + Y + ' goal' : 'Set a ' + Y + ' goal') + '</button></div>' : '')]);
+  } else {
+    const pick = S.read.slice().sort((a, b) => score(b) - score(a)).slice(0, 12);
+    // 1. hello
+    sl.push(['ybs-1', '<div class="ybmos" aria-hidden="true">' + pick.map((b, i) => ybCov(b, i)).join('') + '</div><div class="ybfront"><div class="ybk">' + who + '</div><h2 class="ybyear">' + Y + '</h2><div class="ybk2">' + (now ? 'Year in books, so far' : 'Year in books') + '</div><p class="ybtap">Tap to start</p></div>']);
+    // 2. books and pages
+    const hrs = Math.round(S.pages / 60), days = hrs / 24;
+    sl.push(['ybs-2', '<div class="ybk">' + (now ? 'So far you’ve finished' : 'You finished') + '</div>' + ybNum(S.n, 'xl') + '<div class="ybu">' + (S.n === 1 ? 'book' : 'books') + '</div>'
+      + (S.pages ? '<p class="ybp">and turned ' + ybNum(S.pages, 'in') + ' pages.</p><p class="ybs">At a page a minute, that’s about ' + fmt(hrs) + ' hours with a book' + (days >= 2 ? ', or ' + (days >= 10 ? Math.round(days) : Math.round(days * 2) / 2) + ' days straight' : '') + '.</p>' : '')]);
+    // 3. goal
+    const G = goalOn() ? goalState(Y) : null;
+    if (G) { const r = 54, c = 2 * Math.PI * r;
+      sl.push(['ybs-3', '<div class="ybk">Your ' + Y + ' goal</div><div class="ybring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="' + r + '" class="rt"/><circle cx="60" cy="60" r="' + r + '" class="rf" style="--c:' + c + ';--o:' + (c * (1 - G.pct / 100)) + '"/></svg><div class="ybrn">' + ybNum(G.n, 'lg') + '<span>of ' + fmt(G.g) + '</span></div></div>'
+        + '<h2 class="ybh sm">' + (G.n >= G.g ? (G.n > G.g ? 'Goal smashed!' : 'Goal reached!') : now ? (G.pct >= 50 ? 'Keep going!' : 'Plenty of year left') : 'So close') + '</h2><p class="ybp">' + esc(G.line) + '</p>']); }
+    else if (goalOn() && now) sl.push(['ybs-3', '<div class="ybk">Next year</div><h2 class="ybh">Set a goal?</h2><p class="ybp">Pick how many books you want to finish. A bar in the ☰ menu keeps score.</p><div class="ybacts"><button class="pill hot" data-gset="">Set a reading goal</button></div>']);
+    // 4. months
+    const mx = Math.max(1, ...S.mon);
+    if (S.mon[S.busiest]) sl.push(['ybs-4', '<div class="ybk">Your biggest month</div><h2 class="ybh">' + MONTHS[S.busiest] + '</h2><p class="ybp">' + fmt(S.mon[S.busiest]) + (S.mon[S.busiest] === 1 ? ' book' : ' books') + ' finished.</p>'
+      + '<div class="ybmon">' + S.mon.map((n, i) => '<div class="ybmc' + (i === S.busiest ? ' top' : '') + '"><i style="--hh:' + (n / mx * 100) + '%;--d:' + (i * 60) + 'ms"></i><span>' + MON[i].slice(0, 1) + '</span></div>').join('') + '</div>']);
+    // 5. authors
+    const A = S.authors[0];
+    if (A && A[1] > 1) { const L = S.read.filter(b => b.a === A[0]).slice(0, 5);
+      sl.push(['ybs-5', '<div class="ybk">Your author of the year</div><h2 class="ybh au">' + esc(A[0]) + '</h2><p class="ybp">' + fmt(A[1]) + ' books' + (S.authors[1] ? '. Runner-up: ' + esc(S.authors[1][0]) + ' (' + S.authors[1][1] + ')' : '') + '.</p>'
+        + '<div class="ybfan">' + L.map((b, i) => ybCov(b, i - (L.length - 1) / 2)).join('') + '</div>' + (S.fresh ? '<p class="ybs">You also read ' + fmt(S.authors.length) + ' authors, ' + fmt(S.fresh) + ' of them new to you.</p>' : '')]); }
+    else if (S.authors.length) sl.push(['ybs-5', '<div class="ybk">Authors</div>' + ybNum(S.authors.length, 'xl') + '<div class="ybu">different authors</div><p class="ybp">' + fmt(S.fresh) + ' of them new to you.</p>']);
+    // 6. genres
+    const GR = ybGenres(S.read);
+    if (GR.length) { const gx = GR[0][1];
+      sl.push(['ybs-6', '<div class="ybk">Your favorite genres</div><ol class="ybgen">' + GR.map((g, i) => '<li style="--d:' + (i * 120) + 'ms"><span class="ybgi">' + (i + 1) + '</span><span class="ybgt"><b>' + esc(g[0]) + '</b><i style="--w:' + (g[1] / gx * 100) + '%"></i></span><small>' + fmt(g[1]) + '</small></li>').join('') + '</ol>']); }
+    // 7. top rated
+    if (S.best.length) sl.push(['ybs-7', '<div class="ybk">Your top ' + (S.best.length > 1 ? S.best.length : 'book') + '</div><ol class="ybrank">' + S.best.map((b, i) => '<li style="--d:' + (i * 140) + 'ms">' + ybCov(b, i, 'sm') + '<span class="ybti"><em>' + (i + 1) + '</em><b>' + esc(b.t) + '</b><small>' + esc(b.a || '') + ' · ' + rateText(score(b)) + (SITE.rating === 'thumbs' ? '' : ' / ' + rmax()) + '</small></span></li>').join('') + '</ol>']);
+    // 8. fun facts
+    const fx = [], shortB = S.shorts.length && S.shorts[S.shorts.length - 1] !== S.lens[0] ? S.shorts[S.shorts.length - 1] : null;
+    if (S.lens[0]) fx.push(['Longest', S.lens[0].t, fmt(S.lens[0].p) + ' pages']);
+    if (shortB) fx.push(['Shortest', shortB.t, fmt(shortB.p) + ' pages']);
+    if (S.pubs[0]) fx.push(['Oldest', S.pubs[0].t, 'from ' + S.pubs[0].y]);
+    if (S.firstB) fx.push(['First of the year', S.firstB.t, dShort(S.firstB)]);
+    if (S.series.length) fx.push(['Series', fmt(S.series.length) + (S.series.length === 1 ? ' series' : ' series'), S.series[0][0] + ' most']);
+    if (S.favs || S.tens) fx.push([S.tens ? 'Perfect 10s' : 'Favorites', fmt(S.tens || S.favs), S.tens && S.favs ? fmt(S.favs) + ' favorites too' : '']);
+    if (fx.length >= 2) sl.push(['ybs-8', '<div class="ybk">The fine print</div><div class="ybfx">' + fx.slice(0, 6).map((f, i) => '<div style="--d:' + (i * 110) + 'ms"><span>' + esc(f[0]) + '</span><b>' + esc(f[1]) + '</b><small>' + esc(f[2]) + '</small></div>').join('') + '</div>']);
+    // 9. reading type
+    const T = ybType(S);
+    sl.push(['ybs-9', '<div class="ybk">Your ' + Y + ' reading type</div><h2 class="ybh type">' + T[0] + '</h2><p class="ybp">' + esc(T[1]) + '</p>']);
+    // 10. wrap-up
+    const gr = GR[0] ? GR[0][0] : '';
+    sl.push(['ybs-10', '<div class="ybsum"><div class="ybk">' + who + '</div><h2 class="ybyear sm">' + Y + '</h2><div class="ybk2">' + (now ? 'Year in books, so far' : 'Year in books') + '</div>'
+      + '<div class="ybgrid"><div><b>' + fmt(S.n) + '</b><span>books</span></div><div><b>' + bigNum(S.pages) + '</b><span>pages</span></div><div><b>' + (S.avg ? rateText(S.avg) : '–') + '</b><span>avg rating</span></div><div><b>' + fmt(S.fresh) + '</b><span>new authors</span></div></div>'
+      + '<div class="yblines">' + (A ? '<div><span>Top author</span><b>' + esc(A[0]) + '</b></div>' : '') + (gr ? '<div><span>Top genre</span><b>' + esc(gr) + '</b></div>' : '') + (S.best[0] ? '<div><span>Best book</span><b>' + esc(S.best[0].t) + '</b></div>' : '')
+      + (G ? '<div><span>Goal</span><b>' + fmt(G.n) + ' of ' + fmt(G.g) + '</b></div>' : '') + '<div><span>Reading type</span><b>' + T[0] + '</b></div></div>'
+      + '<div class="ybacts"><button class="pill hot" data-ybshare="' + Y + '">Share a picture</button><button class="pill" data-ybagain="1">Watch again</button></div></div>']);
+  }
+  YB = { Y, i: 0, n: sl.length };
+  $('ystage').innerHTML = '<div class="ybsegs" aria-hidden="true">' + sl.map(() => '<span><i></i></span>').join('') + '</div>'
+    + '<div class="ybtop"><span class="ybbrand">SHELF L<span class="ybi">I</span>FE</span><select id="ybyr" class="ybyr" aria-label="Pick a year">' + yrs.map(y => '<option' + (y === Y ? ' selected' : '') + '>' + y + '</option>').join('') + '</select><button class="x ybx" data-close aria-label="Close">×</button></div>'
+    + '<div class="ybslides">' + sl.map((x, i) => '<section class="ybsl ' + x[0] + '" aria-hidden="true" data-n="' + i + '"><div class="ybin">' + x[1] + '</div></section>').join('') + '</div>'
+    + '<button class="ybnav ybprev" data-ybnav="-1" aria-label="Back">‹</button><button class="ybnav ybnext" data-ybnav="1" aria-label="Next">›</button>';
+  $('ybyr').onchange = () => { if (!$('ybyr').value) return; ybBuild($('ybyr').value); ybGo(0); };
+}
+function ybGo(i){
+  const st = $('ystage'); if (!st || !YB.n) return; i = Math.max(0, Math.min(YB.n - 1, i)); YB.i = i;
+  st.querySelectorAll('.ybsl').forEach((x, k) => { x.classList.toggle('on', k === i); x.classList.toggle('past', k < i); x.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
+  st.querySelectorAll('.ybsegs span').forEach((x, k) => { x.className = k < i ? 'done' : ''; });
+  const seg = st.querySelectorAll('.ybsegs span')[i]; if (seg) { void seg.offsetWidth; seg.className = i === YB.n - 1 ? 'done' : 'run'; }
+  st.querySelector('.ybprev').disabled = i === 0; st.querySelector('.ybnext').disabled = i === YB.n - 1;
+  const cur = st.querySelectorAll('.ybsl')[i];
+  cur.querySelectorAll('[data-cnt]').forEach(el => { const to = +el.dataset.cnt; if (RMQ.matches || to < 2) { el.textContent = fmt(to); return; }
+    const t0 = performance.now(), dur = 1100, step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(to * e)); if (k < 1 && cur.classList.contains('on')) requestAnimationFrame(step); else el.textContent = fmt(to); };
+    el.textContent = '0'; requestAnimationFrame(step); });
+}
+function ybOpen(Y){
+  const ys = ybYears(); if (!Y) { Y = GOALY(); if (!sumUp(Y).n && new Date().getMonth() < 1) Y = ys.find(y => sumUp(y).n) || Y; }
+  ybBuild(Y); show('yov'); requestAnimationFrame(() => ybGo(0));
+}
+(() => {
+  const ov = $('yov'), st = $('ystage'); let down = null;
+  st.addEventListener('animationend', e => { if (e.target.parentElement && e.target.parentElement.classList.contains('run') && ov.classList.contains('open')) ybGo(YB.i + 1); });
+  st.addEventListener('pointerdown', e => { if (e.target.closest('button,select,a,input')) return; down = { t: Date.now(), x: e.clientX }; ov.classList.add('hold'); });
+  const up = e => { ov.classList.remove('hold'); if (!down) return; const d = down; down = null; if (Date.now() - d.t > 450) return;
+    const r = st.getBoundingClientRect(); ybGo(YB.i + (d.x - r.left < r.width * .3 ? -1 : 1)); };
+  st.addEventListener('pointerup', up); st.addEventListener('pointercancel', () => { down = null; ov.classList.remove('hold'); });
+  st.addEventListener('click', e => {
+    const n = e.target.closest('[data-ybnav]'); if (n) { ybGo(YB.i + +n.dataset.ybnav); return; }
+    if (e.target.closest('[data-ybagain]')) { ybGo(0); return; }
+    const s = e.target.closest('[data-ybshare]'); if (s) { YR = s.dataset.ybshare; sharePanel(); }
+  });
+  document.addEventListener('keydown', e => { if (!ov.classList.contains('open') || $('lpop') && !$('lpop').hidden) return;
+    if (e.key === 'ArrowRight' || e.key === ' ' && !e.target.closest('button,select')) { e.preventDefault(); ybGo(YB.i + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); ybGo(YB.i - 1); } });
+  document.addEventListener('visibilitychange', () => ov.classList.toggle('hold', document.hidden));
+  $('yibbtn').onclick = () => ybOpen();
+  $('goalbtn').onclick = () => { const Y = goalMenuY(); if (goalOf(Y)) { YR = Y; stats(); $('sbody').scrollTop = 0; show('sov'); } else goalAsk(); };
+})();
+
+/* ink test 55 (Daniel, Dec 14: "it's currently showing my non-fiction recs, which I almost never read"): "Picked for your tastes" only.
+   (1) Genres count by how much of your Read shelf they make up: a genre is one of your tastes when it's at least 5% of your read books
+   (3 books or more), and the subject searches behind the row are ranked by count × average rating instead of rating alone, so a genre
+   you rarely read drops out by itself. (2) "Edit tastes" on that row (owner) opens a list of genres to tap on or off, for that row only.
+   Saved on the Settings tab as "Recs tastes" = {"on":[...],"off":[...]} (only the ones you changed from the shelf's own pick).
+   Settings → Genres (favorite / hidden) still apply everywhere, as before. */
+const TASTE_MIN = .05;
+function tasteSaved(){ try { const o = JSON.parse(SITE.tastes || '{}') || {}; const ok = a => (Array.isArray(a) ? a : []).filter(x => GENRES[x]); return { on: ok(o.on), off: ok(o.off) }; } catch (e) { return { on: [], off: [] }; } }
+let TSTC = null;
+function tasteInfo(){
+  const k = BOOKS.length + '|' + (SITE.tastes || '') + '|' + (MS ? 1 : 0);
+  if (TSTC && TSTC.k === k && Date.now() - TSTC.at < 5000) return TSTC.v;
+  const cnt = {}; let total = 0;
+  finished().forEach(b => { const sj = subjOfB(b); if (!sj.length) return; total++; genresOf({ subj: sj }).forEach(g => { cnt[g] = (cnt[g] || 0) + 1; }); });
+  const S = tasteSaved(), def = new Set(Object.keys(cnt).filter(g => cnt[g] >= 3 && cnt[g] / Math.max(1, total) >= TASTE_MIN));
+  const on = new Set([...def, ...S.on].filter(g => !S.off.includes(g)));
+  const v = { cnt, total, def, on, forced: S.on.filter(g => !def.has(g)), saved: S };
+  TSTC = { k, at: Date.now(), v }; return v;
+}
+const tasteSig = () => { const S = tasteSaved(); return S.on.join(',') + '/' + S.off.join(','); };
+/* a "genre" pick whose genres are all switched off for this row (picks with no known genre stay) */
+function tasteOff(s){ const T = tasteInfo(); if (T.total < 10 && !T.saved.on.length && !T.saved.off.length) return false;
+  const g = genresOf(s); return g.length > 0 && !g.some(x => T.on.has(x)); }
+/* the subject searches behind the row: subjects in a genre you read (or switched on), weighted by count × rating */
+function tasteSubs(M){
+  const T = tasteInfo(), tot = Math.max(1, T.total), hide = genrePrefs().hide, gOf = s => Object.keys(GENRES).filter(id => GENRES[id][1].test(s));
+  const L = Object.entries(M.su).filter(([s, o]) => o.n >= 5 && s.length < 32 && !subjHidden(s)).map(([s, o]) => ({ s, o, g: gOf(s) }))
+    .filter(x => x.g.length ? x.g.some(g => T.on.has(g)) : x.o.n / tot >= TASTE_MIN)
+    .sort((a, b) => b.o.n * b.o.m - a.o.n * a.o.m || b.o.m - a.o.m).slice(0, 5);
+  const have = new Set(L.flatMap(x => x.g));
+  const extra = T.forced.filter(g => !have.has(g) && !hide.includes(g)).slice(0, 2).map(g => [GENRES[g][0].toLowerCase().replace(/’/g, ''), { n: 0, sum: 0, m: 0 }]);
+  return L.map(x => [x.s, x.o]).concat(extra);
+}
+async function tasteSave(v){
+  const was = SITE.tastes; SITE.tastes = v; TSTC = null;
+  const redo = () => { recsReset(); if (TAB === 'recs') drawGen(); };
+  if (!navigator.onLine) { SITE.tastes = was; TSTC = null; toast('You’re offline. Changes need a connection.'); return false; }
+  redo();
+  try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.setSetting(SITE.id, 'tastes', v); toast('Saved. Finding new picks for your tastes…'); return true; }
+  catch (er) { SITE.tastes = was; TSTC = null; redo(); toast('Couldn’t save it: ' + er.message); return false; }
+}
+async function tasteAsk(){
+  if (!(SITE.mine && SITE.id) || noNet()) return;
+  const T = tasteInfo(), tot = Math.max(1, T.total), hide = genrePrefs().hide;
+  const ids = Object.keys(GENRES).filter(g => !hide.includes(g)).sort((a, b) => (T.cnt[b] || 0) - (T.cnt[a] || 0) || GENRES[a][0].localeCompare(GENRES[b][0]));
+  const pc = g => { const n = T.cnt[g] || 0; if (!n) return 'none read yet'; const p = n / tot * 100; return (p < 1 ? 'under 1' : Math.round(p)) + '% of your books'; };
+  const p = lAsk('Edit tastes', '<p class="small" style="margin:0 0 10px">Genres for “Picked for your tastes”. Lit up = in. It starts with the genres that make up 5% or more of what you’ve read. This row only.</p>'
+    + '<div class="tsl">' + ids.map(g => '<button class="tsr' + (T.on.has(g) ? ' on' : '') + '" data-tg="' + g + '" aria-pressed="' + T.on.has(g) + '"><span class="tsn">' + esc(GENRES[g][0]) + '</span><small>' + pc(g) + '</small><span class="tsw" aria-hidden="true"></span></button>').join('') + '</div>'
+    + (hide.length ? '<p class="small" style="margin:10px 0 0">Hidden genres (Settings → Genres) aren’t listed. They stay out of all your Recs.</p>' : ''), [['no', 'Cancel'], ['ok', 'Done', 'hot']]);
+  $('lpb').onclick = e => { const b = e.target.closest('[data-tg]'); if (!b) return; const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
+  const r = await p, picked = new Set([...$('lpb').querySelectorAll('[data-tg].on')].map(b => b.dataset.tg)); $('lpb').onclick = null;
+  if (r !== 'ok') return;
+  const S = { on: [], off: [] };
+  ids.forEach(g => { if (picked.has(g) && !T.def.has(g)) S.on.push(g); if (!picked.has(g) && T.def.has(g)) S.off.push(g); });
+  T.saved.off.filter(g => hide.includes(g)).forEach(g => S.off.push(g));
+  const v = S.on.length || S.off.length ? JSON.stringify(S) : '';
+  if (v === (SITE.tastes || '')) return;
+  tasteSave(v);
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-tastes]')) { e.stopPropagation(); tasteAsk(); } }, true);
 
 /* ---------- share picture ---------- */
 /* Drawn on the device (nothing is uploaded). Story = 1080×1920 (tall), Post = 1080×1350 (feed). */
@@ -3855,7 +4304,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '52';
+const VERSION = '53';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -4045,7 +4494,7 @@ function look(){
         + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp(), '', RATES[SITE.rating] || '')
       : '<div class="h3" style="margin-top:0">Ratings & covers</div><p class="small" style="margin:0 0 10px">Changes only this device.</p>'
         + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp())
-    + clubSetHtml() + genreSetHtml() + (mine ? shSetHtml() : '') + (mine && SITE.id ? skipSetHtml() : '')
+    + clubSetHtml() + genreSetHtml() + (mine ? shSetHtml() : '') + (mine && SITE.id ? goalSetHtml() : '') + (mine && SITE.id ? skipSetHtml() : '')
     + (mine ? sfold('faq', 'Questions', '<div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + (q[2] ? q[1] : esc(q[1])) + '</p></details>').join('') + '</div>') : '')
     + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
   bindFill(); bindLib(); bindClubSet(); bindGenres(); bindBk(); bindShelves();
@@ -4218,7 +4667,7 @@ function start(list, site){
   BOOKS = ALL.filter(b => b.st !== 'Want to read');
   TAB = 'read'; sortKey = 'date'; sortDir = -1; setSorts();
   for (const k of ['title', 'name', 'look', 'font', 'bfont', 'rating']) if (site[k]) SITE[k] = site[k];
-  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; SITE.shelves = site.shelves || ''; MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
+  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; SITE.shelves = site.shelves || ''; SITE.goal = site.goal || ''; SITE.tastes = site.tastes || ''; MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
   RECS = null; RECP = null; RECDONE = false; RECG++; CLUBP = null; CS.run = null; CS.cache = null;
   if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!BFONTS[SITE.bfont]) SITE.bfont = 'clean'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
   if (site.demo) Object.assign(SITE, store.get('sl_site', {}));
@@ -4446,7 +4895,8 @@ function bdFill(){
   $('bdtabs').innerHTML = cycTabs().map(x => '<button class="bdi' + (x.dataset.tab === TAB && !SHELF ? ' on' : '') + '" data-bdt="' + x.dataset.tab + '"' + (x.dataset.tab === TAB && !SHELF ? ' aria-current="page"' : '') + '><span>' + esc(menuName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join('');
   const SL = shOn() ? shGet().l : [];
   $('bdshelves').innerHTML = SL.length ? '<div class="bdh shh"><span>SHELVES</span>' + (shEd() ? '<button class="shedb" data-bdshedit="1">Edit</button>' : '') + '</div>' + SL.map((x, i) => { const on = SHELF && SHELF.q === x.q; return '<button class="bdi' + (on ? ' on' : '') + '" data-bdsh="' + i + '"' + (on ? ' aria-current="page"' : '') + '><span>' + esc(x.n) + '</span><small>' + fmt(shBooks(x).length) + '</small></button>'; }).join('') : '';
-  $('bdtools').innerHTML = [['statsbtn', 'Stats'], ['gamesbtn', 'Games'], ['viewbtn', $('mview').textContent], ['mshare', 'Share'], ['lookbtn', $('lookbtn').textContent]]
+  goalDraw();
+  $('bdtools').innerHTML = [['statsbtn', 'Stats']].concat(goalOn() ? [['yibbtn', 'Year in books']] : [], [['gamesbtn', 'Games'], ['viewbtn', $('mview').textContent], ['mshare', 'Share'], ['lookbtn', $('lookbtn').textContent]])
     .concat(SITE.mine && SITE.id && SS().DEV && !SS().DEV.app() ? [['homebtn', 'Add to home screen']] : [])
     .map(t => '<button class="bdi tool" data-bdgo="' + t[0] + '">' + esc(t[1]) + '</button>').join('');
 }
@@ -4507,7 +4957,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '52', VJSON = 'version.json';
+const BUILD = '53', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -4838,8 +5288,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=52"></script>
-<script src="js/data.js?v=52"></script>
-<script src="js/games.js?v=52"></script>
-<script src="js/setup.js?v=52"></script>
+<script src="js/import.js?v=53"></script>
+<script src="js/data.js?v=53"></script>
+<script src="js/games.js?v=53"></script>
+<script src="js/setup.js?v=53"></script>
 </body></html>
