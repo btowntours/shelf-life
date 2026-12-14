@@ -66,6 +66,7 @@ if(F[l.font]){r.setProperty('--tfont',F[l.font]);b.dataset.font=l.font;}if(B[l.b
 
 var d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var sn=+g('sl_spn')||0;if(sn>=5&&g('sl_splash')===day)return;localStorage.setItem('sl_spn',JSON.stringify(sn+1));localStorage.setItem('sl_splash',JSON.stringify(day));
 var C=['#E57373','#F6A96B','#F7E07A','#9FD98F','#7FD3D0','#8DB4EE','#A59BEA','#C98BE0'],H=[78,96,70,88,100,74,92,82,98,72,86],sp='';
 for(var i=0;i<11;i++)sp+='<span'+(i===7?' class="sib"':'')+' style="--c:'+(i===7?'#8DB4EE':C[(i*3)%8])+';--h:'+H[i]+'%;--i:'+i+'"></span>';
 var el=document.createElement('div');el.id='spl';el.setAttribute('role','status');el.title='Tap to skip';
@@ -3793,7 +3794,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '50';
+const VERSION = '51';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -4445,7 +4446,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '50', VJSON = 'version.json';
+const BUILD = '51', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -4776,8 +4777,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=50"></script>
-<script src="js/data.js?v=50"></script>
-<script src="js/games.js?v=50"></script>
-<script src="js/setup.js?v=50"></script>
+<script src="js/import.js?v=51"></script>
+<script src="js/data.js?v=51"></script>
+<script src="js/games.js?v=51"></script>
+<script src="js/setup.js?v=51"></script>
 </body></html>
