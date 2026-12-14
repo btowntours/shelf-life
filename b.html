@@ -1164,9 +1164,6 @@ html.inkb .shbt div{display:flex;flex-wrap:wrap;gap:8px}html.inkb .shbt small{di
 /* ink test 33: first row of books in the same spot on every tab */
 @media (max-width:700px){html.inkb body.lton .inkhr{display:flex;align-items:flex-end;gap:10px}html.inkb body.lton .ltabs{flex:1 1 auto}
   html.inkb .inkhr .availbar{flex:none;padding:0;margin:0 0 1px}html.inkb .inkhr .availbar .small{display:none}html.inkb .inkhr .availbar .seg button{padding:6px 10px;font-size:12px;min-height:32px}}
-html.inkb body.recs .rsec:not(#raw){display:flex;flex-direction:column}
-html.inkb body.recs .rsec:not(#raw)>.rgrid{order:-1;padding-top:0}
-html.inkb body.recs .rsec:not(#raw):has(>.rgrid)>h3{margin-top:2px}
 html.inkb body.lton .inkhr{flex-wrap:nowrap}html.inkb body.lton .ltabs{flex:1 1 auto;min-width:0}html.inkb .inkhr .availbar{flex:none;flex-wrap:nowrap;white-space:nowrap}
 @media (max-width:700px){html.inkb .inkhr .availbar .seg button{padding:0 9px!important;font-size:11.5px!important;min-height:0!important;height:26px;line-height:22px}}
 @media (min-width:701px){html.inkb .inkhr .availbar .seg button{min-height:0!important;height:34px;padding:0 14px!important}}
@@ -1182,6 +1179,8 @@ html.inkb .shgrip:hover,html.inkb .shgrip:focus-visible{color:var(--ink);backgro
 html.inkb .shl.shsort .shr{transition:transform .18s ease}
 html.inkb .shl.shsort .shr.shdrag{transition:none;position:relative;z-index:2;background:var(--panel);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 html.inkb .shl.shsort,html.inkb .shl.shsort *{cursor:grabbing;user-select:none}
+/* ink test 37: Recs titles above each row again, no blurbs (Awards keeps its own text) */
+html.inkb body.recs .rsec:not(#raw)>.cdesc,html.inkb body.recs .rrd{display:none}
 
 </style>
 <script>
@@ -1634,7 +1633,9 @@ function filtered(QQ, BASE){
 const COLS = [['date','Read'],['title','Title'],['author','Author'],['score','Rating'],['pages','Pages',1],['year','Published',1]];
 const COLSR = [['added','Added'],['title','Title'],['author','Author'],['pages','Pages',1],['year','Published',1]];
 const COLSN = [['added','Added'],['title','Title'],['author','Author'],['match','Likely'],['pages','Pages',1],['year','Published',1]];
-function setSorts(){ $('sort').innerHTML = (TAB === 'next' ? SORTSN : TAB === 'now' ? SORTSR : SORTS).map(s => '<option value="' + s[0] + '|' + s[1] + '">' + s[2] + '</option>').join(''); }
+function setSorts(){ const lb = TAB === 'next' && SITE.mine && !!libby(); if (!lb) AVAIL = false;
+  $('sort').innerHTML = (TAB === 'next' ? SORTSN : TAB === 'now' ? SORTSR : SORTS).map(s => '<option value="' + s[0] + '|' + s[1] + '">' + (AVAIL ? '📚 ' : '') + s[2] + '</option>').join('')
+    + (lb ? '<optgroup label="Libby"><option value="av|0">' + (AVAIL ? 'Show all my TBR' : '📚 Available now at Libby') + '</option></optgroup>' : ''); }
 /* To Be Read release dates: from Google Books (the earliest edition with the same title), kept on this device (sl_reld) for a week if the book is still to come, a month if not.
    A Published year in the sheet that is already past means it's out, whatever the lookup says. */
 const RELD = (() => { try { return JSON.parse(localStorage.getItem('sl_reld') || '{}') || {}; } catch (e) { return {}; } })();
@@ -3617,7 +3618,7 @@ function libaPump(){
 /* "Available now" filter above the TBR list */
 const availTodo = () => WANT.filter(b => !libaGet(b));
 function availBar(){
-  const el = $('availbar'), on = TAB === 'next' && SITE.mine && !!libby(); el.hidden = !on; if (!on) return;
+  const el = $('availbar'), on = false; el.hidden = true; if (!on) return;
   const left = AVAIL ? availTodo().length : 0;
   el.innerHTML = '<div class="seg"><button type="button" data-av="0" class="' + (AVAIL ? '' : 'on') + '" aria-pressed="' + !AVAIL + '">All</button><button type="button" data-av="1" class="' + (AVAIL ? 'on' : '') + '" aria-pressed="' + AVAIL + '">📚 Available now</button></div>'
     + '<span class="small">' + (AVAIL ? (left && libaOn() ? 'Checking Libby… ' + fmt(WANT.length - left) + ' of ' + fmt(WANT.length) : !libaOn() ? 'Couldn’t reach Libby right now.' : 'At ' + esc(libby().n)) : 'At ' + esc(libby().n)) + '</span>';
@@ -3956,7 +3957,7 @@ function setBarH(){ fitTabs(); document.documentElement.style.setProperty('--bar
 function setView(l){ LIST = l; if (!l) LEDIT = false; store.set('sl_view', l); document.body.classList.toggle('list', l); $('viewbtn').textContent = l ? 'Gallery' : 'List Mode'; $('mview').textContent = l ? 'Gallery' : 'List mode'; listLimit = 200; render(); setBarH(); }
 
 setSorts();
-$('sort').onchange = e => { const p = e.target.value.split('|'); sortKey = p[0]; sortDir = Number(p[1]); render(); };
+$('sort').onchange = e => { const p = e.target.value.split('|'); if (p[0] === 'av') { AVAIL = !AVAIL; listLimit = 200; setSorts(); $('sort').value = sortKey + '|' + sortDir; render(); toast(AVAIL ? 'Showing books available now at Libby' : 'Showing all your TBR'); return; } sortKey = p[0]; sortDir = Number(p[1]); render(); };
 let qT = 0; $('q').oninput = e => { $('qx').hidden = !e.target.value; qTags(); clearTimeout(qT); qT = setTimeout(() => { query = e.target.value; listLimit = 200; if (TAB === 'recs') loadRecs(); else render(); }, 150); };
 $('qx').onclick = () => { $('q').value = ''; $('qx').hidden = true; query = ''; qTags(); listLimit = 200; if (TAB === 'recs') loadRecs(); else render(); $('q').focus(); };
 $('qtags').addEventListener('pointerdown', e => { if (e.target.closest('[data-qt]')) e.preventDefault(); });
@@ -4098,7 +4099,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b12'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b13'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -4368,7 +4369,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '47-t36', VJSON = 'version-b.json';
+const BUILD = '47-t37', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
