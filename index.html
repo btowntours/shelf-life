@@ -272,7 +272,7 @@ body[data-look=paperback] .cov,body[data-look=bright] .cov{box-shadow:0 8px 18px
   #grid .blank b{font-size:10px}#grid .blank i{font-size:9px}#grid .blank{padding:7px 5px 6px 9px}.plustile .cov{font-size:11px}}
 @media (min-width:701px) and (max-width:1000px){#grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 </style>
-<div class="inkhr" id="inkhr"><h2 class="inkh" id="inkh"></h2></div><div class="shbar" id="shbar" hidden></div><div class="awnote" id="awnote" aria-live="polite" hidden></div>
+<div class="inkhr" id="inkhr"><nav class="ltabs" id="ltabs" role="tablist" aria-label="Your lists"></nav><h2 class="inkh" id="inkh"></h2></div><div class="shbar" id="shbar" hidden></div><div class="awnote" id="awnote" aria-live="polite" hidden></div>
 <main id="grid" aria-label="Your books"></main>
 
 <style>
@@ -1102,6 +1102,82 @@ html.inkb .rrx{font-size:13px;font-weight:700}
   html.inkb #dov .wbtn{min-height:96px}
 }
 @media (prefers-reduced-motion:reduce){html.inkb #dov.open,html.inkb #dov.open .panel,html.inkb #dbody.swap,html.inkb #dov .skel i,html.inkb #dov .skel b{animation:none}}
+/* ink test 25: "Or paste it" box on the Goodreads / StoryGraph import steps */
+html.inkb .orpaste{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+html.inkb .orpaste .h3{margin-top:0}
+html.inkb .orpaste textarea{display:block;width:100%;padding:10px 12px;font-size:16px;border-radius:10px;border:var(--bw,2px) solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;line-height:1.5;resize:vertical}
+html.inkb .orpaste textarea:focus{outline:2px solid var(--brass);outline-offset:1px}
+html.inkb .wnote{margin:0 0 12px;color:var(--muted)}
+
+/* ink test 27: list tabs where the big title was (ink test 29: no underline, shelf tabs) */
+html.inkb .ltabs{display:none}
+html.inkb body.lton .ltabs{display:flex;align-items:flex-end;gap:26px;margin:0;overflow-x:auto;scrollbar-width:none;min-width:0;max-width:100%}
+html.inkb .ltabs::-webkit-scrollbar{display:none}
+html.inkb body.lton:not(.recs) .inkh{display:none!important}
+html.inkb .lt{flex:none;background:none;border:0;padding:0;margin:0;font:400 30px/1.1 var(--dfont,'Anton'),Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#6E6E72;cursor:pointer;white-space:nowrap;max-width:14em;overflow:hidden;text-overflow:ellipsis;transition:color .15s}
+html.inkb .lt:hover{color:#BDBDBD}
+html.inkb .lt.on{color:var(--ink)}
+html.inkb .lt:focus-visible{outline:2px solid var(--ink);outline-offset:4px;border-radius:4px}
+html.inkb .shtab{flex:none;height:44px;padding:0 14px;border-radius:999px;border:var(--bw) solid var(--bob);background:transparent;color:var(--muted);font:700 12px var(--bfont);letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+html.inkb .shtab.on{background:#EDEDED;border-color:#EDEDED;color:#111}
+@media (max-width:700px){html.inkb .shtab{height:40px;padding:0 11px}}
+@media (min-width:701px){html.inkb body.lton .inkhr{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:22px 16px 0}html.inkb body.lton.list .inkhr{margin-bottom:6px}html.inkb body.lton.recs .inkhr{flex-direction:column;align-items:flex-start}}
+@media (max-width:700px){html.inkb body.lton .inkhr{margin:12px 0 2px;padding:0 12px}html.inkb body.lton .ltabs{gap:16px}html.inkb .lt{font-size:18px}html.inkb .lt:focus-visible{outline-offset:2px}
+  html.inkb .ltabs{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);padding-right:20px}}
+
+/* ink test 28: the test copy (b.html only) */
+html.inkb .tcchip{position:absolute;top:1px;right:48px;z-index:3;padding:2px 7px;border:0;border-radius:999px;background:#F2C14E;color:#111;font:800 9.5px/1.3 var(--bfont);letter-spacing:.1em;cursor:pointer}
+html.inkb .tcchip[hidden]{display:none}
+html.inkb .tcov{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,10,11,.97);overflow:auto}
+html.inkb .tcov[hidden]{display:none}
+html.inkb .tcbox{width:100%;max-width:440px;padding:26px 24px;border:var(--bw) solid var(--bob);border-radius:16px;background:#18181A;color:var(--ink);font:400 15.5px/1.5 var(--bfont)}
+html.inkb .tcbox h2{margin:0 0 10px;font:400 30px/1.1 Anton,Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+html.inkb .tcbox p{margin:0 0 12px}
+html.inkb .tcbox .tck{display:inline-block;margin:0 0 10px;padding:2px 9px;border-radius:999px;background:#F2C14E;color:#111;font:800 11px/1.4 var(--bfont);letter-spacing:.12em;text-transform:uppercase}
+html.inkb .tcbox .small{color:var(--muted);font-size:13.5px}
+html.inkb .tcbox a{color:var(--ink)}
+html.inkb .tcbox .pill{min-height:44px;padding:0 20px;font-size:15px}
+html.inkb .tcmsg{min-height:1.4em;color:var(--muted);font-size:14px}
+html.inkb .tcrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 0}
+
+/* ink test 31: small Edit shelves link at the end of the tabs (only on an open shelf) */
+html.inkb .ltedit{flex:none;align-self:center;margin-left:auto;background:none;border:0;padding:8px 0 8px 12px;min-height:36px;color:var(--muted);font:700 11.5px var(--bfont);letter-spacing:.1em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+html.inkb .ltedit:hover{color:var(--ink)}
+@media (min-width:701px){html.inkb .ltedit{margin-left:8px;align-self:flex-end;padding-bottom:6px}}
+@media (max-width:700px){html.inkb .ltedit{align-self:flex-end;margin-left:4px;padding:0 0 3px 4px;min-height:0;font-size:10.5px}}
+
+/* ink test 32: Edit shelves link always at the end of the row, never taller than the tabs */
+@media (min-width:701px){html.inkb .ltedit{min-height:0;padding:0 0 6px 8px}}
+/* ink test 32: Recs is a tab now, so its big title goes too */
+html.inkb body.lton .inkh{display:none!important}
+@media (min-width:701px){html.inkb body.lton.recs .inkhr{flex-direction:row;align-items:flex-end}}
+/* ink test 32: Settings → Shelves, which lists are tabs */
+html.inkb .shbt{margin:12px 0 14px}html.inkb .shbt b{display:block;margin:0 0 8px;font-weight:600}
+html.inkb .shbt div{display:flex;flex-wrap:wrap;gap:8px}html.inkb .shbt small{display:block;margin-top:8px;color:var(--muted);font-size:12.5px}
+/* ink test 33: first row of books in the same spot on every tab */
+@media (max-width:700px){html.inkb body.lton .inkhr{display:flex;align-items:flex-end;gap:10px}html.inkb body.lton .ltabs{flex:1 1 auto}
+  html.inkb .inkhr .availbar{flex:none;padding:0;margin:0 0 1px}html.inkb .inkhr .availbar .small{display:none}html.inkb .inkhr .availbar .seg button{padding:6px 10px;font-size:12px;min-height:32px}}
+html.inkb body.lton .inkhr{flex-wrap:nowrap}html.inkb body.lton .ltabs{flex:1 1 auto;min-width:0}html.inkb .inkhr .availbar{flex:none;flex-wrap:nowrap;white-space:nowrap}
+@media (max-width:700px){html.inkb .inkhr .availbar .seg button{padding:0 9px!important;font-size:11.5px!important;min-height:0!important;height:26px;line-height:22px}}
+@media (min-width:701px){html.inkb .inkhr .availbar .seg button{min-height:0!important;height:34px;padding:0 14px!important}}
+@media (max-width:700px){html.inkb .inkhr .availbar{margin:-7px 0 0}}
+@media (min-width:701px){html.inkb .inkhr .availbar{margin-top:-1px}}
+/* ink test 35: phones: All / Available now ride along in the sliding tab row, right after TO BE READ */
+@media (max-width:700px){html.inkb .ltabs .availbar{flex:none;align-self:flex-end;padding:0;margin:-7px 0 0;flex-wrap:nowrap}html.inkb .ltabs .availbar .small{display:none}
+  html.inkb .ltabs .availbar .seg{gap:4px;flex-wrap:nowrap}html.inkb .ltabs .availbar .seg button{padding:0 9px!important;font-size:11.5px!important;min-height:0!important;height:26px;line-height:22px;white-space:nowrap}}
+/* ink test 36: drag shelves by their grip */
+html.inkb .shgrip{flex:none;width:32px;height:44px;margin-left:-6px;display:grid;place-items:center;background:none;border:0;border-radius:8px;color:var(--muted);cursor:grab;touch-action:none}
+html.inkb .shgrip svg{width:12px;height:20px;fill:currentColor}
+html.inkb .shgrip:hover,html.inkb .shgrip:focus-visible{color:var(--ink);background:var(--panel2);outline:none}
+html.inkb .shl.shsort .shr{transition:transform .18s ease}
+html.inkb .shl.shsort .shr.shdrag{transition:none;position:relative;z-index:2;background:var(--panel);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+html.inkb .shl.shsort,html.inkb .shl.shsort *{cursor:grabbing;user-select:none}
+/* ink test 37: Recs titles above each row again, no blurbs (Awards keeps its own text) */
+html.inkb body.recs .rsec:not(#raw)>.cdesc,html.inkb body.recs .rrd{display:none}
+/* ink test 38: built-in tabs in the same grip list */
+html.inkb .shbn{display:flex;align-items:center;height:44px;padding:0 12px;font:400 20px/1 var(--dfont,'Anton'),Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+html.inkb .shph{visibility:hidden;border-color:transparent!important}
+@media (max-width:700px){html.inkb .shbn{height:40px;font-size:18px}}
 
 </style>
 <script>
@@ -1554,7 +1630,9 @@ function filtered(QQ, BASE){
 const COLS = [['date','Read'],['title','Title'],['author','Author'],['score','Rating'],['pages','Pages',1],['year','Published',1]];
 const COLSR = [['added','Added'],['title','Title'],['author','Author'],['pages','Pages',1],['year','Published',1]];
 const COLSN = [['added','Added'],['title','Title'],['author','Author'],['match','Likely'],['pages','Pages',1],['year','Published',1]];
-function setSorts(){ $('sort').innerHTML = (TAB === 'next' ? SORTSN : TAB === 'now' ? SORTSR : SORTS).map(s => '<option value="' + s[0] + '|' + s[1] + '">' + s[2] + '</option>').join(''); }
+function setSorts(){ const lb = TAB === 'next' && SITE.mine && !!libby(); if (!lb) AVAIL = false;
+  $('sort').innerHTML = (TAB === 'next' ? SORTSN : TAB === 'now' ? SORTSR : SORTS).map(s => '<option value="' + s[0] + '|' + s[1] + '">' + (AVAIL ? '📚 ' : '') + s[2] + '</option>').join('')
+    + (lb ? '<optgroup label="Libby"><option value="av|0">' + (AVAIL ? 'Show all my TBR' : '📚 Available now at Libby') + '</option></optgroup>' : ''); }
 /* To Be Read release dates: from Google Books (the earliest edition with the same title), kept on this device (sl_reld) for a week if the book is still to come, a month if not.
    A Published year in the sheet that is already past means it's out, whatever the lookup says. */
 const RELD = (() => { try { return JSON.parse(localStorage.getItem('sl_reld') || '{}') || {}; } catch (e) { return {}; } })();
@@ -1578,14 +1656,14 @@ function relLook(){
 /* ink test 10: Shelves. A shelf is a saved search (#beach, an author, a word) over all your books, TBR included. It fills itself.
    Owner only. Saved as JSON on the Settings tab ("Shelves"): {"on":1,"l":[{"n":"Beach reads","q":"#beach"}]}. */
 let SHELF = null;
-function shGet(){ try { const o = JSON.parse(SITE.shelves || '{}') || {}; return { on: o.on !== 0, l: Array.isArray(o.l) ? o.l.filter(x => x && x.q && x.n) : [] }; } catch (e) { return { on: true, l: [] }; } }
+function shGet(){ try { const o = JSON.parse(SITE.shelves || '{}') || {}; return { on: o.on !== 0, l: Array.isArray(o.l) ? o.l.filter(x => x && x.q && x.n) : [], h: Array.isArray(o.h) ? o.h.filter(x => typeof x === 'string') : [], o: Array.isArray(o.o) ? o.o.filter(x => typeof x === 'string') : [] }; } catch (e) { return { on: true, l: [], h: [] }; } }
 const shOn = () => !!(SITE.mine && SITE.id && shGet().on);
 const shBase = () => ALL.filter(b => !b.gone);
 const shBooks = x => filtered(x.q, shBase());
 const shPretty = q => { q = q.trim().replace(/^#/, ''); return q.charAt(0).toUpperCase() + q.slice(1); };
 function shRedraw(){ if (SHELF) { const m = shOn() && shGet().l.find(x => x.q === SHELF.q); SHELF = m || null; } skipRedraw(); render(); setBarH(); }
 async function shSave(o, msg){
-  const v = JSON.stringify({ on: o.on ? 1 : 0, l: o.l.map(x => ({ n: x.n, q: x.q })) }), was = SITE.shelves;
+  const v = JSON.stringify(Object.assign({ on: o.on ? 1 : 0, l: o.l.map(x => x.p ? { n: x.n, q: x.q, p: 1 } : { n: x.n, q: x.q }) }, o.h && o.h.length ? { h: o.h } : {}, o.o && o.o.length ? { o: o.o } : {})), was = SITE.shelves;
   SITE.shelves = v; shRedraw();
   if (!navigator.onLine) { SITE.shelves = was; shRedraw(); toast('You’re offline. Changes need a connection.'); return false; }
   try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.setSetting(SITE.id, 'shelves', v); toast(msg || 'Saved'); return true; }
@@ -1596,7 +1674,7 @@ function shOpen(i){ const x = shGet().l[i]; if (!x) return;
   SHELF = x; listLimit = 200; render(); setBarH(); scrollTo(0, 0); }
 function shBar(){
   const el = $('shbar'); if (!el) return; let h = '';
-  if (SHELF) h = '<span>Saved search for “' + esc(SHELF.q) + '”. It fills itself.</span><button class="pill" id="shedit">Edit shelves</button>';
+  if (SHELF) h = '';
   else if (shOn() && TAB !== 'recs' && query.trim()) { const q = query.trim(), L = shGet().l, have = L.find(x => x.q.toLowerCase() === q.toLowerCase());
     if (have) h = '<span>This search is your <b>' + esc(have.n) + '</b> shelf.</span><button class="pill" data-shopen="' + L.indexOf(have) + '">Open shelf</button>';
     else { const n = shBooks({ q }).length; if (n) h = '<span><b>' + fmt(n) + (n === 1 ? ' book' : ' books') + '</b> match “' + esc(q) + '”. Keep this as a shelf?</span><button class="pill hot" id="shadd">Save as shelf</button>'; } }
@@ -1608,38 +1686,70 @@ document.addEventListener('click', async e => {
   if (!e.target.closest('#shadd')) return;
   const q = query.trim(); if (!q) return;
   const p = lAsk('Save as shelf', '<label class="shlbl" for="shname">Name</label><input id="shname" class="shn" maxlength="40" value="' + esc(shPretty(q)) + '" autocomplete="off">'
+    + (shGet().l.filter(y => y.p).length < SHTABS ? '<label class="tick" style="margin-top:12px"><input type="checkbox" id="shpin" checked><span>Show it as a tab on the main page</span></label>' : '')
     + '<p class="small" style="margin:10px 0 0">It holds every book that matches “' + esc(q) + '”, now and later, your TBR included. Find it in the ☰ menu under Shelves.</p>', [['no', 'Cancel'], ['ok', 'Save', 'hot']]);
   const inp = $('shname'); if (inp) { setTimeout(() => { inp.focus(); inp.select(); }, 60); inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); const b = $('lpa').querySelector('[data-lp=ok]'); if (b) b.click(); } }; }
   if (await p !== 'ok') return;
-  const n = (($('shname') || {}).value || '').trim() || shPretty(q), o = shGet(); o.l.push({ n, q }); o.on = true;
+  const n = (($('shname') || {}).value || '').trim() || shPretty(q), pin = !!($('shpin') && $('shpin').checked), o = shGet(); o.l.push(pin ? { n, q, p: 1 } : { n, q }); o.on = true;
   if (await shSave(o, '“' + n + '” added to your shelves')) shOpen(o.l.length - 1);
 });
+/* ink test 38 (Daniel: "let the user reorder all the shelves with the grip. Read, Reading, etc."): one list of every tab,
+   Read / Reading / To Be Read / Recs and the shelves, in tab order. Grip to reorder, "Tab" to show/hide on the main page.
+   Order kept in the Shelves setting as "o": ["read","now","s:#beach",…] (s: + the shelf's search). */
+const SHB = [['read', 'Read'], ['now', 'Reading'], ['next', 'To Be Read'], ['recs', 'Recs']];
+function shOrder(o){ const all = SHB.map(([k]) => k).concat(o.l.map(x => 's:' + x.q)), seen = new Set(), out = [];
+  (Array.isArray(o.o) ? o.o : []).concat(all).forEach(k => { if (all.includes(k) && !seen.has(k)) { seen.add(k); out.push(k); } }); return out; }
+const gripSvg = '<svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg>';
 function shSetHtml(){
-  const o = shGet();
-  return sfold('shelves', 'Shelves', '<p class="small" style="margin:0 0 8px">A shelf is a saved search, like #beach or an author. It fills itself as you add books. To make one, search, then tap “Save as shelf”. Saved to your spreadsheet. Your books aren’t changed.</p>'
-    + '<label class="tick"><input type="checkbox" id="shon"' + (o.on ? ' checked' : '') + '><span>Show shelves in the ☰ menu</span></label>'
-    + (o.l.length ? '<div class="shl">' + o.l.map((x, i) => '<div class="shr"><div class="shg"><input class="shn" data-shren="' + i + '" value="' + esc(x.n) + '" maxlength="40" aria-label="Shelf name"><small>Search: ' + esc(x.q) + ' · ' + (n => fmt(n) + (n === 1 ? ' book' : ' books'))(shBooks(x).length) + '</small></div>'
-      + '<button class="shmb" data-shup="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move up">↑</button><button class="shmb" data-shdn="' + i + '"' + (i < o.l.length - 1 ? '' : ' disabled') + ' aria-label="Move down">↓</button><button class="shmb" data-shdel="' + i + '" aria-label="Delete shelf">×</button></div>').join('') + '</div>'
-      : '<p class="small" style="margin:8px 0 0">No shelves yet.</p>'), 'shsec', o.l.length ? fmt(o.l.length) : '');
+  const o = shGet(), ord = shOrder(o);
+  const row = (k, n) => { const b = SHB.find(x => x[0] === k);
+    if (b) { const on = !o.h.includes(k); return '<div class="shr shbi" data-shkey="' + k + '"><button type="button" class="shgrip" data-shgrip="' + n + '" aria-label="Move ' + b[1] + ' (drag, or use the arrow keys)">' + gripSvg + '</button><div class="shg"><span class="shbn">' + b[1] + '</span></div>'
+      + '<button class="shtab' + (on ? ' on' : '') + '" data-shbt="' + k + '" aria-pressed="' + on + '" title="Show as a tab on the main page">Tab</button><span class="shmb shph" aria-hidden="true"></span></div>'; }
+    const i = o.l.findIndex(x => 's:' + x.q === k), x = o.l[i];
+    return '<div class="shr" data-shkey="' + esc(k) + '"><button type="button" class="shgrip" data-shgrip="' + n + '" aria-label="Move ' + esc(x.n) + ' (drag, or use the arrow keys)">' + gripSvg + '</button><div class="shg"><input class="shn" data-shren="' + i + '" value="' + esc(x.n) + '" maxlength="40" aria-label="Shelf name"><small>Search: ' + esc(x.q) + ' · ' + (c => fmt(c) + (c === 1 ? ' book' : ' books'))(shBooks(x).length) + '</small></div>'
+      + '<button class="shtab' + (x.p ? ' on' : '') + '" data-shtab="' + i + '" aria-pressed="' + !!x.p + '" title="Show as a tab on the main page">Tab</button><button class="shmb" data-shdel="' + i + '" aria-label="Delete shelf">×</button></div>'; };
+  return sfold('shelves', 'Tabs & shelves', '<p class="small" style="margin:0 0 8px">Drag ⋮⋮ to change the order of the tabs. “Tab” shows it on the main page; everything is always in the ☰ menu. A shelf is a saved search, like #beach or an author: search, then tap “Save as shelf”. Saved to your spreadsheet. Your books aren’t changed.</p>'
+    + '<div class="shl">' + ord.map(row).join('') + '</div>'
+    + (o.l.length ? '' : '<p class="small" style="margin:8px 0 0">No shelves yet.</p>')
+    + '<label class="tick" style="margin-top:12px"><input type="checkbox" id="shon"' + (o.on ? ' checked' : '') + '><span>Show shelves in the ☰ menu</span></label>', 'shsec', o.l.length ? fmt(o.l.length) + (o.l.length === 1 ? ' shelf' : ' shelves') : '');
 }
 function bindShelves(){
   const sec = $('shsec'); if (!sec) return; const box = sec.parentElement;
   const on = box.querySelector('#shon'); if (on) on.onchange = () => { const o = shGet(); o.on = on.checked; shSave(o); };
+  box.querySelectorAll('[data-shbt]').forEach(b => b.onclick = () => { const o = shGet(), k = b.dataset.shbt, n = SHB.find(x => x[0] === k)[1];
+    o.h = o.h.includes(k) ? o.h.filter(x => x !== k) : o.h.concat(k); shSave(o, o.h.includes(k) ? n + ' is off the tabs (still in the ☰ menu)' : n + ' is a tab again'); });
   box.querySelectorAll('[data-shren]').forEach(inp => { inp.onchange = () => { const o = shGet(), x = o.l[+inp.dataset.shren], n = inp.value.trim(); if (!x || !n || n === x.n) { inp.value = x ? x.n : ''; return; } x.n = n; shSave(o); };
     inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); } }; });
-  box.querySelectorAll('[data-shup],[data-shdn]').forEach(b => b.onclick = () => { const o = shGet(), up = b.dataset.shup !== undefined, i = +(up ? b.dataset.shup : b.dataset.shdn), j = up ? i - 1 : i + 1;
-    if (j < 0 || j >= o.l.length) return; [o.l[i], o.l[j]] = [o.l[j], o.l[i]]; shSave(o); });
+  box.querySelectorAll('[data-shtab]').forEach(b => b.onclick = () => { const o = shGet(), x = o.l[+b.dataset.shtab]; if (!x) return;
+    x.p = x.p ? 0 : 1; shSave(o, x.p ? '“' + x.n + '” is now a tab' : '“' + x.n + '” is off the tabs (still in the ☰ menu)'); });
+  const shMove = (i, j) => { const o = shGet(), ord = shOrder(o); if (i === j || j < 0 || j >= ord.length) return false; const [k] = ord.splice(i, 1); ord.splice(j, 0, k); o.o = ord;
+    const b = SHB.find(x => x[0] === k), s = o.l.find(x => 's:' + x.q === k); shSave(o, 'Moved “' + (b ? b[1] : s ? s.n : '') + '”'); return true; };
+  box.querySelectorAll('[data-shgrip]').forEach(g => {
+    g.onkeydown = ev => { const i = +g.dataset.shgrip; if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); const j = i + (ev.key === 'ArrowUp' ? -1 : 1);
+      if (shMove(i, j)) setTimeout(() => { const n = document.querySelector('[data-shgrip="' + j + '"]'); if (n) n.focus(); }, 60); } };
+    g.onpointerdown = ev => { if (ev.button) return; ev.preventDefault(); const list = g.closest('.shl'), rows = [...list.querySelectorAll('.shr')], i = +g.dataset.shgrip, me = rows[i];
+      const R = rows.map(r => r.getBoundingClientRect()), y0 = ev.clientY; let to = i;
+      g.setPointerCapture(ev.pointerId); me.classList.add('shdrag'); list.classList.add('shsort');
+      const mv = e => { const dy = Math.max(R[0].top - R[i].top, Math.min(R[R.length - 1].bottom - R[i].bottom, e.clientY - y0)); me.style.transform = 'translateY(' + dy + 'px)';
+        const mid = (R[i].top + R[i].bottom) / 2 + dy; to = i; R.forEach((r, k) => { if (k < i && mid < (r.top + r.bottom) / 2) to = Math.min(to, k); if (k > i && mid > (r.top + r.bottom) / 2) to = Math.max(to, k); });
+        const h = R[i].height + (R.length > 1 ? (i ? R[i].top - R[i - 1].bottom : R[1].top - R[0].bottom) : 0);
+        rows.forEach((r, k) => { if (r === me) return; r.style.transform = k > i && k <= to ? 'translateY(' + -h + 'px)' : k < i && k >= to ? 'translateY(' + h + 'px)' : ''; }); };
+      const up = () => { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+        list.classList.remove('shsort'); me.classList.remove('shdrag'); rows.forEach(r => { r.style.transform = ''; }); shMove(i, to); };
+      g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up); };
+  });
   box.querySelectorAll('[data-shdel]').forEach(b => b.onclick = async () => { const o = shGet(), x = o.l[+b.dataset.shdel]; if (!x) return;
     if (await lAsk('Delete “' + x.n + '”?', '<p>Only the shelf goes. Your books and their #tags stay as they are.</p>', [['no', 'Cancel'], ['del', 'Delete', 'dgr']]) !== 'del') return;
     o.l = o.l.filter(y => y !== x); shSave(o, 'Shelf deleted. Your books are untouched.'); });
 }
 const inkAvMQ = matchMedia('(min-width:701px)');
-function inkAvMove(){ const a = $('availbar'), r = $('inkhr'); if (!a || !r) return; if (inkAvMQ.matches) { if (a.parentElement !== r) r.append(a); } else if (a.parentElement === r) $('qtags').after(a); }
+function inkAvMove(){ const a = $('availbar'), r = $('inkhr'), t = $('ltabs'); if (!a || !r) return; const nx = t && t.querySelector('[data-ltt=next]');
+  if (!inkAvMQ.matches && nx) { if (nx.nextSibling !== a) nx.after(a); } else if (a.parentElement !== r) r.append(a); }
 inkAvMove(); inkAvMQ.addEventListener('change', inkAvMove);
 function render(){
   MS = null;
   const rc = TAB === 'recs'; document.body.classList.toggle('recs', rc); $('sort').hidden = rc;
-  if (rc) { $('asec').hidden = true; awNote(); shBar(); shown = []; $('count').textContent = ''; if (!$('rgen')) $('grid').innerHTML = recsHtml(); loadRecs(); bUpd(); return; }
+  if (rc) { $('asec').hidden = true; $('availbar').hidden = true; awNote(); shBar(); shown = []; $('count').textContent = ''; if (!$('rgen')) $('grid').innerHTML = recsHtml(); loadRecs(); bUpd(); return; }
   if (awOn()) awLoad();
   shown = filtered(); availBar(); awNote(); shBar();
   const nx = TAB === 'next', nw = TAB === 'now', cols = nx ? COLSN : nw ? COLSR : COLS, bare = !SHELF && !query.trim() && !(nx && AVAIL);
@@ -1648,15 +1758,12 @@ function render(){
   $('sort').value = sortKey + '|' + sortDir;
   if (!LIST){
     let pre = '', post = '';
-    if (TAB === 'read' && bare && phoneMQ.matches) pre += nowStrip();
     if (nx && bare){
-      if (SITE.mine) pre += '<button class="tile plustile" id="plustile" aria-label="Add a book"><div class="cov"><b>+</b>Add a book</div></button>';
     }
     const none = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (nx && AVAIL && !query.trim() ? (availTodo().length && libaOn() ? 'Checking your library…' : 'Nothing on your TBR is available right now.') : !bare ? 'No books match that search.' : nx ? 'Nothing on your TBR yet.' : nw ? 'Not reading anything right now.' + (SITE.mine ? ' Open a TBR book and tap “Start reading”, or tap “+ Add a book”.' : '') : 'No books read yet.') + '</p>';
     let G = shown;
     if (nx && bare) { relLook(); const soon = shown.filter(isSoon);
       if (soon.length) { const rd = b => relDate(b); soon.sort((a, b) => rd(a) < rd(b) ? -1 : rd(a) > rd(b) ? 1 : 0); G = shown.filter(b => !isSoon(b));
-        pre = '<h3 class="tbrh">Out now <span>' + fmt(G.length) + '</span></h3>' + pre;
         post = '<h3 class="tbrh">Coming soon <span>' + fmt(soon.length) + '</span></h3>' + soon.map(b => tile(b).replace('<div class="cov">', '<div class="cov"><span class="reld">' + esc(relFmt(rd(b))) + '</span>')).join('') + post; } }
     $('grid').innerHTML = pre + (G.length ? G.map(tile).join('') : ((pre || post) && bare ? '' : none)) + post;
     $('grid').querySelectorAll('.tile[data-b],.nrc[data-b]').forEach(t => io.observe(t));
@@ -2953,8 +3060,11 @@ function importPanel(){
   $('dbody').querySelectorAll('[data-imp]').forEach(o => o.onclick = () => {
     const k = o.dataset.imp; $('dbody').querySelectorAll('[data-imp]').forEach(x => x.classList.toggle('on', x === o));
     $('imphow').innerHTML = k === 'list' ? '<label class="fld">One book per line<textarea id="imppaste" rows="7" placeholder="Project Hail Mary by Andy Weir&#10;The Hobbit by J.R.R. Tolkien"></textarea></label><button class="pill hot" id="impgo">Check my list</button>'
-      : '<div class="how"><div class="h3" style="margin-top:0">How to get your file</div>' + S[k][2] + '<label class="filebtn">Choose file' + (k === 'libby' ? 's' : '') + '<input type="file" id="impfile" accept=".csv,.json,text/csv,application/json,text/plain"' + (k === 'libby' ? ' multiple' : '') + '></label><span class="small" id="impname"></span></div>';
-    if ($('impgo')) $('impgo').onclick = () => { const r = ShelfImport.importText($('imppaste').value, 'list'); r.books.length ? impCheck(r) : toast('Type at least one title.'); };
+      : '<div class="how"><div class="h3" style="margin-top:0">How to get your file</div>' + S[k][2] + '<label class="filebtn">Choose file' + (k === 'libby' ? 's' : '') + '<input type="file" id="impfile" accept=".csv,.json,text/csv,application/json,text/plain"' + (k === 'libby' ? ' multiple' : '') + '></label><span class="small" id="impname"></span>'
+      + (SS().pasteBox && SS().pasteBox(k, 'imppaste') ? SS().pasteBox(k, 'imppaste') + '<button class="pill hot" id="impgo" style="margin-top:10px">Check my list</button>' : '') + '</div>';
+    if ($('impgo')) $('impgo').onclick = () => { const t = $('imppaste').value, r = ShelfImport.importText(t, 'list');
+      if (k !== 'list') { const bad = SS().pasteBad ? SS().pasteBad(r, k, t) : ''; if (bad) { toast(bad); return; } r.books = ShelfImport.dedupe(r.books); impCheck(r); return; }
+      r.books.length ? impCheck(r) : toast('Type at least one title.'); };
     if ($('impfile') && k === 'libby') $('impfile').onchange = e => libbyFiles([...e.target.files]);
     else if ($('impfile')) $('impfile').onchange = e => { const f = e.target.files[0]; if (!f) return; $('impname').textContent = 'Reading ' + f.name + '…';
       const rd = new FileReader(); rd.onload = () => { const r = ShelfImport.importText(String(rd.result)); if (!r.books.length) { $('impname').textContent = r.kind === 'libby' ? 'That Libby file has no borrowed books in it. Is your Timeline filtered?' : 'Couldn’t find any books in that file. Is it the export file?'; return; } r.books = ShelfImport.dedupe(r.books); impCheck(r); };
@@ -3516,7 +3626,7 @@ function libaPump(){
 /* "Available now" filter above the TBR list */
 const availTodo = () => WANT.filter(b => !libaGet(b));
 function availBar(){
-  const el = $('availbar'), on = TAB === 'next' && SITE.mine && !!libby(); el.hidden = !on; if (!on) return;
+  const el = $('availbar'), on = false; el.hidden = true; if (!on) return;
   const left = AVAIL ? availTodo().length : 0;
   el.innerHTML = '<div class="seg"><button type="button" data-av="0" class="' + (AVAIL ? '' : 'on') + '" aria-pressed="' + !AVAIL + '">All</button><button type="button" data-av="1" class="' + (AVAIL ? 'on' : '') + '" aria-pressed="' + AVAIL + '">📚 Available now</button></div>'
     + '<span class="small">' + (AVAIL ? (left && libaOn() ? 'Checking Libby… ' + fmt(WANT.length - left) + ' of ' + fmt(WANT.length) : !libaOn() ? 'Couldn’t reach Libby right now.' : 'At ' + esc(libby().n)) : 'At ' + esc(libby().n)) + '</span>';
@@ -3618,7 +3728,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '47';
+const VERSION = '48';
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -3855,7 +3965,7 @@ function setBarH(){ fitTabs(); document.documentElement.style.setProperty('--bar
 function setView(l){ LIST = l; if (!l) LEDIT = false; store.set('sl_view', l); document.body.classList.toggle('list', l); $('viewbtn').textContent = l ? 'Gallery' : 'List Mode'; $('mview').textContent = l ? 'Gallery' : 'List mode'; listLimit = 200; render(); setBarH(); }
 
 setSorts();
-$('sort').onchange = e => { const p = e.target.value.split('|'); sortKey = p[0]; sortDir = Number(p[1]); render(); };
+$('sort').onchange = e => { const p = e.target.value.split('|'); if (p[0] === 'av') { AVAIL = !AVAIL; listLimit = 200; setSorts(); $('sort').value = sortKey + '|' + sortDir; render(); toast(AVAIL ? 'Showing books available now at Libby' : 'Showing all your TBR'); return; } sortKey = p[0]; sortDir = Number(p[1]); render(); };
 let qT = 0; $('q').oninput = e => { $('qx').hidden = !e.target.value; qTags(); clearTimeout(qT); qT = setTimeout(() => { query = e.target.value; listLimit = 200; if (TAB === 'recs') loadRecs(); else render(); }, 150); };
 $('qx').onclick = () => { $('q').value = ''; $('qx').hidden = true; query = ''; qTags(); listLimit = 200; if (TAB === 'recs') loadRecs(); else render(); $('q').focus(); };
 $('qtags').addEventListener('pointerdown', e => { if (e.target.closest('[data-qt]')) e.preventDefault(); });
@@ -4174,7 +4284,37 @@ function bUpd(){
   else if (TAB === 'read' && !SHELF && !query.trim()) { const y = String(new Date().getFullYear()), n = BOOKS.filter(b => b.st !== 'Reading' && String(b.d || '').slice(0, 4) === y).length; if (n) sub += ' · ' + fmt(n) + ' this year'; }
   $('btsub').textContent = sub || ' ';
   if (document.body.classList.contains('bdo')) bdFill();
+  ltFill();
 }
+/* ink test 27: list tabs. ink test 29: no Shelves tab; each shelf picked in Edit shelves ("Tab", up to 3) gets its own tab */
+const SHTABS = 99;   // ink test 32: no real cap (Daniel: as many as they want, the row drags sideways)
+function ltFill(){
+  const el = $('ltabs'); if (!el) return;
+  const HT = SITE.mine ? shGet().h : [], T = cycTabs().filter(x => !HT.includes(x.dataset.tab)), SL = shOn() ? shGet().l : [];
+  let h = T.map(x => { const on = x.dataset.tab === TAB && !SHELF; return '<button type="button" class="lt' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-ltt="' + x.dataset.tab + '">' + esc(x.dataset.tab === 'recs' ? 'Recs' : menuName(x)) + '</button>'; }).join('');
+  h += SL.map((x, i) => [x, i]).filter(([x]) => x.p).map(([x, i]) => { const on = !!SHELF && SHELF.q === x.q; return '<button type="button" class="lt' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-ltsh="' + i + '">' + esc(x.n) + '</button>'; }).join('');
+  if (shOn()) h += '<button type="button" class="ltedit" data-ltedit="1">' + (SL.length ? 'Edit shelves' : '+ Shelf') + '</button>';
+  const keep = el.scrollLeft;
+  if ($('availbar') && $('availbar').parentElement === el) $('inkhr').append($('availbar'));
+  el.innerHTML = h; document.body.classList.toggle('lton', !!h);
+  { const o = shGet(), ord = shOrder(o), key = b => b.dataset.ltt || (b.dataset.ltsh !== undefined ? 's:' + (o.l[+b.dataset.ltsh] || {}).q : '');
+    [...el.querySelectorAll('.lt')].map(b => [ord.indexOf(key(b)), b]).sort((a, b) => a[0] - b[0]).forEach(([, b]) => el.insertBefore(b, el.querySelector('.ltedit'))); }
+  if (typeof inkAvMove === 'function') inkAvMove();
+  /* ink test 32: the row stays where it was; it only slides (smoothly) if the tab you picked is cut off */
+  el.scrollLeft = keep; const a = el.querySelector('.lt.on'); if (a && el.scrollWidth > el.clientWidth) { const r = a.getBoundingClientRect(), R = el.getBoundingClientRect(); const d = r.right > R.right - 24 ? r.right - R.right + 32 : r.left < R.left ? r.left - R.left - 12 : 0; if (d) el.scrollBy({ left: d, behavior: RMQ.matches ? 'auto' : 'smooth' }); }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-ltt]'); if (t) { const k = t.dataset.ltt; if (k !== TAB || SHELF) selectTab(k); return; }
+  const sh = e.target.closest('[data-ltsh]'); if (sh) { shOpen(+sh.dataset.ltsh); return; }
+  if (e.target.closest('[data-ltedit]')) goSet('shelves', 'shsec');
+});
+/* ink test 32: PC: drag the tab row sideways with the mouse (a drag doesn't open a tab), and the mouse wheel slides it */
+(() => { let D = null, moved = false; const el = $('ltabs');
+  el.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0 || el.scrollWidth <= el.clientWidth) return; D = { x: e.clientX, l: el.scrollLeft }; moved = false; });
+  addEventListener('pointermove', e => { if (!D) return; const dx = e.clientX - D.x; if (!moved && Math.abs(dx) < 6) return; moved = true; el.scrollLeft = D.l - dx; });
+  addEventListener('pointerup', () => { if (D && moved) { const stop = ev => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => removeEventListener('click', stop, true), 50); } D = null; });
+  el.addEventListener('wheel', e => { if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; el.scrollLeft += e.deltaY; e.preventDefault(); }, { passive: false });
+})();
 function bdFill(){
   $('bdtabs').innerHTML = cycTabs().map(x => '<button class="bdi' + (x.dataset.tab === TAB && !SHELF ? ' on' : '') + '" data-bdt="' + x.dataset.tab + '"' + (x.dataset.tab === TAB && !SHELF ? ' aria-current="page"' : '') + '><span>' + esc(menuName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join('');
   const SL = shOn() ? shGet().l : [];
@@ -4240,7 +4380,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '47', VJSON = 'version.json';
+const BUILD = '48', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -4571,8 +4711,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=47"></script>
-<script src="js/data.js?v=47"></script>
-<script src="js/games.js?v=47"></script>
-<script src="js/setup.js?v=47"></script>
+<script src="js/import.js?v=48"></script>
+<script src="js/data.js?v=48"></script>
+<script src="js/games.js?v=48"></script>
+<script src="js/setup.js?v=48"></script>
 </body></html>

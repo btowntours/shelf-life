@@ -104,14 +104,38 @@
     if (DEV.ios) return '<p class="small" style="margin-top:0"><b>Steps for iPhone.</b> These are for Safari. A computer is quicker if you have one handy.</p><ol>'
       + '<li>Open ' + link + '. It opens in a new tab. Sign in if it asks.<br><small>If the Goodreads app opens instead, come back here, tap <button class="link" data-copy="' + GR_URL + '">Copy address</button>, and paste it into Safari’s address bar. A typed address always stays in Safari.</small></li>'
       + '<li>If you don’t see an <b>Export Library</b> button, tap the page menu at the left of the address bar (<b>aA</b>, or <b>•••</b> on newer iPhones) and choose <b>Request Desktop Website</b>.</li>'
-      + '<li>Tap <b>Export Library</b>. A big library can take a minute: wait for a dated link (“Your export from …”) to appear, then tap it. When Safari asks, tap <b>Download</b>.</li>'
-      + '<li>Come back to this tab and tap <b>Choose file</b> below, then <b>Choose File</b> (or <b>Browse</b>), open <b>Downloads</b>, and pick <b>goodreads_library_export.csv</b>.</li></ol>';
-    if (DEV.android) return '<ol><li>Open <a href="https://www.goodreads.com/review/import" target="_blank" rel="noopener">Goodreads’ Import and export page</a>. It opens in a new tab, so this page stays put. Sign in if it asks.</li><li>If the Goodreads app opens instead of your browser, its download link won’t work. Open the page in a private (Incognito) tab, which keeps it in the browser, or use a computer. If you don’t see an <b>Export Library</b> button, turn on <b>Desktop site</b> in the browser menu (⋮).</li><li><small><b>Tip:</b> on many Android phones you can long-press that link and open it in split screen, so you can export and come back here without switching apps.</small></li><li>Tap <b>Export Library</b>. A big library can take a minute: wait for a dated link (“Your export from …”) to appear, then tap it to save the file.</li><li>Come back to this tab and pick the file below. It’s usually in Downloads, named goodreads_library_export.csv.</li></ol>';
+      + '<li>Tap <b>Export Library</b>. A big library can take a minute: wait for a dated link (“Your export from …”) to appear, then tap it. When Safari asks, tap <b>Download</b>.<br><small>If it opens a page full of text and commas instead, that’s your list. Use the paste box at the bottom of these steps.</small></li>'
+      + '<li>Come back to this tab and tap <b>Choose file</b> below, then <b>Choose File</b> (or <b>Browse</b>), open <b>Downloads</b>, and pick <b>goodreads_library_export.csv</b>.<br><small><b>Can’t find it?</b> In that file window, type <b>goodreads</b> in the <b>Search</b> box at the top. Or in Safari, tap the <b>↓</b> (or <b>aA</b>) at the left of the address bar, then <b>Downloads</b>, to see where it went. It’s also in the <b>Files</b> app under <b>Browse → iCloud Drive → Downloads</b> (or <b>On My iPhone → Downloads</b>).</small></li></ol>';
+    if (DEV.android) return '<ol><li>Open <a href="https://www.goodreads.com/review/import" target="_blank" rel="noopener">Goodreads’ Import and export page</a>. It opens in a new tab, so this page stays put. Sign in if it asks.</li><li>If the Goodreads app opens instead of your browser, its download link won’t work. Open the page in a private (Incognito) tab, which keeps it in the browser, or use a computer. If you don’t see an <b>Export Library</b> button, turn on <b>Desktop site</b> in the browser menu (⋮).</li><li><small><b>Tip:</b> on many Android phones you can long-press that link and open it in split screen, so you can export and come back here without switching apps.</small></li><li>Tap <b>Export Library</b>. A big library can take a minute: wait for a dated link (“Your export from …”) to appear, then tap it to save the file. If it opens a page full of text and commas instead, that’s your list: use the paste box at the bottom of these steps.</li><li>Come back to this tab and pick the file below. It’s usually in Downloads, named goodreads_library_export.csv.<br><small><b>Can’t find it?</b> In the file window, tap ☰ and pick <b>Downloads</b>, or tap the search icon and type <b>goodreads</b>. Your browser’s menu (⋮) → <b>Downloads</b> shows it too.</small></li></ol>';
     return '<ol><li>Open ' + link + '. It opens in a new tab, so this page stays put. Sign in if it asks.</li>'
       + '<li>Click <b>Export Library</b>. A big library can take a minute: wait for a dated link (“Your export from …”) to appear, then click it to save the file.</li>'
-      + '<li>Come back to this tab and pick the file below. It’s usually in Downloads, named goodreads_library_export.csv.</li></ol>'
+      + '<li>Come back to this tab and pick the file below. It’s usually in Downloads, named goodreads_library_export.csv.<br><small><b>Can’t find it?</b> Your browser’s downloads list shows it: press <b>Ctrl+J</b> (<b>⌥⌘L</b> in Safari on a Mac). Or type <b>goodreads</b> in the search box of the file window.</small></li></ol>'
       + '<p class="small"><b>On a phone?</b> Open this page on the phone and these steps change to match it.</p>';
   })();
+
+  /* ink test 25: when Goodreads (or StoryGraph) shows the export as a page of text, paste it */
+  const PASTEY = { goodreads: 1, storygraph: 1 };
+  const pasteBox = (k, id, val) => !PASTEY[k] ? '' : '<div class="orpaste"><div class="h3">Or paste it</div><p class="small" style="margin-top:0"><b>Got a page full of text instead of a file?</b> That’s your list. '
+    + (DEV.ios || DEV.android ? 'Press and hold on the text, tap <b>Select All</b>, then <b>Copy</b>.' : 'Click in it, press <b>Ctrl+A</b> (<b>⌘A</b> on a Mac), then <b>Ctrl+C</b> (<b>⌘C</b>).')
+    + ' Come back here and paste it into this box.</p><textarea id="' + id + '" rows="4" placeholder="Paste here" aria-label="Paste your ' + SOURCES[k][0] + ' list">' + esc(val || '') + '</textarea></div>';
+  const pasteBad = (r, k, text) => !String(text || '').trim() ? 'Pick your file, or paste your list into the box first.'
+    : PASTEY[k] && r.kind !== k ? 'That doesn’t look like the ' + SOURCES[k][0] + ' export. ' + (k === 'goodreads' ? 'It starts with “Book Id,Title,Author”. ' : '') + 'Copy the whole page, from the very top. To bring in a plain list of titles instead, pick Paste a list.'
+    : !r.books.length ? 'Couldn’t find any books in that.' : '';
+
+  /* ink test 25: remember where the setup was, so a trip to Goodreads (or a reload) doesn't start over */
+  const WIZ_KEEP = 3 * 864e5;
+  function saveWiz() {
+    if (W.step === 'done') { store.set('sl_wiz', null); return; }
+    if (!['you', 'books', 'check'].includes(W.step)) return;
+    const p = String(W.paste || '');
+    store.set('sl_wiz', { t: Date.now(), step: W.step === 'check' ? 'books' : W.step, site: W.site, source: W.source, returning: !!W.returning, wantToo: W.wantToo, paste: p.length < 1.5e6 ? p : '' });
+  }
+  function resumeWiz() {
+    const w = store.get('sl_wiz', null);
+    if (!w || !w.step || Date.now() - (w.t || 0) > WIZ_KEEP) { store.set('sl_wiz', null); return false; }
+    Object.assign(W.site, w.site || {}); W.source = w.source || ''; W.returning = !!w.returning; W.paste = w.paste || ''; if (w.wantToo === false) W.wantToo = false;
+    W.note = 'Picked up where you left off.'; wizard(w.step); return true;
+  }
 
   /* ---------- welcome ---------- */
   function landing() {
@@ -127,21 +151,24 @@
       : '<button class="cta" id="go">Start my shelf</button>'
         + '<p class="small">Takes about two minutes, on your phone or a computer.</p>'
         + '<p class="small"><button class="link" id="mine">Already have a shelf? Sign in</button></p>');
-    $('go').onclick = () => wizard('signin');
+    $('go').onclick = () => { store.set('sl_wiz', null); wizard('signin'); };
     $('mine').onclick = () => { W.returning = true; wizard('signin'); };
   }
 
   /* ---------- wizard ---------- */
   function wizard(step) {
     if (step) W.step = step;
+    saveWiz();
     document.body.className = 'mode-setup';
     applyLook();
     const i = STEPS.indexOf(W.step), dots = i >= 0 ? '<div class="dots" aria-label="Step ' + (i + 1) + ' of ' + STEPS.length + '">' + STEPS.map((s, j) => '<i class="' + (j < i ? 'done' : j === i ? 'on' : '') + '"></i>').join('') + '<span>Step ' + (i + 1) + ' of ' + STEPS.length + '</span></div>' : '';
     const v = VIEWS[W.step]();
-    $('setup').innerHTML = '<div class="wcard">' + dots + '<h2>' + v.h + '</h2>' + (W.err ? '<p class="err" role="alert">' + esc(W.err) + '</p>' : '') + v.body + '</div>'
+    $('setup').innerHTML = '<div class="wcard">' + dots + '<h2>' + v.h + '</h2>' + (W.err ? '<p class="err" role="alert">' + esc(W.err) + '</p>' : '') + (W.note ? '<p class="small wnote">' + esc(W.note) + ' <button class="link" id="wfresh">Start over</button></p>' : '') + v.body + '</div>'
       + '<div class="wfoot">' + (v.back ? '<button class="pill" id="back">Back</button>' : '<span></span>') + (v.next ? '<button class="pill hot" id="next"' + (v.nextOff ? ' disabled' : '') + '>' + v.next + '</button>' : '') + '</div>';
     if ($('back')) $('back').onclick = () => { W.err = ''; wizard(v.back); };
     if ($('next')) $('next').onclick = () => { W.err = ''; v.go(); };
+    if ($('wfresh')) $('wfresh').onclick = () => { store.set('sl_wiz', null); location.reload(); };
+    W.note = '';
     if (v.bind) v.bind();
     window.scrollTo(0, 0);
     const f = $('setup').querySelector('input:not([type=file]),textarea'); if (f && innerWidth > 700) f.focus();
@@ -201,18 +228,20 @@
         body: '<p>Where are the books you’ve already read?</p><div class="opts one">' + Object.entries(SOURCES).map(([k, v]) =>
           '<button class="opt' + (W.source === k ? ' on' : '') + '" data-src="' + k + '"><b>' + v[0] + '</b><span>' + v[1] + '</span></button>').join('') + '</div>'
           + (s && (W.source === 'goodreads' || W.source === 'storygraph' || W.source === 'csv' || W.source === 'libby') ? '<div class="how" id="how"><div class="h3">How to get your file</div>' + s[2]
-            + '<label class="filebtn">Choose file<input type="file" id="file" accept=".csv,.json,text/csv,application/json,text/plain"></label><span class="small" id="fname"></span>'
+            + '<label class="filebtn">Choose file<input type="file" id="file" accept=".csv,.json,text/csv,application/json,text/plain"></label><span class="small" id="fname"></span>' + pasteBox(W.source, 'paste', W.paste)
             + '<p class="small stuck"><b>Stuck?</b> No problem. Go back up and pick <b>Start empty</b>, finish setting up, and bring your books in later from your shelf: Settings → Import → <b>Import more books</b>.</p></div>' : '')
           + (W.source === 'list' ? '<div class="how" id="how"><label class="fld">One book per line<textarea id="paste" rows="8" placeholder="Project Hail Mary by Andy Weir&#10;The Hobbit by J.R.R. Tolkien&#10;Dune">' + esc(W.paste || '') + '</textarea></label></div>' : ''),
-        back: 'you', next: W.source === 'empty' ? 'Next' : W.source === 'list' ? 'Check my list' : null,
+        back: 'you', next: W.source === 'empty' ? 'Next' : W.source === 'list' || PASTEY[W.source] ? 'Check my list' : null,
         go: () => {
           if (W.source === 'empty') { W.books = []; W.kind = 'empty'; wizard('check'); return; }
           W.paste = $('paste').value; const r = ShelfImport.importText(W.paste, 'list');
+          if (PASTEY[W.source]) { const bad = pasteBad(r, W.source, W.paste); if (bad) { W.err = bad; wizard('books'); return; } }
           if (!r.books.length) { W.err = 'Type at least one title.'; wizard('books'); return; }
           W.books = r.kind === 'list' ? r.books : ShelfImport.dedupe(r.books); W.kind = r.kind; W.kindName = r.name; wizard('check');
         },
         bind: () => {
           $('setup').querySelectorAll('[data-src]').forEach(o => o.onclick = () => { W.source = o.dataset.src; wizard('books'); setTimeout(() => { const h = $('how'); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); });
+          if ($('paste')) $('paste').oninput = e => { W.paste = e.target.value; clearTimeout(W.pt); W.pt = setTimeout(saveWiz, 400); };
           if ($('file')) $('file').onchange = e => {
             const f = e.target.files[0]; if (!f) return;
             $('fname').textContent = 'Reading ' + f.name + '…';
@@ -325,8 +354,8 @@
   else if (want) openShelf(want);
   else if (mine) openShelf(mine);
   else if (params.has('app') && store.get('sl_last', '')) openShelf(store.get('sl_last', ''));   // opened from the home screen
-  else landing();
+  else if (!resumeWiz()) landing();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1'))
     addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}));   // v39: check for a new version every visit
-  window.ShelfSetup = { landing, SOURCES, homeHow, bindHome, DEV, startOver: () => { store.set('sl_mine', null); landing(); } };
+  window.ShelfSetup = { landing, SOURCES, homeHow, bindHome, DEV, pasteBox, pasteBad, startOver: () => { store.set('sl_mine', null); store.set('sl_wiz', null); landing(); } };
 })();
