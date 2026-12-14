@@ -73,16 +73,26 @@ var el=document.createElement('div');el.id='spl';el.setAttribute('role','status'
 var T=l.title||'Shelf Life',k=T.search(/l(i)fe/i);k=k>=0?k+1:T.toLowerCase().lastIndexOf('i');var E=function(x){return x.replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})};
 el.innerHTML='<div class="sshelf" aria-hidden="true">'+sp+'<div class="swd">'+(k<0?E(T):E(T.slice(0,k))+'<i class="sgap"></i>'+E(T.slice(k+1)))+'</div></div><p>'+(!id?'Welcome':id===g('sl_mine')?'Opening your shelf…':'Opening the shelf…')+'</p>';
 el.setAttribute('aria-label',T);b.appendChild(el);
-var S=window.SPL={t0:Date.now(),el:el,hide:function(){if(S.gone)return;S.gone=1;el.classList.add('out');setTimeout(function(){el.remove()},600)}};
+var S=window.SPL={t0:Date.now(),el:el,go:function(){S.ready=1;(S.q||[]).splice(0).forEach(function(f){try{f()}catch(e){setTimeout(function(){throw e})}})},hide:function(){if(S.gone)return;S.gone=1;S.go();el.classList.add('out');setTimeout(function(){el.remove()},600)}};
 el.onclick=S.hide;setTimeout(S.hide,id?5800:4800);
 var st=function(f,ms){setTimeout(function(){if(!S.gone)f()},ms)},sh=el.querySelector('.sshelf'),wd=el.querySelector('.swd'),bk=sh.querySelector('.sib'),gp=el.querySelector('.sgap'),fr=0;
 try{if(document.fonts&&document.fonts.load)document.fonts.load('64px "Fredericka the Great"').then(function(){fr=1},function(){fr=1});else fr=1}catch(e){fr=1}
-var mv=function(){var R=sh.getBoundingClientRect(),W=sh.clientWidth-8,B=[].slice.call(sh.querySelectorAll('span'));if(wd.offsetWidth>W)wd.style.fontSize=Math.floor(64*W/wd.offsetWidth)+'px';
-var line=R.bottom-6;if(gp)wd.style.bottom=(-(line-gp.getBoundingClientRect().bottom))+'px';var g2=gp?gp.getBoundingClientRect():{left:0,width:Math.round(parseFloat(getComputedStyle(wd).fontSize)*.2),height:Math.round(parseFloat(getComputedStyle(wd).fontSize)*.83)};
-var rs=B.map(function(x){return x.getBoundingClientRect()});B.forEach(function(x,i){x.style.left=(rs[i].left-R.left)+'px';x.style.width=rs[i].width+'px';x.style.height=rs[i].height+'px';x.classList.add('mv')});sh.offsetWidth;
-B.forEach(function(x,i){x.style.left=((x===bk&&gp)?g2.left-R.left:rs[i].left-R.left+(rs[i].width-g2.width)/2)+'px';x.style.width=g2.width+'px';x.style.height=g2.height+'px';x.classList.add('sm')});
-if(!gp)bk.classList.remove('sib');st(function(){el.classList.add('s2')},0);st(function(){wd.classList.add('on')},1700);if(gp)st(function(){bk.classList.add('lean')},2500);};
-st(function(){var n=0,w=function(){if(S.gone)return;if(fr||n++>8)mv();else setTimeout(w,50)};w()},1250);
+var mv=function(){if(S.gone||S.mv)return;S.mv=1;
+var W=sh.clientWidth-8,B=[].slice.call(sh.querySelectorAll('span'));if(wd.offsetWidth>W)wd.style.fontSize=Math.floor(64*W/wd.offsetWidth)+'px';
+var R=sh.getBoundingClientRect(),line=R.bottom-6;if(gp)wd.style.bottom=(-(line-gp.getBoundingClientRect().bottom))+'px';
+var fs=parseFloat(getComputedStyle(wd).fontSize),g2=gp?gp.getBoundingClientRect():null,gw=g2?g2.width:Math.round(fs*.2),gh=g2?g2.height:Math.round(fs*.83),gl=g2?g2.left-R.left:0;
+var t=Date.now()-S.t0,css='',f=function(n){return n.toFixed(4)},tf=function(x,y,r,a,b){return 'transform:translate('+x+'px,'+y+'px) rotate('+r+'deg) scale('+a+','+b+')'};
+var DROP='cubic-bezier(.3,1.4,.6,1)',SHR='cubic-bezier(.4,0,.2,1)',LEAN='cubic-bezier(.4,1.7,.55,1)';
+B.forEach(function(x,i){var w=x.offsetWidth||1,h=x.offsetHeight||1,l=x.offsetLeft,blue=!!(x===bk&&gp),dx=((blue?gl:l+(w-gw)/2)-l).toFixed(1),a=f(gw/w),b=f(gh/h);
+var s=i*105,land=s+450,s0=Math.max(1250,land),s1=s0+700,l0=3750,E=blue?l0+900:s1,D=E-s,pc=function(v){return ((v-s)/D*100).toFixed(3)+'%'},n='splk'+i;
+var K={},ad=function(v,p){var o=pc(v);K[o]=(K[o]?K[o]+';':'')+p};
+ad(s,tf(0,-140,0,1,1)+';opacity:0;animation-timing-function:'+DROP);ad(land,tf(0,0,0,1,1)+';opacity:1');ad(s0,tf(0,0,0,1,1)+';animation-timing-function:'+SHR);ad(s1,tf(dx,0,0,a,b));
+if(blue){ad(l0,tf(dx,0,0,a,b)+';animation-timing-function:'+LEAN);ad(E,tf(dx,0,9,a,b));}else{var fa=Math.max(1250,land);if(fa>land)ad(fa,'opacity:1');ad(Math.min(fa+300,E),'opacity:0');if(fa+300<E)ad(E,'opacity:0')}
+css+='@keyframes '+n+'{'+Object.keys(K).sort(function(p,q){return parseFloat(p)-parseFloat(q)}).map(function(o){return o+'{'+K[o]+'}'}).join('')+'}';
+x.style.transformOrigin='0 100%';x.style.animation=n+' '+D+'ms linear '+(s-t)+'ms both';});
+var y=document.createElement('style');y.textContent=css+'@keyframes splf{from{opacity:1}to{opacity:0}}@keyframes splw{from{opacity:0}to{opacity:1}}';el.appendChild(y);
+wd.style.animation='splw .6s ease '+(2950-t)+'ms both';requestAnimationFrame(function(){setTimeout(S.go,0)});};
+var w8=function(){if(S.gone)return S.go();if(fr||Date.now()-S.t0>1100)mv();else setTimeout(w8,40)};setTimeout(w8,0);
 }catch(e){}})();</script>
 
 <style>
@@ -795,6 +805,28 @@ html.inkb .tsr.on small{color:var(--muted)}
 html.inkb .tsr.on .tsw{background:#8DB4EE}
 html.inkb .tsr.on .tsw::after{transform:translateX(16px);background:#0E0E0F}
 html.inkb .tsr:focus-visible{outline:2px solid #D9D9D9;outline-offset:1px}
+/* ink test 56: Dec 21 pop-up, cover picker, By the numbers, Your ratings */
+html.inkb .ybpopc{text-align:center}
+html.inkb .ybpopc b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:72px;line-height:1;background:linear-gradient(180deg,#FFFFFF 10%,#BDBDBD 60%,#8DB4EE 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+html.inkb .ybpopc p{margin:10px 0 0;color:var(--muted);line-height:1.45}
+html.inkb .shpick{margin:12px 0 4px}
+html.inkb .shpkh b{display:block;font-size:14px}
+html.inkb .shpkh small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+html.inkb .shpl{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 8px;scrollbar-width:thin}
+html.inkb .shpk{position:relative;flex:none;padding:0;border:2px solid transparent;border-radius:6px;background:none;cursor:pointer;opacity:.55;transition:opacity .15s,border-color .15s}
+html.inkb .shpk .ybc{width:54px;box-shadow:none}
+html.inkb .shpk.on{opacity:1;border-color:#8DB4EE}
+html.inkb .shpk em{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#8DB4EE;color:#0E0E0F;font:800 12px/20px Inter,Arial,sans-serif;font-style:normal;text-align:center}
+html.inkb .shpk:not(.on) em{display:none}
+html.inkb .ybnums{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px auto 0;max-width:380px}
+html.inkb .ybnums>div{background:#161618;border:1px solid #2E2E32;border-radius:14px;padding:14px 8px}
+html.inkb .ybnums b{display:block;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:40px;line-height:1.05;color:#F2F2F2}
+html.inkb .ybnums span{display:block;font-size:13px;color:#9A9A9E;margin-top:4px;line-height:1.3}
+html.inkb .ybsl.on .ybnums>div{animation:ybup .55s var(--ease-open) both;animation-delay:calc(.3s + var(--d))}
+html.inkb .ybrt{height:150px;margin-top:20px}
+html.inkb .ybrt em{font-style:normal;font-size:11px;font-weight:700;color:#9A9A9E;text-align:center}
+@media (prefers-reduced-motion:reduce){html.inkb .ybsl.on .ybnums>div{animation:none}}
+@media (min-width:701px){html.inkb .shpl{flex-wrap:wrap;max-height:236px;overflow-y:auto;overflow-x:hidden}}
 </style>
 <div class="ov" id="yov" role="dialog" aria-modal="true" aria-label="Your year in books"><div class="ystage" id="ystage"></div></div><button id="yibbtn" type="button" hidden></button><button id="goalbtn" type="button" hidden></button>
 <div class="ov" id="shov" role="dialog" aria-modal="true" aria-labelledby="shtitle"><div class="panel narrow">
@@ -3918,6 +3950,14 @@ function ybBuild(Y){
     if (S.series.length) fx.push(['Series', fmt(S.series.length) + (S.series.length === 1 ? ' series' : ' series'), S.series[0][0] + ' most']);
     if (S.favs || S.tens) fx.push([S.tens ? 'Perfect 10s' : 'Favorites', fmt(S.tens || S.favs), S.tens && S.favs ? fmt(S.favs) + ' favorites too' : '']);
     if (fx.length >= 2) sl.push(['ybs-8', '<div class="ybk">The fine print</div><div class="ybfx">' + fx.slice(0, 6).map((f, i) => '<div style="--d:' + (i * 110) + 'ms"><span>' + esc(f[0]) + '</span><b>' + esc(f[1]) + '</b><small>' + esc(f[2]) + '</small></div>').join('') + '</div>']);
+    // 8b. by the numbers (ink test 56)
+    const NB = ybMore(S, Y);
+    if (NB.length >= 3) sl.push(['ybs-8', '<div class="ybk">By the numbers</div><div class="ybnums">' + NB.map((x, i) => '<div style="--d:' + (i * 110) + 'ms"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>').join('') + '</div>']);
+    // 8c. your ratings (ink test 56)
+    const RT = ybRatings(S);
+    if (RT) sl.push(['ybs-4', '<div class="ybk">Your ratings</div><b class="ybn lg" style="margin-top:8px">' + rateText(S.avg) + '</b><p class="ybs" style="margin-top:4px">average' + (SITE.rating === 'thumbs' ? '' : ' out of ' + rmax()) + '</p>'
+      + '<div class="ybmon ybrt">' + RT.h.map((n, i) => '<div class="ybmc' + (n === RT.mx ? ' top' : '') + '"><em>' + (n || '') + '</em><i style="--hh:' + (n / RT.mx * 100) + '%;--d:' + (i * 50) + 'ms"></i><span>' + (i + 1) + '</span></div>').join('') + '</div>'
+      + '<p class="ybp">' + (RT.top ? fmt(RT.top) + (RT.top === 1 ? ' book' : ' books') + ' got your top score.' : 'Nothing got your top score. Tough crowd.') + '</p>']);
     // 9. reading type
     const T = ybType(S);
     sl.push(['ybs-9', '<div class="ybk">Your ' + Y + ' reading type</div><h2 class="ybh type">' + T[0] + '</h2><p class="ybp">' + esc(T[1]) + '</p>']);
@@ -4031,15 +4071,80 @@ async function tasteAsk(){
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-tastes]')) { e.stopPropagation(); tasteAsk(); } }, true);
 
+/* ink test 56 (Daniel, Dec 14): (1) from Dec 21 a pop-up offers Your year in books when you open your shelf, once a year per device
+   (Jan 1-15 it offers the year just ended, if it wasn't shown). b.html: add ?ybpop to the address to see it any day.
+   (2) Share: pick which covers go in the picture (up to 5; starts with your top rated). (3) More stats: By the numbers + Your ratings. */
+function ybPopYear(){
+  const d = new Date(), m = d.getMonth(), day = d.getDate(), force = /[?&]ybpop\b/.test(location.search) && document.documentElement.classList.contains('inkb') && !LIVEPAGE;
+  if (force) return String(d.getFullYear());
+  if (m === 11 && day >= 21) return String(d.getFullYear());
+  if (m === 0 && day <= 15) return String(d.getFullYear() - 1);
+  return '';
+}
+let YBPT = 0;
+function ybPopCheck(){
+  if (!goalOn() || YBPT > 20) return;
+  const Y = ybPopYear(); if (!Y) return;
+  const force = /[?&]ybpop\b/.test(location.search), seen = store.get('sl_ybpop', '');
+  if (!force && seen === Y) return;
+  if (!sumUp(Y).n) return;
+  const busy = (window.SPL && !window.SPL.gone) || document.querySelector('.ov.open') || !$('lpop').hidden || document.body.classList.contains('mode-loading') || document.body.classList.contains('mode-setup');
+  if (busy) { YBPT++; setTimeout(ybPopCheck, 1500); return; }
+  store.set('sl_ybpop', Y);
+  const S = sumUp(Y), cy = GOALY();
+  lAsk('Your ' + Y + ' in books', '<div class="ybpopc"><b>' + Y + '</b><p>' + (Y === cy ? 'Your year so far' : 'Your year') + ' is ready: ' + fmt(S.n) + (S.n === 1 ? ' book' : ' books') + ', ' + bigNum(S.pages) + ' pages, your top author, genres and more. Take a look?</p></div>',
+    [['no', 'Not now'], ['go', 'Show me', 'hot']]).then(r => { if (r === 'go') ybOpen(Y); });
+}
+/* share picture: pick the covers */
+let SHPICK = null;
+function shPickHtml(S){
+  const L = S.read.filter(b => b.t).slice().sort((a, b) => (score(b) || 0) - (score(a) || 0) || (b.f || 0) - (a.f || 0) || (b.d || '').localeCompare(a.d || '')).slice(0, 60);
+  if (!L.length) return '';
+  const on = SHPICK ? SHPICK.L : [];
+  return '<div class="shpick"><div class="shpkh"><b>Covers in the picture</b><small id="shpn">' + on.length + ' of 5 picked. Tap a cover to add or take it off.</small></div><div class="shpl" id="shpl">'
+    + L.map(b => { const k = on.indexOf(b); return '<button class="shpk' + (k >= 0 ? ' on' : '') + '" data-shp="' + b.i + '" aria-pressed="' + (k >= 0) + '" title="' + esc(b.t) + '">' + ybCov(b, 0, 'sm') + '<em>' + (k >= 0 ? k + 1 : '') + '</em></button>'; }).join('') + '</div></div>';
+}
+function shPickTog(i){
+  const b = ALL[i]; if (!b || !SHPICK) return; const L = SHPICK.L, k = L.indexOf(b);
+  if (k >= 0) L.splice(k, 1); else { if (L.length >= 5) { toast('Up to 5 covers. Take one off first.'); return; } L.push(b); }
+  SHPICK.mine = 1;
+  $('shpl').querySelectorAll('[data-shp]').forEach(x => { const j = L.indexOf(ALL[x.dataset.shp]); x.classList.toggle('on', j >= 0); x.setAttribute('aria-pressed', j >= 0); x.querySelector('em').textContent = j >= 0 ? j + 1 : ''; });
+  $('shpn').textContent = L.length + ' of 5 picked. Tap a cover to add or take it off.';
+  drawCard(sumUp(YR));
+}
+/* extra stats for the slides */
+function ybMore(S, Y){
+  const cy = GOALY(), now = new Date(), days = Y === cy ? Math.max(1, Math.ceil((now - new Date(now.getFullYear(), 0, 1)) / 864e5)) : ((+Y % 4 === 0 && +Y % 100 !== 0) || +Y % 400 === 0 ? 366 : 365);
+  const P = sumUp(String(+Y - 1)), dnf = BOOKS.filter(b => b.st === 'DNF' && b.d && b.d.startsWith(Y)).length, fresh = S.read.filter(b => +b.y === +Y).length;
+  const wd = Array(7).fill(0); S.read.forEach(b => { if (fullDate(b.d)) wd[new Date(b.d + 'T12:00:00').getDay()]++; });
+  const wmax = Math.max(...wd), DAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
+  const out = [];
+  if (S.pages) out.push([fmt(Math.round(S.pages / days)), 'pages a day']);
+  out.push([(S.n / (Y === cy ? Math.max(1, now.getMonth() + now.getDate() / 31) : 12)).toFixed(1).replace(/\.0$/, ''), 'books a month']);
+  if (P.n) { const d = S.n - P.n; out.push([(d > 0 ? '+' : d < 0 ? '−' : '') + fmt(Math.abs(d)), 'books vs ' + (+Y - 1)]); }
+  if (fresh) out.push([fmt(fresh), 'came out in ' + Y]);
+  if (wmax >= 3) out.push([DAYS[wd.indexOf(wmax)].slice(0, 3).toUpperCase(), 'your best day (' + DAYS[wd.indexOf(wmax)] + ')']);
+  if (dnf) out.push([fmt(dnf), dnf === 1 ? 'book you put down' : 'books you put down']);
+  if (S.series.length) out.push([fmt(S.series.length), S.series.length === 1 ? 'series' : 'series']);
+  if (S.authors.length) out.push([fmt(S.authors.length), 'authors']);
+  return out.slice(0, 6);
+}
+function ybRatings(S){
+  const v = S.read.map(score).filter(x => x); if (v.length < 3 || SITE.rating === 'thumbs') return null;
+  const five = SITE.rating === 'stars5', n = five ? 5 : 10, h = Array(n).fill(0);
+  v.forEach(x => { const k = Math.max(1, Math.min(n, Math.round(five ? x / 2 : x))); h[k - 1]++; });
+  return { h, n, mx: Math.max(...h), top: h[n - 1] };
+}
+
 /* ---------- share picture ---------- */
 /* Drawn on the device (nothing is uploaded). Story = 1080×1920 (tall), Post = 1080×1350 (feed). */
 let SHSZ = 'story';
 function sharePanel(){
-  const S = sumUp(YR), lab = YR === 'all' ? 'my reading life' : 'my ' + YR;
+  const S = sumUp(YR); SHPICK = { Y: S.Y, L: S.best.slice(0, 5), mine: 0 }; const lab = YR === 'all' ? 'my reading life' : 'my ' + YR;
   $('shtitle').textContent = 'Share ' + lab;
   $('shbody').innerHTML = '<p class="small" style="margin-top:0">Pick a size. ' + (navigator.canShare ? 'Share opens Instagram, Facebook, Messages and the rest.' : 'Save downloads the picture so you can post it.') + '</p>'
     + '<div class="seg" id="shsz"><button data-sz="story" class="' + (SHSZ === 'story' ? 'on' : '') + '">Story (tall)</button><button data-sz="post" class="' + (SHSZ === 'post' ? 'on' : '') + '">Post (feed)</button></div>'
-    + '<div class="shprev"><canvas id="shcan" aria-label="Preview of the picture"></canvas></div>'
+    + shPickHtml(S) + '<div class="shprev"><canvas id="shcan" aria-label="Preview of the picture"></canvas></div>'
     + '<div class="acts" style="justify-content:center"><button class="pill hot" id="shgo" disabled>' + (navigator.canShare ? 'Share' : 'Save picture') + '</button>' + (navigator.canShare ? '<button class="pill" id="shsave" disabled>Save picture</button>' : '') + '</div>';
   show('shov'); drawCard(S);
 }
@@ -4052,6 +4157,7 @@ function coverSrc(b){ const o = OL[key(b)] || {};
   return b.img || o.img || ''; }
 let DRAWN = 0;
 async function drawCard(S){
+  if (SHPICK && SHPICK.Y === S.Y) S = Object.assign({}, S, { best: SHPICK.L, pickLab: SHPICK.mine ? 'My picks' : '' });
   const job = ++DRAWN, story = SHSZ === 'story', W = 1080, H = story ? 1920 : 1350;
   const can = $('shcan'); if (!can) return; can.width = W; can.height = H; $('shgo').disabled = true; if ($('shsave')) $('shsave').disabled = true;
   const cs = getComputedStyle(document.body), v = n => cs.getPropertyValue(n).trim();
@@ -4089,7 +4195,7 @@ async function drawCard(S){
   const label = t => { x.textAlign = 'left'; x.fillStyle = C.muted; x.font = '800 24px ' + BF; x.fillText(t.toUpperCase(), 60, y); x.textAlign = 'center'; y += 18; };
   // top rated covers
   if (S.best.length){
-    label('Top rated'); const n = 5, cg = 18, cw = (W - 120 - cg * (n - 1)) / n, ch = cw * 1.5;
+    label(S.pickLab || 'Top rated'); const n = 5, cg = 18, cw = (W - 120 - cg * (n - 1)) / n, ch = cw * 1.5;
     S.best.slice(0, 5).forEach((b, i) => { const cx = 60 + i * (cw + cg), im = covers[i];
       x.save(); rr(cx, y, cw, ch, 8); x.clip();
       if (im){ const s = Math.max(cw / im.width, ch / im.height); x.drawImage(im, cx + (cw - im.width * s) / 2, y + (ch - im.height * s) / 2, im.width * s, im.height * s); }
@@ -4304,7 +4410,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '53';
+const VERSION = '54'; const LIVEPAGE = true;
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -4568,6 +4674,7 @@ $('menu').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) retu
 document.addEventListener('click', e => { if (!$('menu').hidden && !e.target.closest('#menu')) menuOpen(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menu').hidden){ menuOpen(false); $('menubtn').focus(); } });
 $('shbody').addEventListener('click', e => { const z = e.target.closest('[data-sz]'); if (z){ SHSZ = z.dataset.sz; $('shbody').querySelectorAll('[data-sz]').forEach(b => b.classList.toggle('on', b === z)); drawCard(sumUp(YR)); return; }
+  const pk = e.target.closest('[data-shp]'); if (pk) { shPickTog(+pk.dataset.shp); return; }
   if (e.target.id === 'shgo') shareCard(); else if (e.target.id === 'shsave') saveCard(); });
 $('statsbtn').onclick = () => { stats(); $('sbody').scrollTop = 0; show('sov'); };
 $('lookbtn').onclick = () => { look(); show('lov'); };
@@ -4660,6 +4767,10 @@ document.addEventListener('error', e => { const im = e.target; if (im.tagName !=
 
 let WANT = [];
 function start(list, site){
+  const S = window.SPL; if (S && !S.gone && !S.ready && Date.now() - S.t0 < 2500) { (S.q = S.q || []).push(() => start0(list, site)); return; }
+  start0(list, site);
+}
+function start0(list, site){
   site = site || {};
   LIST = store.get('sl_view', false);
   ALL = list.map((b, i) => (b.i = i, b));
@@ -4677,6 +4788,7 @@ function start(list, site){
   document.body.className = 'mode-shelf' + (LIST ? ' list' : '');
   applyLook(); applyCov();
   if (window.SPL) { const S = window.SPL; setTimeout(S.hide, Math.max(0, 4800 - (Date.now() - S.t0))); }
+  YBPT = 0; setTimeout(ybPopCheck, 2500);
   const note = [];
   if (site.demo) note.push('Preview with sample data: Daniel’s Book Diary.');
   if (!site.mine && !site.demo) note.push('<a href="' + esc(location.pathname) + '" style="color:var(--brass);font-weight:700">Make your own Shelf Life</a>');
@@ -4957,7 +5069,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '53', VJSON = 'version.json';
+const BUILD = '54', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5288,8 +5400,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=53"></script>
-<script src="js/data.js?v=53"></script>
-<script src="js/games.js?v=53"></script>
-<script src="js/setup.js?v=53"></script>
+<script src="js/import.js?v=54"></script>
+<script src="js/data.js?v=54"></script>
+<script src="js/games.js?v=54"></script>
+<script src="js/setup.js?v=54"></script>
 </body></html>
