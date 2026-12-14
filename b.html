@@ -1181,6 +1181,10 @@ html.inkb .shl.shsort .shr.shdrag{transition:none;position:relative;z-index:2;ba
 html.inkb .shl.shsort,html.inkb .shl.shsort *{cursor:grabbing;user-select:none}
 /* ink test 37: Recs titles above each row again, no blurbs (Awards keeps its own text) */
 html.inkb body.recs .rsec:not(#raw)>.cdesc,html.inkb body.recs .rrd{display:none}
+/* ink test 38: built-in tabs in the same grip list */
+html.inkb .shbn{display:flex;align-items:center;height:44px;padding:0 12px;font:400 20px/1 var(--dfont,'Anton'),Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+html.inkb .shph{visibility:hidden;border-color:transparent!important}
+@media (max-width:700px){html.inkb .shbn{height:40px;font-size:18px}}
 
 </style>
 <script>
@@ -1659,14 +1663,14 @@ function relLook(){
 /* ink test 10: Shelves. A shelf is a saved search (#beach, an author, a word) over all your books, TBR included. It fills itself.
    Owner only. Saved as JSON on the Settings tab ("Shelves"): {"on":1,"l":[{"n":"Beach reads","q":"#beach"}]}. */
 let SHELF = null;
-function shGet(){ try { const o = JSON.parse(SITE.shelves || '{}') || {}; return { on: o.on !== 0, l: Array.isArray(o.l) ? o.l.filter(x => x && x.q && x.n) : [], h: Array.isArray(o.h) ? o.h.filter(x => typeof x === 'string') : [] }; } catch (e) { return { on: true, l: [], h: [] }; } }
+function shGet(){ try { const o = JSON.parse(SITE.shelves || '{}') || {}; return { on: o.on !== 0, l: Array.isArray(o.l) ? o.l.filter(x => x && x.q && x.n) : [], h: Array.isArray(o.h) ? o.h.filter(x => typeof x === 'string') : [], o: Array.isArray(o.o) ? o.o.filter(x => typeof x === 'string') : [] }; } catch (e) { return { on: true, l: [], h: [] }; } }
 const shOn = () => !!(SITE.mine && SITE.id && shGet().on);
 const shBase = () => ALL.filter(b => !b.gone);
 const shBooks = x => filtered(x.q, shBase());
 const shPretty = q => { q = q.trim().replace(/^#/, ''); return q.charAt(0).toUpperCase() + q.slice(1); };
 function shRedraw(){ if (SHELF) { const m = shOn() && shGet().l.find(x => x.q === SHELF.q); SHELF = m || null; } skipRedraw(); render(); setBarH(); }
 async function shSave(o, msg){
-  const v = JSON.stringify(Object.assign({ on: o.on ? 1 : 0, l: o.l.map(x => x.p ? { n: x.n, q: x.q, p: 1 } : { n: x.n, q: x.q }) }, o.h && o.h.length ? { h: o.h } : {})), was = SITE.shelves;
+  const v = JSON.stringify(Object.assign({ on: o.on ? 1 : 0, l: o.l.map(x => x.p ? { n: x.n, q: x.q, p: 1 } : { n: x.n, q: x.q }) }, o.h && o.h.length ? { h: o.h } : {}, o.o && o.o.length ? { o: o.o } : {})), was = SITE.shelves;
   SITE.shelves = v; shRedraw();
   if (!navigator.onLine) { SITE.shelves = was; shRedraw(); toast('You’re offline. Changes need a connection.'); return false; }
   try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.setSetting(SITE.id, 'shelves', v); toast(msg || 'Saved'); return true; }
@@ -1696,35 +1700,47 @@ document.addEventListener('click', async e => {
   const n = (($('shname') || {}).value || '').trim() || shPretty(q), pin = !!($('shpin') && $('shpin').checked), o = shGet(); o.l.push(pin ? { n, q, p: 1 } : { n, q }); o.on = true;
   if (await shSave(o, '“' + n + '” added to your shelves')) shOpen(o.l.length - 1);
 });
+/* ink test 38 (Daniel: "let the user reorder all the shelves with the grip. Read, Reading, etc."): one list of every tab,
+   Read / Reading / To Be Read / Recs and the shelves, in tab order. Grip to reorder, "Tab" to show/hide on the main page.
+   Order kept in the Shelves setting as "o": ["read","now","s:#beach",…] (s: + the shelf's search). */
+const SHB = [['read', 'Read'], ['now', 'Reading'], ['next', 'To Be Read'], ['recs', 'Recs']];
+function shOrder(o){ const all = SHB.map(([k]) => k).concat(o.l.map(x => 's:' + x.q)), seen = new Set(), out = [];
+  (Array.isArray(o.o) ? o.o : []).concat(all).forEach(k => { if (all.includes(k) && !seen.has(k)) { seen.add(k); out.push(k); } }); return out; }
+const gripSvg = '<svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg>';
 function shSetHtml(){
-  const o = shGet();
-  return sfold('shelves', 'Shelves', '<p class="small" style="margin:0 0 8px">A shelf is a saved search, like #beach or an author. It fills itself as you add books. To make one, search, then tap “Save as shelf”. Tap “Tab” to show a shelf as a tab on the main page. Every shelf is always in the ☰ menu. Saved to your spreadsheet. Your books aren’t changed.</p>'
-    + '<div class="shbt"><b>Tabs on the main page</b><div>' + [['read', 'Read'], ['now', 'Reading'], ['next', 'To Be Read'], ['recs', 'Recs']].map(([k, l]) => { const on = !o.h.includes(k); return '<button type="button" class="shtab' + (on ? ' on' : '') + '" data-shbt="' + k + '" aria-pressed="' + on + '">' + l + '</button>'; }).join('') + '</div><small>Your shelves: tap “Tab” on each one below.</small></div>'
-    + '<label class="tick"><input type="checkbox" id="shon"' + (o.on ? ' checked' : '') + '><span>Show shelves in the ☰ menu</span></label>'
-    + (o.l.length ? '<div class="shl">' + o.l.map((x, i) => '<div class="shr" data-shrow="' + i + '"><button type="button" class="shgrip" data-shgrip="' + i + '" aria-label="Move ' + esc(x.n) + ' (drag, or use the arrow keys)"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.6"/><circle cx="9" cy="4" r="1.6"/><circle cx="3" cy="10" r="1.6"/><circle cx="9" cy="10" r="1.6"/><circle cx="3" cy="16" r="1.6"/><circle cx="9" cy="16" r="1.6"/></svg></button><div class="shg"><input class="shn" data-shren="' + i + '" value="' + esc(x.n) + '" maxlength="40" aria-label="Shelf name"><small>Search: ' + esc(x.q) + ' · ' + (n => fmt(n) + (n === 1 ? ' book' : ' books'))(shBooks(x).length) + '</small></div>'
-      + '<button class="shtab' + (x.p ? ' on' : '') + '" data-shtab="' + i + '" aria-pressed="' + !!x.p + '" title="Show as a tab on the main page">Tab</button><button class="shmb" data-shdel="' + i + '" aria-label="Delete shelf">×</button></div>').join('') + '</div>'
-      : '<p class="small" style="margin:8px 0 0">No shelves yet.</p>'), 'shsec', o.l.length ? fmt(o.l.length) : '');
+  const o = shGet(), ord = shOrder(o);
+  const row = (k, n) => { const b = SHB.find(x => x[0] === k);
+    if (b) { const on = !o.h.includes(k); return '<div class="shr shbi" data-shkey="' + k + '"><button type="button" class="shgrip" data-shgrip="' + n + '" aria-label="Move ' + b[1] + ' (drag, or use the arrow keys)">' + gripSvg + '</button><div class="shg"><span class="shbn">' + b[1] + '</span></div>'
+      + '<button class="shtab' + (on ? ' on' : '') + '" data-shbt="' + k + '" aria-pressed="' + on + '" title="Show as a tab on the main page">Tab</button><span class="shmb shph" aria-hidden="true"></span></div>'; }
+    const i = o.l.findIndex(x => 's:' + x.q === k), x = o.l[i];
+    return '<div class="shr" data-shkey="' + esc(k) + '"><button type="button" class="shgrip" data-shgrip="' + n + '" aria-label="Move ' + esc(x.n) + ' (drag, or use the arrow keys)">' + gripSvg + '</button><div class="shg"><input class="shn" data-shren="' + i + '" value="' + esc(x.n) + '" maxlength="40" aria-label="Shelf name"><small>Search: ' + esc(x.q) + ' · ' + (c => fmt(c) + (c === 1 ? ' book' : ' books'))(shBooks(x).length) + '</small></div>'
+      + '<button class="shtab' + (x.p ? ' on' : '') + '" data-shtab="' + i + '" aria-pressed="' + !!x.p + '" title="Show as a tab on the main page">Tab</button><button class="shmb" data-shdel="' + i + '" aria-label="Delete shelf">×</button></div>'; };
+  return sfold('shelves', 'Tabs & shelves', '<p class="small" style="margin:0 0 8px">Drag ⋮⋮ to change the order of the tabs. “Tab” shows it on the main page; everything is always in the ☰ menu. A shelf is a saved search, like #beach or an author: search, then tap “Save as shelf”. Saved to your spreadsheet. Your books aren’t changed.</p>'
+    + '<div class="shl">' + ord.map(row).join('') + '</div>'
+    + (o.l.length ? '' : '<p class="small" style="margin:8px 0 0">No shelves yet.</p>')
+    + '<label class="tick" style="margin-top:12px"><input type="checkbox" id="shon"' + (o.on ? ' checked' : '') + '><span>Show shelves in the ☰ menu</span></label>', 'shsec', o.l.length ? fmt(o.l.length) + (o.l.length === 1 ? ' shelf' : ' shelves') : '');
 }
 function bindShelves(){
   const sec = $('shsec'); if (!sec) return; const box = sec.parentElement;
   const on = box.querySelector('#shon'); if (on) on.onchange = () => { const o = shGet(); o.on = on.checked; shSave(o); };
-  box.querySelectorAll('[data-shbt]').forEach(b => b.onclick = () => { const o = shGet(), k = b.dataset.shbt, n = { read: 'Read', now: 'Reading', next: 'To Be Read', recs: 'Recs' }[k];
+  box.querySelectorAll('[data-shbt]').forEach(b => b.onclick = () => { const o = shGet(), k = b.dataset.shbt, n = SHB.find(x => x[0] === k)[1];
     o.h = o.h.includes(k) ? o.h.filter(x => x !== k) : o.h.concat(k); shSave(o, o.h.includes(k) ? n + ' is off the tabs (still in the ☰ menu)' : n + ' is a tab again'); });
   box.querySelectorAll('[data-shren]').forEach(inp => { inp.onchange = () => { const o = shGet(), x = o.l[+inp.dataset.shren], n = inp.value.trim(); if (!x || !n || n === x.n) { inp.value = x ? x.n : ''; return; } x.n = n; shSave(o); };
     inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); } }; });
   box.querySelectorAll('[data-shtab]').forEach(b => b.onclick = () => { const o = shGet(), x = o.l[+b.dataset.shtab]; if (!x) return;
-    if (!x.p && o.l.filter(y => y.p).length >= SHTABS) { toast('Up to ' + SHTABS + ' shelves can be tabs. Turn one off first.'); return; }
     x.p = x.p ? 0 : 1; shSave(o, x.p ? '“' + x.n + '” is now a tab' : '“' + x.n + '” is off the tabs (still in the ☰ menu)'); });
-  const shMove = (i, j) => { const o = shGet(); if (i === j || j < 0 || j >= o.l.length) return false; const [x] = o.l.splice(i, 1); o.l.splice(j, 0, x); shSave(o, 'Moved “' + x.n + '”'); return true; };
+  const shMove = (i, j) => { const o = shGet(), ord = shOrder(o); if (i === j || j < 0 || j >= ord.length) return false; const [k] = ord.splice(i, 1); ord.splice(j, 0, k); o.o = ord;
+    const b = SHB.find(x => x[0] === k), s = o.l.find(x => 's:' + x.q === k); shSave(o, 'Moved “' + (b ? b[1] : s ? s.n : '') + '”'); return true; };
   box.querySelectorAll('[data-shgrip]').forEach(g => {
     g.onkeydown = ev => { const i = +g.dataset.shgrip; if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); const j = i + (ev.key === 'ArrowUp' ? -1 : 1);
       if (shMove(i, j)) setTimeout(() => { const n = document.querySelector('[data-shgrip="' + j + '"]'); if (n) n.focus(); }, 60); } };
     g.onpointerdown = ev => { if (ev.button) return; ev.preventDefault(); const list = g.closest('.shl'), rows = [...list.querySelectorAll('.shr')], i = +g.dataset.shgrip, me = rows[i];
-      const R = rows.map(r => r.getBoundingClientRect()), step = R.length > 1 ? R[1].top - R[0].top : R[0].height + 8, y0 = ev.clientY; let to = i;
+      const R = rows.map(r => r.getBoundingClientRect()), y0 = ev.clientY; let to = i;
       g.setPointerCapture(ev.pointerId); me.classList.add('shdrag'); list.classList.add('shsort');
-      const mv = e => { const dy = Math.max(R[0].top - R[i].top, Math.min(R[R.length - 1].top - R[i].top, e.clientY - y0)); me.style.transform = 'translateY(' + dy + 'px)';
-        to = Math.max(0, Math.min(rows.length - 1, Math.round(i + dy / step)));
-        rows.forEach((r, k) => { if (r === me) return; r.style.transform = k > i && k <= to ? 'translateY(' + -step + 'px)' : k < i && k >= to ? 'translateY(' + step + 'px)' : ''; }); };
+      const mv = e => { const dy = Math.max(R[0].top - R[i].top, Math.min(R[R.length - 1].bottom - R[i].bottom, e.clientY - y0)); me.style.transform = 'translateY(' + dy + 'px)';
+        const mid = (R[i].top + R[i].bottom) / 2 + dy; to = i; R.forEach((r, k) => { if (k < i && mid < (r.top + r.bottom) / 2) to = Math.min(to, k); if (k > i && mid > (r.top + r.bottom) / 2) to = Math.max(to, k); });
+        const h = R[i].height + (R.length > 1 ? (i ? R[i].top - R[i - 1].bottom : R[1].top - R[0].bottom) : 0);
+        rows.forEach((r, k) => { if (r === me) return; r.style.transform = k > i && k <= to ? 'translateY(' + -h + 'px)' : k < i && k >= to ? 'translateY(' + h + 'px)' : ''; }); };
       const up = () => { g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
         list.classList.remove('shsort'); me.classList.remove('shdrag'); rows.forEach(r => { r.style.transform = ''; }); shMove(i, to); };
       g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up); };
@@ -4099,7 +4115,7 @@ function start(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b13'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b14'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -4288,7 +4304,10 @@ function ltFill(){
   if (shOn()) h += '<button type="button" class="ltedit" data-ltedit="1">' + (SL.length ? 'Edit shelves' : '+ Shelf') + '</button>';
   const keep = el.scrollLeft;
   if ($('availbar') && $('availbar').parentElement === el) $('inkhr').append($('availbar'));
-  el.innerHTML = h; document.body.classList.toggle('lton', !!h); if (typeof inkAvMove === 'function') inkAvMove();
+  el.innerHTML = h; document.body.classList.toggle('lton', !!h);
+  { const o = shGet(), ord = shOrder(o), key = b => b.dataset.ltt || (b.dataset.ltsh !== undefined ? 's:' + (o.l[+b.dataset.ltsh] || {}).q : '');
+    [...el.querySelectorAll('.lt')].map(b => [ord.indexOf(key(b)), b]).sort((a, b) => a[0] - b[0]).forEach(([, b]) => el.insertBefore(b, el.querySelector('.ltedit'))); }
+  if (typeof inkAvMove === 'function') inkAvMove();
   /* ink test 32: the row stays where it was; it only slides (smoothly) if the tab you picked is cut off */
   el.scrollLeft = keep; const a = el.querySelector('.lt.on'); if (a && el.scrollWidth > el.clientWidth) { const r = a.getBoundingClientRect(), R = el.getBoundingClientRect(); const d = r.right > R.right - 24 ? r.right - R.right + 32 : r.left < R.left ? r.left - R.left - 12 : 0; if (d) el.scrollBy({ left: d, behavior: RMQ.matches ? 'auto' : 'smooth' }); }
 }
@@ -4369,7 +4388,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '47-t37', VJSON = 'version-b.json';
+const BUILD = '47-t38', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
