@@ -3645,8 +3645,8 @@ async function fixtPanel(msg){
   $('dbody').innerHTML = (msg ? '<p class="ok" style="margin-top:0">' + esc(msg) + '</p>' : '')
     + (n ? '<p style="margin-top:0">' + fmt(n) + (n === 1 ? ' book' : ' books') + ' came in with extra bits in the title. Here’s each fix. Untick any you want to leave as they are.</p>'
       + '<div class="finbox"><button class="pill hot" id="fixtgo">Fix ' + fmt(n) + (n === 1 ? ' title' : ' titles') + '</button></div>'
-      + '<ul class="fixtl">' + FIXT.map(([b, x], i) => '<li><label class="tick"><input type="checkbox" data-fixt="' + i + '" checked><span><s>' + esc(String(b.t).replace(/\t/g, ' ').slice(0, 90)) + '</s><b>' + esc(x.t) + '</b>'
-        + ((x.a || b.a) ? ' <small>by ' + esc(x.a || b.a) + (x.src === 'Goodreads' ? ' · rating, date and shelf from Goodreads too' : '') + '</small>' : '') + '</span></label></li>').join('') + '</ul>'
+      + '<ul class="fixtl">' + FIXT.map(([b, x], i) => '<li><label class="tick"><input type="checkbox" data-fixt="' + i + '" checked><span><s>' + esc(String(b.t).replace(/\t/g, ' ').slice(0, 90)) + '</s>' + (x.del ? '<b>Remove this one</b> <small>It’s the heading line of what was pasted, not a book.</small>' : '<b>' + esc(x.t) + '</b>'
+        + ((x.a || b.a) ? ' <small>by ' + esc(x.a || b.a) + (x.full ? ' · rating, date and shelf from ' + esc(x.src === 'Goodreads' || x.src === 'StoryGraph' || x.src === 'Libby' ? x.src : 'the pasted file') + ' too' : '') + '</small>' : '')) + '</span></label></li>').join('') + '</ul>'
       : '<p style="margin-top:0">Every title looks right. Nothing to fix.</p>')
     + '<p class="small"><b>“Want to read” books landed on Read?</b> Import your Goodreads export again (Settings → Import → Import more books). It finds them and offers to move them to To Be Read. Books you rated or dated stay put.</p>';
   dTop(); show('dov');
@@ -3659,9 +3659,10 @@ async function fixtSave(){
   try {
     const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn();
     if (NST !== 'ok') { try { await notesLoad(true); } catch (er) {} }
-    const ups = [], notes = [];
-    pick.forEach(([b, x]) => {
-      const r = b.row, gr = x.src === 'Goodreads', put = (c, v) => ups.push({ cell: c + r, values: [v == null ? '' : v] });
+    const ups = [], notes = [], dels = pick.filter(([, x]) => x.del).map(([b]) => b);
+    if (dels.length) { await D.clearRows(SITE.id, dels.map(b => b.row)); dels.forEach(b => { b.gone = 1; }); }
+    pick.filter(([, x]) => !x.del).forEach(([b, x]) => {
+      const r = b.row, gr = !!x.full || x.src === 'Goodreads', put = (c, v) => ups.push({ cell: c + r, values: [v == null ? '' : v] });
       put('B', x.t);
       if (x.a) put('C', x.a);
       if ('s' in x || gr) { put('D', x.s || ''); put('E', x.n || ''); }
@@ -3673,15 +3674,15 @@ async function fixtSave(){
     for (let i = 0; i < ups.length; i += 400) { btn.textContent = 'Saving… ' + Math.round(i / ups.length * 100) + '%'; await D.saveCells(SITE.id, ups.slice(i, i + 400)); }
     let warn = 0;
     for (const [b, note, x] of notes) {
-      const oldKey = key(b);
+      const oldKey = key(b), full = !!x.full || x.src === 'Goodreads';
       b.t = x.t; if (x.a) b.a = x.a;
-      if ('s' in x || x.src === 'Goodreads') { if (x.s) b.s = x.s; else delete b.s; if (x.n) b.n = x.n; else delete b.n; }
-      if (x.src === 'Goodreads') { b.st = x.st; if (x.st === 'DNF') b.r = 0; else if (x.r != null) b.r = x.r; else delete b.r; if (x.d) b.d = x.d; if (x.p) b.p = x.p; if (x.y) b.y = x.y; if (x.isbn) b.isbn = x.isbn; if (x.f) b.f = 1; }
+      if ('s' in x || full) { if (x.s) b.s = x.s; else delete b.s; if (x.n) b.n = x.n; else delete b.n; }
+      if (full) { b.st = x.st; if (x.st === 'DNF') b.r = 0; else if (x.r != null) b.r = x.r; else delete b.r; if (x.d) b.d = x.d; if (x.p) b.p = x.p; if (x.y) b.y = x.y; if (x.isbn) b.isbn = x.isbn; if (x.f) b.f = 1; }
       if (key(b) !== oldKey && OL[oldKey]) { OL[key(b)] = OL[oldKey]; delete OL[oldKey]; }
       if (note && NST === 'ok') { try { await noteWrite(b, note); } catch (er) { warn++; } }
     }
     olSave(); rebuild();
-    fixtPanel('Fixed ' + plural(pick.length, 'title') + '.' + (warn ? ' ' + plural(warn, 'private note') + ' couldn’t be saved.' : ''));
+    fixtPanel('Fixed ' + plural(pick.length - dels.length, 'title') + (dels.length ? ' and removed ' + plural(dels.length, 'heading line') : '') + '.' + (warn ? ' ' + plural(warn, 'private note') + ' couldn’t be saved.' : ''));
   } catch (er) { btn.disabled = false; btn.textContent = 'Try again'; toast('Couldn’t save: ' + er.message); }
 }
 /* once per device: a shelf that has such titles asks first */
@@ -4874,7 +4875,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -5148,7 +5149,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '57-t60', VJSON = 'version-b.json';
+const BUILD = '57-t61', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5479,7 +5480,7 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=57"></script>
+<script src="js/import-b.js?v=57-t61"></script>
 <script src="js/data.js?v=57"></script>
 <script src="js/games.js?v=57"></script>
 <script>/* ink test 28: the test copy (b.html only) */
