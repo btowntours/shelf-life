@@ -71,24 +71,28 @@
   const rowOf = b => [b.d || '', b.t, b.a || '', b.s || '', b.n || '', b.st === 'DNF' ? 'DNF' : (b.r ?? ''), b.st || 'Read', b.v || '',
     b.p || '', b.y || '', b.f ? 'Yes' : '', b.isbn || '', b.c || '', b.k || '', b.added || '',
     (b.subj || []).join(' | '), (b.pl || []).join(' | '), b.desc || '', b.fs || '', b.img || ''];
-  function bookOf(r, i) {
+  function bookOf(r, i, df) {
     const g = k => (r[k] == null ? '' : String(r[k]).trim());
     const rating = g(5), st = g(6) || 'Read';
-    const b = { row: i + 2, d: normDate(g(0)), t: g(1), a: g(2), st: /^dnf$/i.test(rating) ? 'DNF' : st };
+    const b = { row: i + 2, d: normDate(g(0), df === true), t: g(1), a: g(2), st: /^dnf$/i.test(rating) ? 'DNF' : st };
     if (g(3)) b.s = g(3); if (g(4)) b.n = g(4);
     const n = parseFloat(rating); if (b.st === 'DNF') b.r = 0; else if (isFinite(n)) b.r = n;
     if (g(7)) b.v = g(7); if (parseFloat(g(8))) b.p = parseInt(g(8)); if (parseFloat(g(9))) b.y = parseInt(g(9));
     if (/^(y|yes|true|1|x|★)/i.test(g(10))) b.f = 1; if (g(11)) b.isbn = g(11).replace(/[^0-9X]/gi, '');
-    if (g(12)) b.c = parseInt(g(12)) || 0; if (g(13)) b.k = g(13); if (g(14)) b.added = normDate(g(14));
+    if (g(12)) b.c = parseInt(g(12)) || 0; if (g(13)) b.k = g(13); if (g(14)) b.added = normDate(g(14), df === true);
     if (g(15)) b.subj = g(15).split(' | ').filter(Boolean); if (g(16)) b.pl = g(16).split(' | ').filter(Boolean);
     if (g(17)) b.desc = g(17); if (g(18)) b.fs = g(18); if (/^https:\/\//.test(g(19))) b.img = g(19);
     return b;
   }
-  function normDate(v) {
+  /* AQ (review M5): never a month over 12. 15/03/2023 is day-first; df = the sheet's dates are day-first (one of them has a day over 12) */
+  const okYMD = (y, mo, d) => +mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31 ? y + '-' + String(+mo).padStart(2, '0') + '-' + String(+d).padStart(2, '0') : '';
+  const dayFirst = rows => rows.some(r => [0, 14].some(k => { const m = String((r || [])[k] || '').trim().match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-]\d{4}/); return m && +m[1] > 12 && +m[2] <= 12; }));
+  function normDate(v, df) {
     if (!v) return '';
-    if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 10);
+    let m = v.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return okYMD(m[1], m[2], m[3]) || okYMD(m[1], m[3], m[2]) || m[1];
     if (/^\d{4}(\.0+)?$/.test(v)) return v.slice(0, 4); // just the year (e.g. 2019)
-    const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return m[3] + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0');
+    m = v.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);
+    if (m) return (df || +m[1] > 12 ? okYMD(m[3], m[2], m[1]) || okYMD(m[3], m[1], m[2]) : okYMD(m[3], m[1], m[2]) || okYMD(m[3], m[2], m[1])) || m[3];
     const d = new Date(v); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
@@ -149,16 +153,33 @@
     if (!r.ok || !/csv/.test(type)) throw new Error('This shelf isn’t shared, or the link is wrong.');
     return root.ShelfImport.parseCSV(await r.text(), true);   // v20: blank rows kept, so row numbers match the sheet
   }
+  async function apiTabs(id) {
+    const get = rg => api(SHEETS + '/' + encodeURIComponent(id) + '/values:batchGet?ranges=' + rg.map(encodeURIComponent).join('&ranges='))
+      .then(r => (r.valueRanges || []).map(v => (v.values || []).map(x => x.map(c => String(c == null ? '' : c)))));
+    const [two, sk] = await Promise.all([get(['Books!A1:T', 'Settings!A1:C']), get(['Skipped!A1:E']).catch(() => [[]])]);   // older shelves have no Skipped tab
+    return [two[0], two[1] || [], sk[0] || []];
+  }
+  let PRIV = {};
   async function loadShelf(id) {
-    const [bt, st, kt] = await Promise.all([csvTab(id, 0), csvTab(id, 1).catch(() => []), csvTab(id, SKIP_GID).catch(() => [])]);
-    const books = bt.slice(1).map(bookOf).filter(b => b.t);
+    let bt, st, kt;
+    try { [bt, st, kt] = await Promise.all([csvTab(id, 0), csvTab(id, 1).catch(() => []), csvTab(id, SKIP_GID).catch(() => [])]); PRIV[id] = false; }
+    catch (e) {
+      if (!/isn’t shared/.test(e.message)) throw e;
+      // AQ: a shelf that isn't shared opens for its owner while signed in (this account made it, so drive.file can read it)
+      if (!signedIn()) { const er = new Error('This shelf is private, or the link is wrong.'); er.priv = true; throw er; }
+      try { [bt, st, kt] = await apiTabs(id); } catch (e2) { const er = new Error('This shelf is private, or the link is wrong.'); er.priv = true; throw er; }
+      if (!bt || !bt.length) throw new Error('This shelf is private, or the link is wrong.');
+      PRIV[id] = true;
+    }
+    const DF = dayFirst(bt.slice(1));
+    const books = bt.slice(1).map((r, i) => bookOf(r, i, DF)).filter(b => b.t);
     known[id] = {}; books.forEach(b => { known[id][b.row] = b.t; });
     cells[id] = {}; bt.forEach((r, i) => { if (i && String(r[1] || '').trim()) cells[id][i + 1] = r.map(v => String(v == null ? '' : v)); });
     let check = null; try { check = fpCheck(id); } catch (e) {}
     const site = {};
     st.slice(1).forEach(r => { const k = String(r[0] || '').trim().toLowerCase(), v = String(r[1] || '').trim();
       const m = SETTING_ROWS.find(x => x[0].toLowerCase() === k); if (m && v) site[m[1]] = v; });
-    site.skips = skipsOf(kt); site.check = check;   // v22: what changed since the owner's last visit (null for visitors)
+    site.skips = skipsOf(kt || []); site.check = check; if (PRIV[id]) site.priv = 1;   // v22: what changed since the owner's last visit (null for visitors)
     return { books, site };
   }
   /* v20 safety check: before anything is written to or cleared from a Books row, make sure that row still holds the title this
@@ -287,23 +308,54 @@
   async function loadNotes(id) {
     const r = await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Notes!A1:E'));
     const out = {};
-    (r.values || []).forEach((x, i) => { if (i && x[3] && String(x[3]).trim()) out[i + 1] = { t: String(x[1] || ''), a: String(x[2] || ''), v: String(x[3]) }; });
+    (r.values || []).forEach((x, i) => { if (i && x[3] && String(x[3]).trim()) out[i + 1] = { t: String(x[1] || ''), a: String(x[2] || ''), v: String(x[3]), u: String(x[4] || '') }; });
     return out;
   }
-  async function saveNote(id, row, b, text, when) {
+  /* AQ (review H2): notes sit in the row of their book. Before a row of the Notes tab is written or emptied, read it again: if it holds
+     another book's note (the Books tab was sorted, or a row was deleted or added, since), that note is never overwritten. It moves to
+     a "Lost notes" tab (written), or is left alone (emptied). x.was = the title the note was saved under, when a book was renamed. */
+  const nKey = t => String(t || '').toLowerCase().replace(/\s*[(\[][^()\[\]]*[)\]]\s*$/, '').replace(/^(the|a|an)\s+/, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+  async function keepLost(id, items, when) {
+    if (!items.length) return;
+    const m = await api(SHEETS + '/' + id + '?fields=sheets(properties(title))');
+    if (!(m.sheets || []).some(x => x.properties.title === 'Lost notes')) {
+      await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: 'Lost notes', gridProperties: { frozenRowCount: 1, columnCount: 6 } } } }] }) });
+      await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Lost notes!A1:F1') + '?valueInputOption=RAW', { method: 'PUT', body: JSON.stringify({ values: [['Title', 'Author', 'Private note', 'Updated', 'Was in row', 'Moved here']] }) });
+    }
+    await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Lost notes!A1:F1') + ':append?valueInputOption=RAW&insertDataOption=INSERT_ROWS', { method: 'POST',
+      body: JSON.stringify({ values: items.map(x => [x.t || '', x.a || '', x.v || '', x.u || '', x.row || '', when || '']) }) });
+  }
+  async function guardNotes(id, items, when) {
+    if (!items.length) return items;
+    const lo = Math.min(...items.map(x => x.row)), hi = Math.max(...items.map(x => x.row));
+    const r = await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Notes!A' + lo + ':E' + hi));
+    const V = r.values || [], lost = [], keep = [];
+    items.forEach(x => {
+      const c = V[x.row - lo] || [], v = String(c[3] || '').trim();
+      const theirs = v && c[1] && nKey(c[1]) !== nKey(x.b.t) && !(x.was && nKey(c[1]) === nKey(x.was));
+      if (!theirs) { keep.push(x); return; }
+      if (!x.text) return;   // emptying a row that holds another book's note: leave it
+      lost.push({ t: String(c[1] || ''), a: String(c[2] || ''), v: String(c[3] || ''), u: String(c[4] || ''), row: x.row }); keep.push(x);
+    });
+    await keepLost(id, lost, when);
+    return keep;
+  }
+  async function saveNote(id, row, b, text, when, was) {
     if (!noteRows[id]) { const m = await api(SHEETS + '/' + id + '?fields=sheets(properties(gridProperties))'); noteRows[id] = (((m.sheets || [])[0] || {}).properties || {}).gridProperties.rowCount || 0; }
     if (row > noteRows[id]) { await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
       { appendDimension: { sheetId: 0, dimension: 'ROWS', length: row - noteRows[id] + 500 } }] }) }); noteRows[id] = row + 500; }
+    if (!(await guardNotes(id, [{ row, b, text, was }], when)).length) return;
     await api(SHEETS + '/' + id + '/values/' + encodeURIComponent('Notes!A' + row + ':E' + row) + '?valueInputOption=RAW', { method: 'PUT',
       body: JSON.stringify({ values: [text ? [row, b.t || '', b.a || '', text, when || ''] : ['', '', '', '', '']] }) });
   }
   /* v19: several notes in one go (Libby highlights and tags on import). items = [{ row, b, text }] */
-  async function saveNotes(id, items, when) {
+  async function saveNotes(id, items, when, force) {
     if (!items.length) return;
     const top = Math.max(...items.map(x => x.row));
     if (!noteRows[id]) { const m = await api(SHEETS + '/' + id + '?fields=sheets(properties(gridProperties))'); noteRows[id] = (((m.sheets || [])[0] || {}).properties || {}).gridProperties.rowCount || 0; }
     if (top > noteRows[id]) { await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
       { appendDimension: { sheetId: 0, dimension: 'ROWS', length: top - noteRows[id] + 500 } }] }) }); noteRows[id] = top + 500; }
+    if (!force) { items = await guardNotes(id, items, when); if (!items.length) return; }
     for (let i = 0; i < items.length; i += 300) {
       await api(SHEETS + '/' + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW',
         data: items.slice(i, i + 300).map(x => ({ range: 'Notes!A' + x.row + ':E' + x.row, values: [x.text ? [x.row, x.b.t || '', x.b.a || '', x.text, when || ''] : ['', '', '', '', '']] })) }) });
@@ -383,5 +435,5 @@
 
   const whoAmI = () => email;
 
-  root.ShelfData = { signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, clearRows, addSkip, removeSkip, setSetting, findNotes, makeNotes, loadNotes, saveNote, saveNotes, whoAmI, rowOf, bookOf, BOOK_COLS, backupNow, backupList, folderUrl, BK_KEEP, fpDiff };
+  root.ShelfData = { keepLost, isPrivate: id => !!PRIV[id], signIn, signedIn, signOut, createShelf, findShelf, loadShelf, saveCells, sheetUrl, upgradeSheet, addBooks, clearRow, clearRows, addSkip, removeSkip, setSetting, findNotes, makeNotes, loadNotes, saveNote, saveNotes, whoAmI, rowOf, bookOf, BOOK_COLS, backupNow, backupList, folderUrl, BK_KEEP, fpDiff };
 })(this);

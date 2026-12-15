@@ -280,7 +280,7 @@
     building: () => ({ h: 'Building your shelf', body: '<ul class="prog" id="prog"></ul>', back: null }),
     done: () => ({
       h: 'Your shelf is ready',
-      body: '<p>Here’s your site. Share the link with anyone you like: they can browse, but only you can change your books.</p>'
+      body: '<p>Here’s your site. Share the link with anyone you like: they can browse, but only you can change your books. The link also opens the spreadsheet behind your shelf, so keep private things in your private notes (a separate file only you can open).</p>'
         + '<div class="linkbox"><input id="mylink" readonly value="' + esc(siteLink(W.id)) + '"><button class="pill" id="copy">Copy</button></div>'
         + '<div class="how"><div class="h3" style="margin-top:0">Put it on your home screen</div>' + homeHow()
         + '<p class="small" style="margin-bottom:0">Missed it? It’s always in Settings → Your shelf → <b>Add to your home screen</b>.</p></div>'
@@ -342,6 +342,12 @@
     if (navigator.onLine !== false) {
       try { const got = await slow(Data.loadShelf(id), 12000); go(got.books, got.site); saveCopy(id, got); return; }
       catch (e) { err = e; }
+      if (err.priv && navigator.onLine) {   // AQ (review M2): the sheet isn't shared. Its owner signs in to open it.
+        const mineNow = store.get('sl_mine', '') === id;
+        $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (mineNow ? 'Your shelf is private. Sign in with Google to open it.<br><br><button class="pill hot" id="privsign">Sign in</button><span id="priverr" class="err" style="display:block;margin-top:10px"></span>' : esc(err.message)) + '</p>';
+        if ($('privsign')) $('privsign').onclick = () => Data.signIn().then(() => openShelf(id), e => { $('priverr').textContent = e.message; });
+        return;
+      }
       if (/isn’t shared/.test(err.message) && navigator.onLine) { $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + esc(err.message) + '</p>'; return; }
     }
     const copy = await getCopy(id);

@@ -35,15 +35,23 @@
   }
 
   /* Dates in many shapes -> YYYY-MM-DD (or '' if unknown) */
-  function isoDate(v) {
+  /* AQ (review M5): a month over 12 is never kept. 15/03/2023 is day-first; dayFirst = the whole column is (see dayFirstCol) */
+  const okYMD = (y, mo, d) => +mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31 ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : '';
+  function isoDate(v, dayFirst) {
     v = clean(v); if (!v) return '';
     let m = v.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);
-    if (m) return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+    if (m) return okYMD(m[1], m[2], m[3]) || okYMD(m[1], m[3], m[2]) || m[1];
     m = v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/);
-    if (m) { let y = m[3]; if (y.length === 2) y = (+y > 50 ? '19' : '20') + y; return y + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0'); }
+    if (m) { let y = m[3]; if (y.length === 2) y = (+y > 50 ? '19' : '20') + y;
+      const a = +m[1], b = +m[2];
+      return (dayFirst || a > 12 ? okYMD(y, b, a) || okYMD(y, a, b) : okYMD(y, a, b) || okYMD(y, b, a)) || y; }
     m = v.match(/^(\d{4})$/); if (m) return m[1];
     const d = new Date(v); if (!isNaN(d)) return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     return '';
+  }
+  function dayFirstCol(rows, i) {
+    if (i < 0) return false;
+    return rows.slice(1).some(r => { const m = clean(r[i]).match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.]\d{2,4}/); return m && +m[1] > 12 && +m[2] <= 12; });
   }
   function status(v) {
     v = String(v || '').toLowerCase();
@@ -93,13 +101,13 @@
     const iR2 = h.findIndex((x, i) => i !== iR && /★|stars|goodreads/.test(x) && rows.slice(1).every(r => (num(r[i]) || 0) <= 5));
     if (iT < 0) return [];
     // ratings: if every rating is 5 or less, treat them as stars out of 5
-    const rs = rows.slice(1).map(r => num(r[iR])).filter(x => x !== null && x > 0), outOf5 = rs.length && Math.max(...rs) <= 5;
+    const rs = rows.slice(1).map(r => num(r[iR])).filter(x => x !== null && x > 0), outOf5 = rs.length && Math.max(...rs) <= 5, DF = dayFirstCol(rows, iD);
     return rows.slice(1).map(r => {
       const raw = clean(r[iR]), sp = iSe >= 0 && clean(r[iSe]) ? { t: clean(r[iT]), s: clean(r[iSe]), n: clean(r[iN]) } : splitSeries(clean(r[iT]));
       let st = iS >= 0 ? status(clean(r[iS])) : 'Read'; if (/dnf/i.test(raw)) st = 'DNF';
       let s = num(raw); if (s !== null && outOf5) s *= 2; if (s === 0) s = null;
       if (s === null && iR2 >= 0 && num(r[iR2])) s = num(r[iR2]) * 2;
-      return finish({ ...sp, a: clean(r[iA]), r: st === 'DNF' ? 0 : s, st, d: isoDate(r[iD]), v: clean(r[iV]),
+      return finish({ ...sp, a: clean(r[iA]), r: st === 'DNF' ? 0 : s, st, d: isoDate(r[iD], DF), v: clean(r[iV]),
         p: num(r[iP]), y: num(r[iY]) && num(r[iY]) > 1000 ? num(r[iY]) : (isoDate(r[iY]) || '').slice(0, 4) * 1 || null,
         isbn: clean(r[iI]).replace(/[^0-9X]/gi, ''), f: iF >= 0 && /^(y|yes|true|1|x|★)/i.test(clean(r[iF])) ? 1 : 0, src: 'Spreadsheet' });
     });
@@ -308,7 +316,7 @@
         const tries = [',', ' by ', ' - ', ' – ', ' — '].map(j => parseCSV(t + j + a)[0] || []).filter(grRow);
         const r = tries.find(x => x.length === GR_HEAD.length) || tries[0];
         if (r) { const g = fromGoodreads([GR_HEAD, r])[0]; if (g && g.t) fix = g; }
-        else { const r2 = parseCSV(t)[0] || []; if (r2[1]) fix = { ...splitSeries(String(r2[1]).trim()), a: String(r2[2] || '').trim() }; }
+        else { const r2 = parseCSV(t)[0] || []; if (r2.length >= 4 && r2[1] && !/^\s*\d/.test(r2[1])) fix = { ...splitSeries(String(r2[1]).trim()), a: String(r2[2] || '').trim() }; }
       }
       if (fix && fix.t) { out.push([b, { ...fix, full: !!fix.src } ]); seen.add(b); }
     });
@@ -334,11 +342,19 @@
       });
       if (seen.size) out.unshift([hb, { del: true, t: '' }]);
     }
-    const nb = books.filter(b => !seen.has(b) && NUMRE.test(String(b.t || '')) && String(b.t).replace(NUMRE, '').trim());
-    if (nb.length >= 3) {
-      const ns = nb.map(b => +String(b.t).match(NUMRE)[1]), small = ns.filter(n => n <= nb.length * 1.5 + 5).length;
-      if (small >= nb.length * 0.6) nb.filter((b, i) => ns[i] <= nb.length * 1.5 + 5).forEach(b => { const sp = splitSeries(String(b.t).replace(NUMRE, '').trim()); out.push([b, b.s ? { t: sp.t } : sp]); });
+    const rest = b => String(b.t).replace(NUMRE, '').trim();
+    const nb = books.filter(b => !seen.has(b) && NUMRE.test(String(b.t || '')) && rest(b) && !/^\d/.test(rest(b)))
+      .sort((x, y) => (x.row || 0) - (y.row || 0));
+    // runs: books next to each other (in sheet order) whose numbers go up by one. Only runs of 3 or more count.
+    const ns = nb.map(b => +String(b.t).match(NUMRE)[1]), inRun = new Map();
+    for (let i = 0; i < nb.length; ) {
+      let j = i; while (j + 1 < nb.length && ns[j + 1] === ns[j] + 1 && (!nb[j].row || !nb[j + 1].row || nb[j + 1].row - nb[j].row <= 3)) j++;
+      if (j - i + 1 >= 3) for (let k = i; k <= j; k++) inRun.set(nb[k], j - i + 1);
+      i = j + 1;
     }
+    nb.forEach(b => { if (!inRun.has(b)) return;
+      const weak = inRun.get(b) < 5 && !/^\s*(?:#|no\.?\s*)?\d{1,4}\s*[.):\-–—]/i.test(String(b.t));   // "13 Hours": just a space after the number, short run
+      const sp = splitSeries(rest(b)); out.push([b, { ...(b.s ? { t: sp.t } : sp), weak, old: String(b.t) }]); });
     return out;
   }
   const api = { fixTitles, GR_HEAD, SG_HEAD, parseCSV, splitSeries, isoDate, importText, dedupe, summary, fromList, fromLibby, libbyEvents, libbyFile, hashOf };
