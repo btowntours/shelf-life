@@ -1619,6 +1619,7 @@ function editBook(b, focus){
   $('eshelf').onclick = e => { const o = e.target.closest('[data-shelf]'); if (!o) return; const st = o.dataset.shelf; $('eshelf').dataset.st = st;
     $('eshelf').querySelectorAll('.opt').forEach(x => { const on = x === o; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
     $('eread').hidden = st !== 'Read';
+    if (st === 'Read' && !isRead && !$('ed').value && !$('ey').value) { $('ed').value = today(); const s0 = $('ed').closest('.fld').querySelector('small'); if (s0) s0.textContent = 'Today’s date is filled in. Change it, or clear it if you don’t remember.'; }
     const lose = isRead && st !== 'Read' && (b.d || score(b) || b.st === 'DNF' || b.f), n = $('eshnote');
     const L = ['date read', ...(score(b) ? ['rating'] : []), ...(b.f ? ['favorite'] : []), ...(b.st === 'DNF' ? ['“didn’t finish”'] : [])];
     n.textContent = lose ? 'Moving it off Read clears its ' + (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0]) + '. Your review and notes stay.' : '';
@@ -4961,7 +4962,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; SITE.priv = !!site.priv; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b2'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b3'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -5235,7 +5236,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '60-t69', VJSON = 'version-b.json';
+const BUILD = '60-t70', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5483,7 +5484,7 @@ async function ledStart(){
   LEDIT = true; SEL.clear(); render();
   if (undo) await impUndo(rec);
 }
-/* Change the status of every selected book. Read keeps its date read (blank if none). */
+/* Change the status of every selected book. Read keeps its date read (blank if none). AV: a book moving from Reading to Read gets today's date. */
 async function ledStatus(st){
   const L = [...SEL].map(i => ALL[i]).filter(b => b && !b.gone && b.row && b.st !== st);
   if (!L.length) { toast('They’re all ' + (st === 'DNF' ? 'marked didn’t finish' : 'on ' + PLACE[st]) + ' already'); return; }
@@ -5497,9 +5498,10 @@ async function ledStatus(st){
     L.forEach(b => { ups.push({ cell: 'G' + b.row, values: [st === 'DNF' ? 'Read' : st] });
       if (st === 'DNF') ups.push({ cell: 'F' + b.row, values: ['DNF'] }, { cell: 'K' + b.row, values: [''] });
       else if (off && (b.st === 'Read' || b.st === 'DNF')) ups.push({ cell: 'A' + b.row, values: [''] }, { cell: 'F' + b.row, values: [''] }, { cell: 'K' + b.row, values: [''] });
-      else if (b.st === 'DNF') ups.push({ cell: 'F' + b.row, values: [''] }); });
+      else if (b.st === 'DNF') ups.push({ cell: 'F' + b.row, values: [''] });
+      if (st === 'Read' && b.st === 'Reading' && !b.d) ups.push({ cell: 'A' + b.row, values: [today()] }); });
     for (let i = 0; i < ups.length; i += 450) await D.saveCells(SITE.id, ups.slice(i, i + 450));
-    L.forEach(b => { if (st === 'DNF') { b.r = 0; b.f = 0; } else if (off && (b.st === 'Read' || b.st === 'DNF')) { b.d = ''; delete b.r; b.f = 0; } else if (b.st === 'DNF') delete b.r; b.st = st; });
+    L.forEach(b => { if (st === 'DNF') { b.r = 0; b.f = 0; } else if (off && (b.st === 'Read' || b.st === 'DNF')) { b.d = ''; delete b.r; b.f = 0; } else if (b.st === 'DNF') delete b.r; if (st === 'Read' && b.st === 'Reading' && !b.d) b.d = today(); b.st = st; });
     SEL.clear(); rebuild();
     toast('Moved ' + plural(L.length, 'book') + ' to ' + (st === 'DNF' ? 'Didn’t finish' : PLACE[st]));
   } catch (er) { toast('Couldn’t change them: ' + er.message); }
