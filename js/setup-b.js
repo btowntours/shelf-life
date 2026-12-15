@@ -334,7 +334,9 @@
     store.set('sl_last', id);
     const go = (books, site, copyAt) => {
       const mine = store.get('sl_mine', '') === id;
-      window.Shelf.start(books, { ...site, mine, id, sheetUrl: Data.sheetUrl(id, site.email), link: siteLink(id), copyAt });
+      window.Shelf.start(books, { ...site, email: '', mine, id, sheetUrl: Data.sheetUrl(id), link: siteLink(id), copyAt });
+      // ink test 58: sheets made before this kept the owner's email on the Settings tab, which anyone with the sheet's link can see: blank it
+      if (mine && site.email && Data.signedIn && Data.signedIn()) Data.setSetting(id, 'email', '').catch(() => {});
     };
     let err = null;
     if (navigator.onLine !== false) {
