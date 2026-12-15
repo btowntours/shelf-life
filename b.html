@@ -4959,7 +4959,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; SITE.priv = !!site.priv; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b2'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b3'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -5017,9 +5017,9 @@ function chkStart(site){
     else if (c.removed >= bad) w.push(plural(c.removed, 'book') + ' are gone from your sheet.');
     if (c.changed >= Math.max(25, Math.ceil(c.before * .1))) w.push(plural(c.changed, 'book') + ' changed.');
     const nn = Object.keys(NOTES || {}).length;
-    if (c.moved >= 5 && nn) w.push(plural(c.moved, 'book') + ' moved to different rows (was the sheet sorted?). Private notes follow row numbers, so some notes may now be on the wrong book.');
     if (w.length) store.set(fpwKey(), { at: Date.now(), msg: w });
   }
+  { const o = store.get(fpwKey(), null); if (o && (o.msg || []).length && o.msg.every(m => /moved to different rows/.test(m))) store.set(fpwKey(), null); }
   checkLine();
   bkTick(false);
 }
@@ -5045,7 +5045,7 @@ function checkLine(){
   } else {
     el.classList.remove('warn');
     const c = CHK, parts = [];
-    if (c && !c.first) { if (c.added) parts.push(fmt(c.added) + ' added'); if (c.changed) parts.push(fmt(c.changed) + ' changed'); if (c.removed) parts.push(fmt(c.removed) + ' removed'); if (c.moved) parts.push(fmt(c.moved) + ' moved rows'); }
+    if (c && !c.first) { if (c.added) parts.push(fmt(c.added) + ' added'); if (c.changed) parts.push(fmt(c.changed) + ' changed'); if (c.removed) parts.push(fmt(c.removed) + ' removed'); if (c.moved) parts.push(fmt(c.moved) + ' moved rows (sorted? that’s fine, notes stay with their books)'); }
     const what = !c ? '' : c.first ? 'Shelf Life checks your sheet each time you open it here. ' : parts.length ? 'Since your last visit: ' + parts.join(' · ') + '. ' : 'No changes since your last visit. ';
     if (!what && !bk) { el.hidden = true; setBarH(); return; }
     h = '<span class="ct">' + what + bk + '</span><button class="cx" data-chkx="1" aria-label="Close">×</button>';
@@ -5233,7 +5233,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '58-t63', VJSON = 'version-b.json';
+const BUILD = '58-t64', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5573,8 +5573,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import-b.js?v=58-t63"></script>
-<script src="js/data-b.js?v=58-t63"></script>
+<script src="js/import-b.js?v=58-t64"></script>
+<script src="js/data-b.js?v=58-t64"></script>
 <script src="js/games.js?v=58"></script>
 <script>/* ink test 28: the test copy (b.html only) */
 (function () {
@@ -5707,5 +5707,5 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
   }
 })();
 </script>
-<script src="js/setup-b.js?v=58-t63"></script>
+<script src="js/setup-b.js?v=58-t64"></script>
 </body></html>
