@@ -237,6 +237,13 @@
     'Number of Pages', 'Year Published', 'Original Publication Year', 'Date Read', 'Date Added', 'Bookshelves', 'Bookshelves with positions', 'Exclusive Shelf',
     'My Review', 'Spoiler', 'Private Notes', 'Read Count', 'Owned Copies'];
   const grRow = r => r && r.length >= 19 && r.length <= 30 && /^\d+$/.test(String(r[0]).trim()) && /^[a-z0-9-]+$/i.test(String(r[18] || '').trim()) && String(r[1] || '').trim();
+  const SG_HEAD = ['Title', 'Authors', 'Contributors', 'ISBN/UID', 'Format', 'Read Status', 'Date Added', 'Last Date Read', 'Dates Read', 'Read Count', 'Moods', 'Pace',
+    'Character- or Plot-Driven?', 'Strong Character Development?', 'Loveable Characters?', 'Diverse Characters?', 'Flawed Characters?', 'Star Rating', 'Review',
+    'Content Warnings', 'Content Warning Description', 'Tags', 'Owned?'];
+  const SG_ST = /^(read|to-read|currently-reading|did-not-finish|paused)$/i;
+  const sgRow = r => r && r.length >= 18 && r.length <= 30 && SG_ST.test(String(r[5] || '').trim()) && String(r[0] || '').trim();
+  const toCSV = rows => rows.map(r => r.map(f => /[",\n\r]/.test(f) ? '"' + String(f).replace(/"/g, '""') + '"' : f).join(',')).join('\n');
+  const titleHead = r => lc(r || []).some(h => /^(book )?title$/.test(h));
   function tsv(text) {
     return String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim()).map(l => l.split('\t').map(f => f.replace(/^"([\s\S]*)"$/, '$1').replace(/""/g, '"')));
   }
@@ -246,6 +253,7 @@
     let rows = tabby ? tsv(t) : /,/.test(first) ? parseCSV(t) : [];
     rows = rows.filter(r => r.some(f => String(f).trim()));
     if (rows.length && detect(rows) !== 'goodreads' && rows.filter(grRow).length >= Math.max(1, rows.length * 0.6)) rows = [GR_HEAD].concat(rows.filter(grRow));
+    else if (rows.length && detect(rows) !== 'storygraph' && rows.filter(sgRow).length >= Math.max(1, rows.length * 0.6)) rows = [SG_HEAD].concat(rows.filter(sgRow));   // ink test 61
     return { rows, tabby };
   }
   function importText(text, hint) {
@@ -253,9 +261,11 @@
       // v38: a whole export pasted into the list box (an iPhone shows the Goodreads file as text) reads as the export, with ratings and dates.
       // ink test 59: also tab-separated (copied from a file preview or a spreadsheet) and rows missing their heading row
       const { rows: pr, tabby } = pastedRows(text);
+      // ink test 61: a pasted Libby Timeline (comma or tab copy)
+      const lv = libbyEvents(tabby ? toCSV(pr) : text); if (lv) return { kind: 'libby', name: NAMES.libby, books: fromLibby(lv) };
       if (pr.length >= 2) { const k = detect(pr);
         if (k === 'goodreads' || k === 'storygraph') return { kind: k, name: NAMES[k], books: (k === 'goodreads' ? fromGoodreads(pr) : fromStoryGraph(pr)).filter(b => b.t) };
-        if (tabby && lc(pr[0]).some(h => /title/.test(h))) return { kind: 'generic', name: NAMES.generic, books: fromGeneric(pr).filter(b => b.t) }; }
+        if ((tabby && lc(pr[0]).some(h => /title/.test(h))) || titleHead(pr[0])) return { kind: 'generic', name: NAMES.generic, books: fromGeneric(pr).filter(b => b.t) }; }
       return { kind: 'list', name: 'your list', books: fromList(text).filter(b => b.t) };
     }
     const lev = libbyEvents(text);
@@ -263,6 +273,7 @@
     if (/^\s*[\[{]/.test(String(text || ''))) return { kind: 'list', name: 'that file', books: [] };
     let rows = parseCSV(text);
     if (rows.length >= 1 && detect(rows) !== 'goodreads' && rows.filter(grRow).length >= Math.max(1, rows.length * 0.6)) rows = [GR_HEAD].concat(rows.filter(grRow));   // ink test 59
+    else if (rows.length >= 1 && detect(rows) !== 'storygraph' && rows.filter(sgRow).length >= Math.max(1, rows.length * 0.6)) rows = [SG_HEAD].concat(rows.filter(sgRow));   // ink test 61
     if (rows.length < 2) {
       // Not a CSV with a heading row: treat it as a pasted list
       return { kind: 'list', name: 'your list', books: fromList(text).filter(b => b.t) };
@@ -299,8 +310,30 @@
         if (r) { const g = fromGoodreads([GR_HEAD, r])[0]; if (g && g.t) fix = g; }
         else { const r2 = parseCSV(t)[0] || []; if (r2[1]) fix = { ...splitSeries(String(r2[1]).trim()), a: String(r2[2] || '').trim() }; }
       }
-      if (fix && fix.t) { out.push([b, fix]); seen.add(b); }
+      if (fix && fix.t) { out.push([b, { ...fix, full: !!fix.src } ]); seen.add(b); }
     });
+    // ink test 61: StoryGraph lines (title first, so no number in front, but the whole line is in the title)
+    books.forEach(b => {
+      if (seen.has(b)) return; const t = String(b.t || ''), a = String(b.a || '');
+      let r = null;
+      if (/\t/.test(t)) { const p = t.split('\t'); if (p.length >= 6 && SG_ST.test(String(p[5]).trim())) { r = p.slice(0, SG_HEAD.length); while (r.length < SG_HEAD.length) r.push(''); } }
+      else if ((t.match(/,/g) || []).length >= 8) r = [',', ' by ', ' - ', ' – ', ' — '].map(j => parseCSV(t + j + a)[0] || []).filter(sgRow).sort((x, y) => Math.abs(x.length - SG_HEAD.length) - Math.abs(y.length - SG_HEAD.length))[0] || null;
+      if (!r) return; const g = fromStoryGraph([SG_HEAD, r])[0];
+      if (g && g.t) { out.push([b, { ...g, full: true }]); seen.add(b); }
+    });
+    // ink test 61: a pasted file whose heading row became a "book" ("Title,Author,Rating" or "cover,title,author,…"): read the lines under it again
+    const hb = books.find(b => !seen.has(b) && /,/.test(String(b.t || '')) && titleHead(parseCSV(String(b.t) + ',' + String(b.a || ''))[0]) || (!seen.has(b) && /^cover,title,author/i.test(String(b.t || ''))));
+    if (hb) {
+      const head = parseCSV(String(hb.t) + ',' + String(hb.a || ''))[0], hl = toCSV([head]);
+      books.forEach(b => {
+        if (b === hb || seen.has(b) || (b.row && hb.row && b.row < hb.row)) return;
+        const t = String(b.t || ''), a = String(b.a || ''); if (!/,/.test(t)) return;
+        const line = [',', ' by ', ' - ', ' – ', ' — '].map(j => t + j + a).sort((x, y) => Math.abs((parseCSV(x)[0] || []).length - head.length) - Math.abs((parseCSV(y)[0] || []).length - head.length))[0];
+        const r = importText(hl + '\n' + line);
+        if (r.books.length === 1 && r.books[0].t && r.books[0].t !== t) { out.push([b, { ...r.books[0], full: true, src: r.name }]); seen.add(b); }
+      });
+      if (seen.size) out.unshift([hb, { del: true, t: '' }]);
+    }
     const nb = books.filter(b => !seen.has(b) && NUMRE.test(String(b.t || '')) && String(b.t).replace(NUMRE, '').trim());
     if (nb.length >= 3) {
       const ns = nb.map(b => +String(b.t).match(NUMRE)[1]), small = ns.filter(n => n <= nb.length * 1.5 + 5).length;
@@ -308,6 +341,6 @@
     }
     return out;
   }
-  const api = { fixTitles, GR_HEAD, parseCSV, splitSeries, isoDate, importText, dedupe, summary, fromList, fromLibby, libbyEvents, libbyFile, hashOf };
+  const api = { fixTitles, GR_HEAD, SG_HEAD, parseCSV, splitSeries, isoDate, importText, dedupe, summary, fromList, fromLibby, libbyEvents, libbyFile, hashOf };
   if (typeof module !== 'undefined') module.exports = api; else root.ShelfImport = api;
 })(this);
