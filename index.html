@@ -3372,7 +3372,7 @@ function fillCh(m, x, noDate){
 /* add: new books. fill: [book, changes]. maybe: same book but a different date read (a re-read, or one of the copies has the
    wrong date), so the person chooses. tbr: Libby books that are on your TBR (Libby can't say if you finished them). */
 function mergePlan(inc){
-  const find = bookIndex(live()), used = new Set(), add = [], fill = [], maybe = [], tbr = [], alike = []; let same = 0;
+  const find = bookIndex(live()), used = new Set(), add = [], fill = [], maybe = [], tbr = [], alike = [], back = []; let same = 0;
   const dateOk = (b, x) => x.src === 'Libby' || !b.d || !x.d || b.d === x.d || b.st === 'Want to read' || b.d.slice(0, 4) === x.d || x.d.slice(0, 4) === b.d;
   inc.forEach(x => {
     const c = find(x);
@@ -3382,9 +3382,10 @@ function mergePlan(inc){
     used.add(m);
     const ch = fillCh(m, x);
     if (x.src === 'Libby' && m.st === 'Want to read' && !x.lib.held) { tbr.push([m, x, ch]); return; }
+    if (x.src !== 'Libby' && (x.st === 'Want to read' || x.st === 'Reading') && m.st === 'Read' && !m.d && (m.r === undefined || m.r === null)) { back.push([m, x, ch]); return; }   // ink test 60
     if (Object.keys(ch).length) fill.push([m, ch]); else same++;
   });
-  return { add, fill, same, maybe, tbr, alike };
+  return { add, fill, same, maybe, tbr, alike, back };
 }
 /* v38: home screen steps for this phone */
 const SS = () => window.ShelfSetup || {};
@@ -3452,7 +3453,7 @@ function libExtraPlan(ex){
 /* Libby can't tell finished from not: each new borrowed book (and each borrowed TBR book) gets a choice. LIBC[i] = read | dnf | tbr | skip */
 const LIBOPT = { read: 'Read', dnf: 'Didn’t finish', tbr: 'TBR', skip: 'Leave out' };
 function impCheck(r){
-  const plan = mergePlan(r.books), lib = r.kind === 'libby'; let wantToo = true, maybeDo = 'fill', alikeDo = 'skip';
+  const plan = mergePlan(r.books), lib = r.kind === 'libby'; let wantToo = true, maybeDo = 'fill', alikeDo = 'skip', backDo = true;
   // Libby rows to decide: new books, then borrowed books that are on your TBR
   const LR = lib ? plan.add.map(x => ({ x, c: x.lib.held ? 'tbr' : 'read' })).concat(plan.tbr.map(([m, x, ch]) => ({ x, m, ch, c: 'read' }))) : [];
   const libRow = (o, i) => '<li class="lrow"><div><b>' + esc(o.x.t) + '</b>' + (o.x.a ? ' <span>by ' + esc(o.x.a) + '</span>' : '')
@@ -3465,17 +3466,21 @@ function impCheck(r){
       LR.filter(o => o.m && (o.c === 'read' || o.c === 'dnf')).forEach(o => { const ch = { ...o.ch, st: o.c === 'dnf' ? 'DNF' : 'Read' }; if (o.c === 'dnf') ch.r = 0; fills.push([o.m, ch]); moved++; });
       LR.filter(o => o.m && o.c === 'tbr' && Object.keys(o.ch).length).forEach(o => fills.push([o.m, o.ch]));
     } else add = plan.add.filter(b => wantToo || b.st !== 'Want to read');
+    let same = plan.same; plan.back.forEach(([m, x, ch]) => { if (backDo) fills.push([m, { ...ch, st: x.st }]); else if (Object.keys(ch).length) fills.push([m, ch]); else same++; });   // ink test 60
     if (maybeDo === 'fill') plan.maybe.forEach(([m, , ch]) => { if (Object.keys(ch).length && !fills.some(f => f[0] === m)) fills.push([m, ch]); });
     if (maybeDo === 'add') add = add.concat(plan.maybe.map(([, x]) => x));
     if (alikeDo === 'add') add = add.concat(plan.alike.map(([, x]) => x));
     const nw = lib ? 0 : plan.add.filter(b => b.st === 'Want to read').length;
     $('dbody').innerHTML = '<p style="margin-top:0">From ' + esc(r.name) + ', ' + fmt(r.books.length) + ' books:</p><div class="tiles" style="grid-template-columns:repeat(3,minmax(0,1fr))">'
-      + '<div class="st"><b>' + fmt(add.length) + '</b><span>new to add</span></div><div class="st"><b>' + fmt(fills.length) + '</b><span>get blanks filled in</span></div><div class="st"><b>' + fmt(plan.same) + '</b><span>already up to date</span></div></div>'
+      + '<div class="st"><b>' + fmt(add.length) + '</b><span>new to add</span></div><div class="st"><b>' + fmt(fills.length) + '</b><span>get blanks filled in</span></div><div class="st"><b>' + fmt(same) + '</b><span>already up to date</span></div></div>'
       + (moved ? '<p class="small">' + fmt(moved) + ' of those ' + (moved === 1 ? 'is' : 'are') + ' on your TBR and will be marked ' + (lib ? 'the way you choose below' : 'read') + '.</p>' : '')
       + (plan.maybe.length ? '<div class="finbox"><b>' + fmt(plan.maybe.length) + ' look like ' + (plan.maybe.length === 1 ? 'a book' : 'books') + ' you already have, with a different date read</b>'
         + '<ul class="peek">' + plan.maybe.slice(0, 4).map(([m, x]) => '<li><b>' + esc(m.t) + '</b> <span>yours: ' + esc(m.d || 'no date') + ' · this file: ' + esc(x.d || 'no date') + '</span></li>').join('') + (plan.maybe.length > 4 ? '<li><span>and ' + fmt(plan.maybe.length - 4) + ' more</span></li>' : '') + '</ul>'
         + [['fill', 'Fill in blanks on the book I have', 'Keeps your date. Best if they’re the same read.'], ['skip', 'Skip them', 'Leaves your books exactly as they are.'], ['add', 'Add them anyway', 'For re-reads: each read gets its own entry.']].map(([k, a, b]) =>
           '<label class="tick"><input type="radio" name="impmb" value="' + k + '"' + (maybeDo === k ? ' checked' : '') + '><span>' + a + '<small>' + b + '</small></span></label>').join('') + '</div>' : '')
+      + (plan.back.length ? '<div class="finbox"><b>' + fmt(plan.back.length) + (plan.back.length === 1 ? ' book is' : ' books are') + ' on your ' + esc(r.name) + ' “want to read” or “reading” shelf, but Read here</b><p class="small" style="margin:2px 0 6px">Only books with no date read and no rating here, so nothing you rated moves.</p>'
+        + '<ul class="peek">' + plan.back.slice(0, 4).map(([m, x]) => '<li><b>' + esc(m.t) + '</b> <span>' + (x.st === 'Reading' ? 'reading' : 'want to read') + '</span></li>').join('') + (plan.back.length > 4 ? '<li><span>and ' + fmt(plan.back.length - 4) + ' more</span></li>' : '') + '</ul>'
+        + '<label class="tick"><input type="checkbox" id="impback2"' + (backDo ? ' checked' : '') + '><span>Move them to To Be Read (or Reading)<small>Untick to leave them on Read.</small></span></label></div>' : '')
       + (plan.alike.length ? '<div class="finbox"><b>' + fmt(plan.alike.length) + (plan.alike.length === 1 ? ' has' : ' have') + ' the same title as a book you have, by a different author</b><p class="small" style="margin:2px 0 6px">Usually a book with two authors, listed under the other one.</p>'
         + '<ul class="peek">' + plan.alike.slice(0, 4).map(([m, x]) => '<li><b>' + esc(m.t) + '</b> <span>yours: ' + esc(m.a || 'no author') + ' · this file: ' + esc(x.a || 'no author') + '</span></li>').join('') + (plan.alike.length > 4 ? '<li><span>and ' + fmt(plan.alike.length - 4) + ' more</span></li>' : '') + '</ul>'
         + [['skip', 'Skip them', 'They’re the same book. Leaves yours as it is.'], ['add', 'Add them anyway', 'They’re different books.']].map(([k, a, b]) =>
@@ -3490,6 +3495,7 @@ function impCheck(r){
       + '<p id="imperr" role="alert"></p><div class="acts">' + (add.length || fills.length || exOn() ? '<button class="pill hot" id="impsave">' + ([add.length ? 'Add ' + fmt(add.length) : '', fills.length ? 'fill in ' + fmt(fills.length) : ''].filter(Boolean).join(' and ').replace(/^f/, 'F') || 'Save to my private notes') + '</button>' : '<p class="small">Nothing new to bring in.</p>')
       + '<button class="pill" id="impback">Start over</button></div>';
     if ($('impwant')) $('impwant').onchange = e => { wantToo = e.target.checked; keep(draw); };
+    if ($('impback2')) $('impback2').onchange = e => { backDo = e.target.checked; keep(draw); };
     $('dbody').querySelectorAll('[name=impmb]').forEach(i => i.onchange = () => { maybeDo = i.value; keep(draw); });
     $('dbody').querySelectorAll('[name=impal]').forEach(i => i.onchange = () => { alikeDo = i.value; keep(draw); });
     $('dbody').querySelectorAll('[data-lc]').forEach(sl => sl.onchange = () => { LR[sl.dataset.lc].c = sl.value; keep(draw); });
@@ -3635,7 +3641,8 @@ async function fixtPanel(msg){
       + '<div class="finbox"><button class="pill hot" id="fixtgo">Fix ' + fmt(n) + (n === 1 ? ' title' : ' titles') + '</button></div>'
       + '<ul class="fixtl">' + FIXT.map(([b, x], i) => '<li><label class="tick"><input type="checkbox" data-fixt="' + i + '" checked><span><s>' + esc(String(b.t).replace(/\t/g, ' ').slice(0, 90)) + '</s><b>' + esc(x.t) + '</b>'
         + ((x.a || b.a) ? ' <small>by ' + esc(x.a || b.a) + (x.src === 'Goodreads' ? ' · rating, date and shelf from Goodreads too' : '') + '</small>' : '') + '</span></label></li>').join('') + '</ul>'
-      : '<p style="margin-top:0">Every title looks right. Nothing to fix.</p>');
+      : '<p style="margin-top:0">Every title looks right. Nothing to fix.</p>')
+    + '<p class="small"><b>“Want to read” books landed on Read?</b> Import your Goodreads export again (Settings → Import → Import more books). It finds them and offers to move them to To Be Read. Books you rated or dated stay put.</p>';
   dTop(); show('dov');
   if ($('fixtgo')) $('fixtgo').onclick = fixtSave;
 }
@@ -4473,7 +4480,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '56'; const LIVEPAGE = true;
+const VERSION = '57'; const LIVEPAGE = true;
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -5135,7 +5142,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '56', VJSON = 'version.json';
+const BUILD = '57', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5466,8 +5473,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=56"></script>
-<script src="js/data.js?v=56"></script>
-<script src="js/games.js?v=56"></script>
-<script src="js/setup.js?v=56"></script>
+<script src="js/import.js?v=57"></script>
+<script src="js/data.js?v=57"></script>
+<script src="js/games.js?v=57"></script>
+<script src="js/setup.js?v=57"></script>
 </body></html>
