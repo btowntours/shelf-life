@@ -4,7 +4,7 @@
    - Covers and fonts are saved as they're seen, so a shelf you've browsed looks right offline.
    - Google sign-in, the spreadsheet and the book lookups are never saved here; they always go to the network.
    The shelf's books themselves are saved by setup.js (cache "shelf-copies"). */
-const VERSION = '54';
+const VERSION = '55';
 const APP = 'shelf-v' + VERSION, AWARDS = 'shelf-awards', COVERS = 'shelf-covers', OPAQUE = 'shelf-covers-o', FONTS = 'shelf-fonts';
 const FILES = ['./', './js/import.js?v=' + VERSION, './js/data.js?v=' + VERSION, './js/setup.js?v=' + VERSION, './js/games.js?v=' + VERSION,
   './manifest.json', './icon-192.png', './icon-512.png'];
@@ -46,7 +46,7 @@ async function page(req) {
     // 'no-cache' asks GitHub whether the page changed instead of reusing the browser's 10-minute copy (17.1)
     const r = await timeout(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), 6000);
     if (r.redirected) return fetch(req);   // a page that moved: let the browser follow it itself
-    if (r.ok) c.put('./', r.clone());
+    if (r.ok && !/\/(about|privacy)\.html$/.test(new URL(req.url).pathname)) c.put('./', r.clone());   // v55: the About / Privacy pages are never saved as the app's offline copy
     return r;
   } catch (er) {
     return (await c.match('./')) || (await c.match(req, { ignoreSearch: true })) || Response.error();

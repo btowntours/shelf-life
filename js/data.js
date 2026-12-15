@@ -129,9 +129,9 @@
   const HELP = { name: 'Shown on your site ("read by …").', title: 'The big title at the top of your site.', look: 'Library, Leather, Ink, Paperback, Reading room or Bright.',
     font: 'Marquee, Art Deco, Elegant, Typewriter, Engraved, Poster, Space age or Bookplate.', bfont: 'The everyday text: clean (Inter), bookish (Literata) or easy (Atkinson Hyperlegible). Blank = clean.', rating: '10 stars, 5 stars, Number or Thumbs. Your sheet always keeps 0 to 10.',
     libby: 'Your library in Libby, picked in Settings on your site.', clubs: 'Book clubs whose picks show on Recs (blank = all, none = off). Picked in Settings on your site.',
-    clubfit: 'fit = only picks that fit your shelf, all = every pick.', favg: 'Genres that come first on Recs (ids like fantasy,mystery). Picked in Settings on your site.', hideg: 'Genres never shown on Recs (ids like romance). Picked in Settings on your site.', backup: 'How often your site copies this sheet and your private notes to a “Shelf Life backups” folder: off, daily, weekly or monthly (blank = weekly).', email: 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.', lastbk: 'When your site last backed up this sheet, so every phone and computer knows (filled in by the site).', medals: 'Badges & achievements: on or off (blank = on). Switched in Games on your site.', pins: 'Which badges show under your title plate (filled in by the site; blank = your newest).', shelves: 'Your shelves (saved searches). Made and changed in Settings on your site; leave it as it is.', tastes: 'Genres switched on or off for Recs “Picked for your tastes” (filled in by the site; leave it as it is).', goal: 'Books you want to finish each year, like 2027:24 (year:books). Set on your site in Stats or Settings.', lastimp: 'Your last import, so the site can offer to undo it for a day (filled in by the site; leave it as it is).' };
+    clubfit: 'fit = only picks that fit your shelf, all = every pick.', favg: 'Genres that come first on Recs (ids like fantasy,mystery). Picked in Settings on your site.', hideg: 'Genres never shown on Recs (ids like romance). Picked in Settings on your site.', backup: 'How often your site copies this sheet and your private notes to a “Shelf Life backups” folder: off, daily, weekly or monthly (blank = weekly).', email: 'Not used anymore: left blank so your email address isn’t in this shared sheet.', lastbk: 'When your site last backed up this sheet, so every phone and computer knows (filled in by the site).', medals: 'Badges & achievements: on or off (blank = on). Switched in Games on your site.', pins: 'Which badges show under your title plate (filled in by the site; blank = your newest).', shelves: 'Your shelves (saved searches). Made and changed in Settings on your site; leave it as it is.', tastes: 'Genres switched on or off for Recs “Picked for your tastes” (filled in by the site; leave it as it is).', goal: 'Books you want to finish each year, like 2027:24 (year:books). Set on your site in Stats or Settings.', lastimp: 'Your last import, so the site can offer to undo it for a day (filled in by the site; leave it as it is).' };
   function settingsRows(site) {
-    site = { ...site, email: site.email || email };
+    site = { ...site, email: '' };   // ink test 58: the owner's email is no longer kept in the (link-shared) sheet
     return SETTING_ROWS.map(([label, k]) => [label, site[k] || '', HELP[k]]);
   }
   /* A shelf this Google account already made (for a new phone or computer) */
@@ -184,7 +184,7 @@
       const row = cells[id][r] || (cells[id][r] = []); u.values.forEach((v, j) => { row[col - 1 + j] = v == null ? '' : String(v); }); }); fpSave(id); }
   }
   const sheetUrl = (id, who) => 'https://docs.google.com/spreadsheets/d/' + id + '/edit' + ((who || email) ? '?authuser=' + encodeURIComponent(who || email) : '');
-  /* Older shelves have fewer columns: add the new headings (and the Google account setting) once */
+  /* Older shelves have fewer columns: add the new headings once */
   const upgraded = {};
   async function upgradeSheet(id) {
     if (!signedIn() || upgraded[id]) return;
@@ -195,8 +195,7 @@
     if (need > 0) await api(SHEETS + '/' + id + ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [
       { appendDimension: { sheetId: tab.properties.sheetId, dimension: 'COLUMNS', length: need } }] }) });
     await api(SHEETS + '/' + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: [
-      { range: 'Books!A1', values: [BOOK_COLS] },
-      ...(email ? [{ range: 'Settings!A7', values: [['Google account', email, 'The Google account this sheet belongs to, so “My spreadsheet” opens in the right account.']] }] : [])
+      { range: 'Books!A1', values: [BOOK_COLS] }
     ] }) });
     upgraded[id] = true;
   }

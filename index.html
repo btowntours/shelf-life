@@ -4410,7 +4410,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '54'; const LIVEPAGE = true;
+const VERSION = '55'; const LIVEPAGE = true;
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -4602,7 +4602,8 @@ function look(){
         + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp())
     + clubSetHtml() + genreSetHtml() + (mine ? shSetHtml() : '') + (mine && SITE.id ? goalSetHtml() : '') + (mine && SITE.id ? skipSetHtml() : '')
     + (mine ? sfold('faq', 'Questions', '<div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + (q[2] ? q[1] : esc(q[1])) + '</p></details>').join('') + '</div>') : '')
-    + '<p class="small" style="text-align:center;margin-top:22px">Shelf Life version ' + VERSION + '</p>';
+    + '<p class="small" style="text-align:center;margin-top:22px"><a href="about.html" style="color:inherit">About Shelf Life</a> · <a href="privacy.html" style="color:inherit">Privacy policy</a></p>'
+    + '<p class="small" style="text-align:center;margin-top:6px">Shelf Life version ' + VERSION + ' · by Sheetcake Apps</p>';
   bindFill(); bindLib(); bindClubSet(); bindGenres(); bindBk(); bindShelves();
   if ($('impbtn')) $('impbtn').onclick = () => { if (!noNet()) importPanel(); };
   if ($('hsbtn')) $('hsbtn').onclick = homePanel;
@@ -5069,7 +5070,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '54', VJSON = 'version.json';
+const BUILD = '55', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5400,8 +5401,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=54"></script>
-<script src="js/data.js?v=54"></script>
-<script src="js/games.js?v=54"></script>
-<script src="js/setup.js?v=54"></script>
+<script src="js/import.js?v=55"></script>
+<script src="js/data.js?v=55"></script>
+<script src="js/games.js?v=55"></script>
+<script src="js/setup.js?v=55"></script>
 </body></html>
