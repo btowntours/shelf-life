@@ -105,8 +105,19 @@
     });
   }
   /* One book per line: "Title by Author", "Title - Author", "Title, Author" or just a title */
+  /* ink test 59: list numbers. "1 Dune", "#1 Dune", "No. 1 Dune", "1 - Dune", "1)\tDune". Only stripped when most lines carry one and
+     they count up, so "1984", "11/22/63" or "2001: A Space Odyssey" in a plain list keep their numbers. */
+  const NUMRE = /^\s*(?:#|no\.?\s*)?(\d{1,4})(?:\s*[.):\-–—]\s*|\s+)(?=\S)/i;
+  function numbered(lines) {
+    const ns = lines.map(l => { const m = l.match(NUMRE); return m ? +m[1] : null; }), hit = ns.filter(n => n !== null);
+    if (hit.length < 2 || hit.length < lines.length * 0.6) return false;
+    let up = 0; for (let i = 1; i < hit.length; i++) if (hit[i] === hit[i - 1] + 1) up++;
+    return up >= (hit.length - 1) * 0.6;
+  }
   function fromList(text) {
-    return String(text || '').split(/\r?\n/).map(l => l.replace(/^\s*(\d+[.)]|[-*•])\s*/, '').trim()).filter(Boolean).map(l => {
+    let L = String(text || '').split(/\r?\n/).map(l => l.replace(/\t+/g, ' ').trim()).filter(Boolean);
+    if (numbered(L)) L = L.map(l => l.replace(NUMRE, ''));
+    return L.map(l => l.replace(/^\s*(\d+[.)]|[-*•])\s*/, '').trim()).filter(Boolean).map(l => {
       let t = l, a = '';
       const m = l.match(/^(.*?)\s+(?:by|–|—|-)\s+(.+)$/i) || (/\(.*#.*\)\s*$/.test(l) ? null : l.match(/^(.*?),\s*([^,]+)$/));
       if (m) { t = m[1]; a = m[2]; }
@@ -221,17 +232,37 @@
     return 'generic';
   }
   const NAMES = { goodreads: 'Goodreads', storygraph: 'StoryGraph', generic: 'your spreadsheet', libby: 'Libby' };
+  /* ink test 59: Goodreads' export headings, for rows pasted without them */
+  const GR_HEAD = ['Book Id', 'Title', 'Author', 'Author l-f', 'Additional Authors', 'ISBN', 'ISBN13', 'My Rating', 'Average Rating', 'Publisher', 'Binding',
+    'Number of Pages', 'Year Published', 'Original Publication Year', 'Date Read', 'Date Added', 'Bookshelves', 'Bookshelves with positions', 'Exclusive Shelf',
+    'My Review', 'Spoiler', 'Private Notes', 'Read Count', 'Owned Copies'];
+  const grRow = r => r && r.length >= 19 && r.length <= 30 && /^\d+$/.test(String(r[0]).trim()) && /^[a-z0-9-]+$/i.test(String(r[18] || '').trim()) && String(r[1] || '').trim();
+  function tsv(text) {
+    return String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim()).map(l => l.split('\t').map(f => f.replace(/^"([\s\S]*)"$/, '$1').replace(/""/g, '"')));
+  }
+  function pastedRows(text) {
+    const t = String(text || '').replace(/^\uFEFF/, ''), lines = t.split(/\r?\n/).filter(l => l.trim()), first = lines[0] || '';
+    const tabby = /\t/.test(first) && lines.filter(l => /\t/.test(l)).length >= lines.length * 0.6;
+    let rows = tabby ? tsv(t) : /,/.test(first) ? parseCSV(t) : [];
+    rows = rows.filter(r => r.some(f => String(f).trim()));
+    if (rows.length && detect(rows) !== 'goodreads' && rows.filter(grRow).length >= Math.max(1, rows.length * 0.6)) rows = [GR_HEAD].concat(rows.filter(grRow));
+    return { rows, tabby };
+  }
   function importText(text, hint) {
     if (hint === 'list') {
-      // v38: a whole export pasted into the list box (an iPhone shows the Goodreads file as text) reads as the export, with ratings and dates
-      const pr = /,/.test(String(text || '').split(/\r?\n/)[0] || '') ? parseCSV(text) : [];
-      if (pr.length >= 2) { const k = detect(pr); if (k === 'goodreads' || k === 'storygraph') return importText(text); }
+      // v38: a whole export pasted into the list box (an iPhone shows the Goodreads file as text) reads as the export, with ratings and dates.
+      // ink test 59: also tab-separated (copied from a file preview or a spreadsheet) and rows missing their heading row
+      const { rows: pr, tabby } = pastedRows(text);
+      if (pr.length >= 2) { const k = detect(pr);
+        if (k === 'goodreads' || k === 'storygraph') return { kind: k, name: NAMES[k], books: (k === 'goodreads' ? fromGoodreads(pr) : fromStoryGraph(pr)).filter(b => b.t) };
+        if (tabby && lc(pr[0]).some(h => /title/.test(h))) return { kind: 'generic', name: NAMES.generic, books: fromGeneric(pr).filter(b => b.t) }; }
       return { kind: 'list', name: 'your list', books: fromList(text).filter(b => b.t) };
     }
     const lev = libbyEvents(text);
     if (lev) return { kind: 'libby', name: NAMES.libby, books: fromLibby(lev) };
     if (/^\s*[\[{]/.test(String(text || ''))) return { kind: 'list', name: 'that file', books: [] };
-    const rows = parseCSV(text);
+    let rows = parseCSV(text);
+    if (rows.length >= 1 && detect(rows) !== 'goodreads' && rows.filter(grRow).length >= Math.max(1, rows.length * 0.6)) rows = [GR_HEAD].concat(rows.filter(grRow));   // ink test 59
     if (rows.length < 2) {
       // Not a CSV with a heading row: treat it as a pasted list
       return { kind: 'list', name: 'your list', books: fromList(text).filter(b => b.t) };
@@ -252,6 +283,31 @@
       reviews: books.filter(b => b.v).length, series: books.filter(b => b.s).length, noAuthor: books.filter(b => !b.a).length };
   }
 
-  const api = { parseCSV, splitSeries, isoDate, importText, dedupe, summary, fromList, fromLibby, libbyEvents, libbyFile, hashOf };
+  /* ink test 59: books that came in from such a paste. Gives [[book, fix]], fix = the details worked out again.
+     (a) a whole Goodreads row in the title ("54493401,Project Hail Mary,Andy Weir,..." or with tabs): read it again as the export;
+     (b) list numbers ("1 Dune") on at least 3 books that count up, mostly. */
+  function fixTitles(books) {
+    const out = [], seen = new Set();
+    books.forEach(b => {
+      const t = String(b.t || ''), a = String(b.a || '');
+      if (!/^\s*\d{3,12}\s*[,\t]/.test(t)) return;
+      let fix = null;
+      if (/\t/.test(t)) { const p = t.split('\t').map(x => x.trim()); if (p.length >= 3 && /^\d+$/.test(p[0]) && p[1]) fix = { ...splitSeries(p[1]), a: p[2] || '' }; }
+      else {
+        const tries = [',', ' by ', ' - ', ' – ', ' — '].map(j => parseCSV(t + j + a)[0] || []).filter(grRow);
+        const r = tries.find(x => x.length === GR_HEAD.length) || tries[0];
+        if (r) { const g = fromGoodreads([GR_HEAD, r])[0]; if (g && g.t) fix = g; }
+        else { const r2 = parseCSV(t)[0] || []; if (r2[1]) fix = { ...splitSeries(String(r2[1]).trim()), a: String(r2[2] || '').trim() }; }
+      }
+      if (fix && fix.t) { out.push([b, fix]); seen.add(b); }
+    });
+    const nb = books.filter(b => !seen.has(b) && NUMRE.test(String(b.t || '')) && String(b.t).replace(NUMRE, '').trim());
+    if (nb.length >= 3) {
+      const ns = nb.map(b => +String(b.t).match(NUMRE)[1]), small = ns.filter(n => n <= nb.length * 1.5 + 5).length;
+      if (small >= nb.length * 0.6) nb.filter((b, i) => ns[i] <= nb.length * 1.5 + 5).forEach(b => { const sp = splitSeries(String(b.t).replace(NUMRE, '').trim()); out.push([b, b.s ? { t: sp.t } : sp]); });
+    }
+    return out;
+  }
+  const api = { fixTitles, GR_HEAD, parseCSV, splitSeries, isoDate, importText, dedupe, summary, fromList, fromLibby, libbyEvents, libbyFile, hashOf };
   if (typeof module !== 'undefined') module.exports = api; else root.ShelfImport = api;
 })(this);
