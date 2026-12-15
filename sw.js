@@ -46,7 +46,7 @@ async function page(req) {
     // 'no-cache' asks GitHub whether the page changed instead of reusing the browser's 10-minute copy (17.1)
     const r = await timeout(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), 6000);
     if (r.redirected) return fetch(req);   // a page that moved: let the browser follow it itself
-    if (r.ok && !/\/(about|privacy)\.html$/.test(new URL(req.url).pathname)) c.put('./', r.clone());   // v55: the About / Privacy pages are never saved as the app's offline copy
+    if (r.ok && !/\/(about|privacy|changes)\.html$/.test(new URL(req.url).pathname)) c.put('./', r.clone());   // v55: the About / Privacy (and What's new) pages are never saved as the app's offline copy
     return r;
   } catch (er) {
     return (await c.match('./')) || (await c.match(req, { ignoreSearch: true })) || Response.error();
