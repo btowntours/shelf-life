@@ -1562,7 +1562,7 @@ async function noteWrite(b, text){
 let EDIT = null;
 /* v24: one "Review & notes" box with a lock. Locked = private (private notes sheet, Notes row N = Books row N); open = public (Review column H).
    New text starts private. A book that already has both a review and a private note shows one box for each. */
-const RNTIP = 'Add #words. They’re searchable and make your own lists.';
+const RNTIP = 'Add #words. They’re searchable and make your own lists and shelves.';
 const rnLab = priv => priv ? 'Only you see this. It’s kept in your private notes sheet.' : 'Public: shows on your shelf for anyone with your link.';
 const rnLock = priv => (priv ? '🔒 Private' : '🔓 Public') + '<small>tap to make it ' + (priv ? 'public' : 'private') + '</small>';
 function rnBox(id, text, priv){
@@ -1613,6 +1613,7 @@ function editBook(b, focus){
   $('eshelf').onclick = e => { const o = e.target.closest('[data-shelf]'); if (!o) return; const st = o.dataset.shelf; $('eshelf').dataset.st = st;
     $('eshelf').querySelectorAll('.opt').forEach(x => { const on = x === o; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
     $('eread').hidden = st !== 'Read';
+    if (st === 'Read' && !isRead && !$('ed').value && !$('ey').value) { $('ed').value = today(); const s0 = $('ed').closest('.fld').querySelector('small'); if (s0) s0.textContent = 'Today’s date is filled in. Change it, or clear it if you don’t remember.'; }
     const lose = isRead && st !== 'Read' && (b.d || score(b) || b.st === 'DNF' || b.f), n = $('eshnote');
     const L = ['date read', ...(score(b) ? ['rating'] : []), ...(b.f ? ['favorite'] : []), ...(b.st === 'DNF' ? ['“didn’t finish”'] : [])];
     n.textContent = lose ? 'Moving it off Read clears its ' + (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0]) + '. Your review and notes stay.' : '';
@@ -1721,7 +1722,8 @@ function bindTagSug(taId, b){
   box.addEventListener('click', e => { const x = e.target.closest('[data-ts]'); if (!x) return; const t = x.dataset.ts, fr = tagFrag(ta), v = ta.value;
     if (fr !== null) { const end = ta.selectionEnd ?? v.length, head = v.slice(0, end).replace(/#[\p{L}\p{N}_-]*$/u, '#' + t + ' '); ta.value = head + v.slice(end); ta.setSelectionRange(head.length, head.length); }
     else if (tagsIn(v).includes(t)) ta.value = v.replace(new RegExp('(^|\\s)#' + reEsc(t) + '(?![\\p{L}\\p{N}_-])', 'giu'), '$1').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
-    else ta.value = v.replace(/\s+$/, '') + (v.trim() ? ' ' : '') + '#' + t;
+    else { ta.value = v.replace(/\s+$/, '') + (v.trim() ? ' ' : '') + '#' + t + ' '; }
+    if (fr === null) { if (/(^|\s)#[\p{L}\p{N}_-]*$/u.test(ta.value)) ta.value += ' '; const L = ta.value.length; try { ta.setSelectionRange(L, L); } catch (er) {} }
     ta.dispatchEvent(new Event('input')); });
   draw();
 }
@@ -4562,7 +4564,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '60'; const LIVEPAGE = true;
+const VERSION = '61'; const LIVEPAGE = true;
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -5228,7 +5230,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '60', VJSON = 'version.json';
+const BUILD = '61', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5476,7 +5478,7 @@ async function ledStart(){
   LEDIT = true; SEL.clear(); render();
   if (undo) await impUndo(rec);
 }
-/* Change the status of every selected book. Read keeps its date read (blank if none). */
+/* Change the status of every selected book. Read keeps its date read (blank if none). AV: a book moving from Reading to Read gets today's date. */
 async function ledStatus(st){
   const L = [...SEL].map(i => ALL[i]).filter(b => b && !b.gone && b.row && b.st !== st);
   if (!L.length) { toast('They’re all ' + (st === 'DNF' ? 'marked didn’t finish' : 'on ' + PLACE[st]) + ' already'); return; }
@@ -5490,9 +5492,10 @@ async function ledStatus(st){
     L.forEach(b => { ups.push({ cell: 'G' + b.row, values: [st === 'DNF' ? 'Read' : st] });
       if (st === 'DNF') ups.push({ cell: 'F' + b.row, values: ['DNF'] }, { cell: 'K' + b.row, values: [''] });
       else if (off && (b.st === 'Read' || b.st === 'DNF')) ups.push({ cell: 'A' + b.row, values: [''] }, { cell: 'F' + b.row, values: [''] }, { cell: 'K' + b.row, values: [''] });
-      else if (b.st === 'DNF') ups.push({ cell: 'F' + b.row, values: [''] }); });
+      else if (b.st === 'DNF') ups.push({ cell: 'F' + b.row, values: [''] });
+      if (st === 'Read' && b.st === 'Reading' && !b.d) ups.push({ cell: 'A' + b.row, values: [today()] }); });
     for (let i = 0; i < ups.length; i += 450) await D.saveCells(SITE.id, ups.slice(i, i + 450));
-    L.forEach(b => { if (st === 'DNF') { b.r = 0; b.f = 0; } else if (off && (b.st === 'Read' || b.st === 'DNF')) { b.d = ''; delete b.r; b.f = 0; } else if (b.st === 'DNF') delete b.r; b.st = st; });
+    L.forEach(b => { if (st === 'DNF') { b.r = 0; b.f = 0; } else if (off && (b.st === 'Read' || b.st === 'DNF')) { b.d = ''; delete b.r; b.f = 0; } else if (b.st === 'DNF') delete b.r; if (st === 'Read' && b.st === 'Reading' && !b.d) b.d = today(); b.st = st; });
     SEL.clear(); rebuild();
     toast('Moved ' + plural(L.length, 'book') + ' to ' + (st === 'DNF' ? 'Didn’t finish' : PLACE[st]));
   } catch (er) { toast('Couldn’t change them: ' + er.message); }
@@ -5571,8 +5574,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=60"></script>
-<script src="js/data.js?v=60"></script>
-<script src="js/games.js?v=60"></script>
-<script src="js/setup.js?v=60"></script>
+<script src="js/import.js?v=61"></script>
+<script src="js/data.js?v=61"></script>
+<script src="js/games.js?v=61"></script>
+<script src="js/setup.js?v=61"></script>
 </body></html>
