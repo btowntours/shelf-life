@@ -1419,6 +1419,11 @@ html.inkb .shph{visibility:hidden;border-color:transparent!important}
 html.inkb .note.lkn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:25;width:max-content;max-width:min(460px,calc(100vw - 24px));margin:0;background:#1A1A1C;color:var(--ink);border:var(--bw) solid var(--edge2);border-radius:14px;padding:8px 4px 8px 14px;font-size:14px;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.55);animation:lknin .25s var(--ease-open) both}
 html.inkb body.has-fab .note.lkn{bottom:calc(92px + env(safe-area-inset-bottom))}
 @keyframes lknin{from{opacity:0;transform:translate(-50%,10px)}}
+/* ink test 59: Fix imported titles list */
+html.inkb .fixtl{list-style:none;margin:12px 0 0;padding:0}
+html.inkb .fixtl li{padding:8px 0;border-top:1px solid var(--line)}
+html.inkb .fixtl s{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+html.inkb .fixtl b{display:block}
 
 
 
@@ -3624,6 +3629,64 @@ async function dupPanel(){
   if (NST !== 'ok') { $('dbody').innerHTML = '<p class="err">Couldn’t load your private notes, so merging is off for now (a note could get lost). Check your connection and try again.</p><div class="acts"><button class="pill" id="dupagain">Try again</button></div>'; $('dupagain').onclick = dupPanel; return; }
   dupDraw();
 }
+/* ink test 59: fix titles that came in with list numbers or a whole Goodreads line */
+let FIXT = [];
+const fixtFind = () => ShelfImport.fixTitles ? ShelfImport.fixTitles(ALL.filter(b => !b.gone)) : [];
+async function fixtPanel(msg){
+  OPEN = null; UNREAD_FOR = null;
+  $('dtitle').textContent = 'Fix imported titles';
+  FIXT = fixtFind(); const n = FIXT.length;
+  $('dbody').innerHTML = (msg ? '<p class="ok" style="margin-top:0">' + esc(msg) + '</p>' : '')
+    + (n ? '<p style="margin-top:0">' + fmt(n) + (n === 1 ? ' book' : ' books') + ' came in with extra bits in the title. Here’s each fix. Untick any you want to leave as they are.</p>'
+      + '<div class="finbox"><button class="pill hot" id="fixtgo">Fix ' + fmt(n) + (n === 1 ? ' title' : ' titles') + '</button></div>'
+      + '<ul class="fixtl">' + FIXT.map(([b, x], i) => '<li><label class="tick"><input type="checkbox" data-fixt="' + i + '" checked><span><s>' + esc(String(b.t).replace(/\t/g, ' ').slice(0, 90)) + '</s><b>' + esc(x.t) + '</b>'
+        + ((x.a || b.a) ? ' <small>by ' + esc(x.a || b.a) + (x.src === 'Goodreads' ? ' · rating, date and shelf from Goodreads too' : '') + '</small>' : '') + '</span></label></li>').join('') + '</ul>'
+      : '<p style="margin-top:0">Every title looks right. Nothing to fix.</p>');
+  dTop(); show('dov');
+  if ($('fixtgo')) $('fixtgo').onclick = fixtSave;
+}
+async function fixtSave(){
+  const pick = FIXT.filter((_, i) => { const c = $('dbody').querySelector('[data-fixt="' + i + '"]'); return c && c.checked; });
+  if (!pick.length) { toast('Nothing ticked'); return; }
+  const btn = $('fixtgo'); btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn();
+    if (NST !== 'ok') { try { await notesLoad(true); } catch (er) {} }
+    const ups = [], notes = [];
+    pick.forEach(([b, x]) => {
+      const r = b.row, gr = x.src === 'Goodreads', put = (c, v) => ups.push({ cell: c + r, values: [v == null ? '' : v] });
+      put('B', x.t);
+      if (x.a) put('C', x.a);
+      if ('s' in x || gr) { put('D', x.s || ''); put('E', x.n || ''); }
+      if (gr) { put('G', x.st === 'DNF' ? 'Read' : x.st); put('F', x.st === 'DNF' ? 'DNF' : (x.r ?? ''));
+        if (x.d) put('A', x.d); if (x.p) put('I', x.p); if (x.y) put('J', x.y); if (x.isbn) put('L', x.isbn); if (x.f) put('K', 'Yes'); }
+      const old = NST === 'ok' ? noteOf(b) : '';
+      notes.push([b, old || (gr && x.v ? x.v : ''), x]);
+    });
+    for (let i = 0; i < ups.length; i += 400) { btn.textContent = 'Saving… ' + Math.round(i / ups.length * 100) + '%'; await D.saveCells(SITE.id, ups.slice(i, i + 400)); }
+    let warn = 0;
+    for (const [b, note, x] of notes) {
+      const oldKey = key(b);
+      b.t = x.t; if (x.a) b.a = x.a;
+      if ('s' in x || x.src === 'Goodreads') { if (x.s) b.s = x.s; else delete b.s; if (x.n) b.n = x.n; else delete b.n; }
+      if (x.src === 'Goodreads') { b.st = x.st; if (x.st === 'DNF') b.r = 0; else if (x.r != null) b.r = x.r; else delete b.r; if (x.d) b.d = x.d; if (x.p) b.p = x.p; if (x.y) b.y = x.y; if (x.isbn) b.isbn = x.isbn; if (x.f) b.f = 1; }
+      if (key(b) !== oldKey && OL[oldKey]) { OL[key(b)] = OL[oldKey]; delete OL[oldKey]; }
+      if (note && NST === 'ok') { try { await noteWrite(b, note); } catch (er) { warn++; } }
+    }
+    olSave(); rebuild();
+    fixtPanel('Fixed ' + plural(pick.length, 'title') + '.' + (warn ? ' ' + plural(warn, 'private note') + ' couldn’t be saved.' : ''));
+  } catch (er) { btn.disabled = false; btn.textContent = 'Try again'; toast('Couldn’t save: ' + er.message); }
+}
+/* once per device: a shelf that has such titles asks first */
+(() => { let tries = 0; const t = setInterval(() => {
+  if (++tries > 60) { clearInterval(t); return; }
+  if (!SITE || !SITE.id || !SITE.mine || !ALL.length) return;
+  clearInterval(t); const k = 'sl_fixt_' + SITE.id; if (store.get(k, 0)) return;
+  const n = fixtFind().length; if (n < 3) return;
+  store.set(k, 1);
+  lAsk('Fix ' + fmt(n) + ' titles?', '<p>' + fmt(n) + ' books came in with numbers or extra bits in front of the title. Want to see the fixes? Nothing changes until you say so.</p>', [['no', 'Not now'], ['yes', 'Show me', 'hot']])
+    .then(v => { if (v === 'yes') fixtPanel(); });
+}, 1000); })();
 function dupDraw(msg){
   DUPS = dupGroups();
   const n = DUPS.length;
@@ -4600,6 +4663,7 @@ function look(){
     + (mine ? sfold('import', 'Import', '<div class="sets">'
       + '<div class="set"><div><b>Import more books</b><span>Add books from Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. Books you already have only get blanks filled in.</span></div><button class="pill" id="impbtn">Import</button></div>'
       + '<div class="set"><div><b>Undo an import</b><span>Within a day of an import, open List mode and tap “✎ Edit”. It asks if you want to undo it.</span></div></div>'
+      + (ShelfImport.fixTitles ? '<div class="set"><div><b>Fix imported titles</b><span>Titles that came in with numbers in front, or with a whole Goodreads line in them. Shows each fix first.</span></div><button class="pill" id="fixtbtn">Check</button></div>' : '')
       + '<div class="set"><div><b>Find duplicates</b><span>Books that ended up on your shelf twice, like a book with two authors listed under each one.</span></div><button class="pill" data-godup="1">Find</button></div>'
       + '</div>') : '')
     + (mine ? sfold('look', 'Ratings & covers', '<p class="small" style="margin:0 0 10px">How ratings show is saved to your spreadsheet, for everyone. Cover size is for this device only.</p>'
@@ -4614,6 +4678,7 @@ function look(){
   if ($('impbtn')) $('impbtn').onclick = () => { if (!noNet()) importPanel(); };
   if ($('hsbtn')) $('hsbtn').onclick = homePanel;
   if ($('dupbtn')) $('dupbtn').onclick = () => { if (!noNet()) dupPanel(); };
+  if ($('fixtbtn')) $('fixtbtn').onclick = () => { if (!noNet()) fixtPanel(); };
   if ($('copylink')) $('copylink').onclick = () => { const t = SITE.link;
     if (navigator.share) { navigator.share({ title: SITE.title, text: (SITE.name ? SITE.name + '’s' : 'My') + ' books on Shelf Life', url: t }).catch(() => {}); return; }
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('copylink').textContent = 'Copied'; }, () => {
@@ -4802,7 +4867,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -5076,7 +5141,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '54-t58', VJSON = 'version-b.json';
+const BUILD = '55-t59', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (!tap) updPill.t = setTimeout(() => { el.hidden = true; }, 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5407,7 +5472,7 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=55"></script>
+<script src="js/import-b.js?v=55-t59"></script>
 <script src="js/data.js?v=55"></script>
 <script src="js/games.js?v=55"></script>
 <script>/* ink test 28: the test copy (b.html only) */
