@@ -148,7 +148,16 @@
   /* Read a shelf without signing in: the sheet's plain CSV export (Books is tab 0, Settings is tab 1).
      Works for anyone once the sheet is shared as "anyone with the link can view". */
   async function csvTab(id, gid) {
-    const r = await fetch('https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/export?format=csv&gid=' + gid + '&t=' + Date.now());
+    const u = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/export?format=csv&gid=' + gid + '&t=' + Date.now();
+    let r;
+    try { r = await fetch(u); }
+    catch (e) {
+      // ink test 65: a Restricted sheet sends the browser to Google's sign-in page, which the browser blocks, so fetch fails.
+      // If Google itself answers (a no-cors request gets through), the sheet just isn't shared; otherwise it's a real network problem.
+      let up = false; try { await fetch('https://docs.google.com/favicon.ico?t=' + Date.now(), { mode: 'no-cors' }); up = true; } catch (e2) {}
+      if (up) throw new Error('This shelf isn’t shared, or the link is wrong.');
+      throw e;
+    }
     const type = r.headers.get('content-type') || '';
     if (!r.ok || !/csv/.test(type)) throw new Error('This shelf isn’t shared, or the link is wrong.');
     return root.ShelfImport.parseCSV(await r.text(), true);   // v20: blank rows kept, so row numbers match the sheet

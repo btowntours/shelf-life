@@ -1450,6 +1450,7 @@ html[data-spine=off] .spi>span{position:static;width:auto;height:auto;overflow:v
 #logosw button.on{background:#D9D9D9;color:#111;border-color:#D9D9D9}
 html:not(.inkb) #logosw,body.bdo #logosw{display:none}
 
+html.inkb .bd .plate h1{white-space:nowrap}
 </style>
 <script>
 
@@ -4561,7 +4562,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '59'; const LIVEPAGE = true;
+const VERSION = '60'; const LIVEPAGE = true;
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -5187,7 +5188,7 @@ function bdOpen(){
   if (document.body.classList.contains('bdo')) return;
   bdFill(); document.body.classList.add('bdo'); $('btmenu').setAttribute('aria-expanded', 'true');
   if (phoneMQ.matches) { try { history.pushState({ shelfDrawer: 1 }, ''); BDPUSH = true; } catch (e) {} }
-  setTimeout(() => bdBar(true), 0);
+  setTimeout(() => bdBar(true), 0); bdFit(); setTimeout(bdFit, 60);
   setTimeout(() => { const f = $('bd').querySelector('#bdtabs .on,#bdshelves .on') || $('bdtabs').firstChild; if (f) f.focus({ preventScroll: true }); }, 60);
 }
 function bdShut(){ document.body.classList.remove('bdo'); $('btmenu').setAttribute('aria-expanded', 'false'); }
@@ -5227,7 +5228,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '59', VJSON = 'version.json';
+const BUILD = '60', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5439,6 +5440,9 @@ async function signOutHere(){
   try { if (window.caches) await caches.delete('shelf-copies'); } catch (e) {}
   location.href = location.pathname;
 }
+/* AS: the ☰ menu's title on one line, shrunk to fit */
+function bdFit(){ const h = document.querySelector('.bd .plate h1'); if (!h) return; h.style.fontSize = '';
+  const w = h.clientWidth; if (!w) return; let i = 0; while (h.scrollWidth > w + 1 && i++ < 40) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * .95) + 'px'; }
 function lAsk(title, html, btns){
   return new Promise(res => {
     const el = $('lpop'); $('lpt').textContent = title; $('lpb').innerHTML = html;
@@ -5567,8 +5571,8 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=59"></script>
-<script src="js/data.js?v=59"></script>
-<script src="js/games.js?v=59"></script>
-<script src="js/setup.js?v=59"></script>
+<script src="js/import.js?v=60"></script>
+<script src="js/data.js?v=60"></script>
+<script src="js/games.js?v=60"></script>
+<script src="js/setup.js?v=60"></script>
 </body></html>

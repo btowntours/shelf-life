@@ -344,8 +344,8 @@
       catch (e) { err = e; }
       if (err.priv && navigator.onLine) {   // AQ (review M2): the sheet isn't shared. Its owner signs in to open it.
         const mineNow = store.get('sl_mine', '') === id;
-        $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (mineNow ? 'Your shelf is private. Sign in with Google to open it.<br><br><button class="pill hot" id="privsign">Sign in</button><span id="priverr" class="err" style="display:block;margin-top:10px"></span>' : esc(err.message)) + '</p>';
-        if ($('privsign')) $('privsign').onclick = () => Data.signIn().then(() => openShelf(id), e => { $('priverr').textContent = e.message; });
+        $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (mineNow ? 'Your shelf is private. Sign in with Google to open it.<br><br><button class="pill hot" id="privsign">Sign in</button><span id="priverr" class="err" style="margin-top:10px" hidden></span>' : esc(err.message)) + '</p>';
+        if ($('privsign')) $('privsign').onclick = () => Data.signIn().then(() => openShelf(id), e => { $('priverr').textContent = e.message; $('priverr').hidden = false; $('priverr').style.display = 'block'; });
         return;
       }
       if (/isn’t shared/.test(err.message) && navigator.onLine) { $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + esc(err.message) + '</p>'; return; }
