@@ -828,6 +828,26 @@ html.inkb .ybrt em{font-style:normal;font-size:11px;font-weight:700;color:#9A9A9
 @media (prefers-reduced-motion:reduce){html.inkb .ybsl.on .ybnums>div{animation:none}}
 @media (min-width:701px){html.inkb .shpl{flex-wrap:wrap;max-height:236px;overflow-y:auto;overflow-x:hidden}}
 </style>
+<style>
+/* AX: Stats page (ink test 72) */
+@media (min-width:701px){html.inkb #sov .panel{max-width:1120px}}
+.stgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}.stc{min-width:0}
+.strt{position:relative;height:130px;margin:26px 0 0;border-bottom:1px solid var(--line)}
+.strl{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.strl polyline{fill:none;stroke:var(--brass);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;opacity:.55}
+.strp{position:absolute;width:0;height:0}.strp i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:var(--brass);box-shadow:0 0 0 2px var(--panel)}
+.strp b{position:absolute;left:0;bottom:8px;transform:translateX(-50%);font-size:11px;font-weight:700;white-space:nowrap;color:var(--ink)}
+.strp::before{content:'';position:absolute;left:-14px;top:-14px;width:28px;height:28px}
+.strx{display:flex;margin-top:5px}.strx span{flex:1;text-align:center;font-size:10px;color:var(--muted);white-space:nowrap}
+.stmini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}.stmini>div{border:1px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center}
+.stmini b{display:block;font-size:17px;color:var(--brass);white-space:nowrap}.stmini span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.sth4{margin:14px 0 4px;font-size:14px;color:var(--muted);font-weight:700;letter-spacing:.02em}
+.stw{flex:none;font-size:13px;color:var(--muted);font-weight:700;white-space:nowrap}
+@media (max-width:600px){.strp b{font-size:9.5px}.strx span{font-size:9px}.stmini b{font-size:15px}}
+/* AX2 (Daniel, Dec 18: "I can't click years on the far right"): the year row had a hidden scrollbar, so a mouse couldn't reach the last years.
+   PC: the years wrap onto a second line. Phones still swipe sideways, with a fade on the right edge as a hint. */
+@media (min-width:701px){html.inkb #sbody .yrbar{flex-wrap:wrap;overflow:visible}}
+@media (max-width:700px){html.inkb #sbody .yrbar{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:40px}}
+</style>
 <div class="ov" id="yov" role="dialog" aria-modal="true" aria-label="Your year in books"><div class="ystage" id="ystage"></div></div><button id="yibbtn" type="button" hidden></button><button id="goalbtn" type="button" hidden></button>
 <div class="ov" id="shov" role="dialog" aria-modal="true" aria-labelledby="shtitle"><div class="panel narrow">
   <div class="phead"><h2 id="shtitle">Share</h2><button class="x" data-close aria-label="Close">×</button></div>
@@ -3871,6 +3891,7 @@ function stats(){
   $('sbody').innerHTML = '<div class="yrbar" role="group" aria-label="Pick a year">' + ['all'].concat(years).map(y => '<button data-y="' + y + '" class="' + (y === YR ? 'on' : '') + '"' + (y === YR ? ' aria-pressed="true"' : '') + '>' + (y === 'all' ? 'All years' : y) + '</button>').join('') + '</div>'
     + (YR === 'all' ? allHtml() : yearHtml(YR));
   const on = $('sbody').querySelector('.yrbar .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  if ($('sbody').clientWidth) stLayout(); else requestAnimationFrame(stLayout);
 }
 const statBars = (rows, n) => { const mx = Math.max(1, ...rows.slice(0, n).map(r => r[1])); return rows.slice(0, n).map(r => '<div class="row"><span class="rn">' + esc(r[0]) + '</span><span><div class="rbar" style="width:' + (r[1] / mx * 100) + '%"></div></span><span class="rv">' + fmt(r[1]) + '</span></div>').join(''); };
 /* Authors: share of all books read, then the count, e.g. "12% (9)" */
@@ -3915,12 +3936,14 @@ function allHtml(){
     + (ys.length ? '<div class="card"><h3>' + (SM === 'books' ? 'Books' : 'Pages') + ' read each year</h3><div class="cdesc">Only books with a date read. Tap a year at the top for its full recap.' + (read.length - dated.length ? ' ' + fmt(read.length - dated.length) + ' books have no date.' : '') + (early ? ' ' + fmt(early) + (SM === 'books' ? ' books' : ' pages') + ' from before ' + first + ' aren’t shown.' : '') + '</div>'
       + '<div class="seg" id="smode"><button data-m="books" class="' + (SM === 'books' ? 'on' : '') + '">Books</button><button data-m="pages" class="' + (SM === 'pages' ? 'on' : '') + '">Pages</button></div>'
       + '<div class="cols">' + ys.map(y => '<div class="col"><div class="cv">' + (by[y] >= 10000 ? Math.round(by[y] / 1000) + 'k' : fmt(by[y])) + '</div><div class="cb" style="height:' + (by[y] / top * 100) + '%"></div><div class="cx">’' + y.slice(2) + '</div></div>').join('') + '</div></div>' : '')
+    + stLast12() + stRateTrend(S)
     + topList(S)
-    + favCard(S)
+    + favCard(S) + stGenres(S)
     + (S.series.length ? '<div class="card"><h3>Series you’ve read most</h3><div class="cdesc">Books read in each series.</div>' + statBars(S.series, 8) + '</div>' : '')
     + (S.subj.length ? '<div class="card"><h3>What you read about</h3><div class="cdesc">Top subjects, from the book details.</div>' + statBars(S.subj, 8) + '</div>' : '')
     + '<div class="card"><h3>When your books came out</h3><div class="cdesc">Books by the decade they were published.</div>' + statBars(Object.entries(dec).sort((a, b) => a[0].localeCompare(b[0])), 30) + '</div>'
-    + (S.lens.length ? '<div class="card"><h3>Longest and shortest</h3><div class="cdesc">By page count. Shortest counts books with 50 or more pages. Average: ' + fmt(S.avgLen) + ' pages.</div>' + statBars(S.lens.slice(0, 5).map(b => [b.t, b.p]), 5) + (S.shorts.length ? '<div style="height:10px"></div>' + statBars(S.shorts.slice(-5).reverse().map(b => [b.t, b.p]), 5) : '') + '</div>' : '')
+    + (S.lens.length ? '<div class="card"><h3>Book length</h3><div class="cdesc">Books by page count. Average: ' + fmt(S.avgLen) + ' pages.</div>' + stLenCols(S) + '<h4 class="sth4">Longest and shortest</h4><div class="cdesc">Shortest counts books with 50 or more pages.</div>' + statBars(S.lens.slice(0, 5).map(b => [b.t, b.p]), 5) + (S.shorts.length ? '<div style="height:10px"></div>' + statBars(S.shorts.slice(-5).reverse().map(b => [b.t, b.p]), 5) : '') + '</div>' : '')
+    + stTbr()
     + (S.n ? shareBox('my reading life') : '');
 }
 
@@ -3933,10 +3956,9 @@ function yearHtml(Y){
   if (!S.n) return '<h3 class="allh">Your ' + Y + '</h3><p class="small">No finished books with a date in ' + Y + ' yet.</p>';
   return '<h3 class="allh">Your ' + Y + (thisYear ? ' so far' : '') + '</h3>' + ybStatsTop(Y) + '<div class="tiles"><div class="st"><b>' + fmt(S.n) + '</b><span>books</span></div><div class="st"><b>' + bigNum(S.pages) + '</b><span>pages</span></div>'
     + '<div class="st"><b>' + (S.avg ? rateText(S.avg) : '–') + '</b><span>average rating</span></div><div class="st"><b>' + fmt(S.fresh) + '</b><span>new authors</span></div></div>'
-    + '<div class="card"><h3>Books finished each month</h3><div class="cdesc">' + (S.mon[S.busiest] ? 'Busiest: ' + MONTHS[S.busiest] + ' (' + S.mon[S.busiest] + ').' : 'No full dates yet.') + (S.yOnly ? ' ' + fmt(S.yOnly) + (S.yOnly === 1 ? ' book has' : ' books have') + ' just the year, so ' + (S.yOnly === 1 ? 'it isn’t' : 'they aren’t') + ' in a month.' : '') + '</div>'
-    + '<div class="cols" style="height:120px">' + S.mon.map((n, i) => '<div class="col"><div class="cv">' + (n || '') + '</div><div class="cb" style="height:' + (n / mx * 100) + '%"></div><div class="cx">' + MON[i].slice(0, 1) + '</div></div>').join('') + '</div></div>'
+    + stMonths(S) + stRateTrend(S)
     + topList(S)
-    + favCard(S)
+    + favCard(S) + stGenres(S) + stLenCard(S)
     + (S.subj.length ? '<div class="card"><h3>What you read about</h3><div class="cdesc">Top subjects this year.</div>' + statBars(S.subj, 5) + '</div>' : '')
     + '<div class="card"><h3>Highlights</h3><div class="ylines" style="margin-top:6px">'
     + line('First book', S.firstB, S.firstB ? dShort(S.firstB) : '') + line('Latest book', S.lastB, S.lastB ? dShort(S.lastB) : '')
@@ -4290,6 +4312,99 @@ function ybRatings(S){
   return { h, n, mx: Math.max(...h), top: h[n - 1] };
 }
 
+/* ---------- AX. ink test 72 (Dec 18, Daniel: "I'd definitely want more stats"). Stats becomes a year-round page:
+   last 12 months (books or pages), average rating over time, genre mix, book length, time on your TBR.
+   On a wide screen the cards sit in two balanced columns (stLayout). b.html only until "push it". ---------- */
+const stDays = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const stDur = d => d < 1 ? 'under a day' : d < 45 ? d + (d === 1 ? ' day' : ' days') : d < 365 ? Math.round(d / 30.44) + ' months'
+  : (x => x === 1 ? '1 year' : x + ' years')(Math.round(d / 365.25 * 10) / 10);
+const stSeg = () => '<div class="seg"><button data-m="books" class="' + (SM === 'books' ? 'on' : '') + '">Books</button><button data-m="pages" class="' + (SM === 'pages' ? 'on' : '') + '">Pages</button></div>';
+const stK = n => n >= 10000 ? Math.round(n / 1000) + 'k' : fmt(n);
+/* columns: rows = [[label, value, hover text]] */
+const stCols = (rows, h) => { const mx = Math.max(1, ...rows.map(r => r[1]));
+  return '<div class="cols"' + (h ? ' style="height:' + h + 'px"' : '') + '>' + rows.map(r => '<div class="col" title="' + esc(r[2] || '') + '"><div class="cv">' + (r[1] ? stK(r[1]) : '') + '</div><div class="cb" style="height:' + (r[1] / mx * 100) + '%"></div><div class="cx">' + esc(r[0]) + '</div></div>').join('') + '</div>'; };
+
+/* Last 12 months, this month included */
+function stLast12(){
+  const now = new Date(), ks = [];
+  for (let i = 11; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); ks.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
+  const nb = {}, np = {}; ks.forEach(k => { nb[k] = 0; np[k] = 0; });
+  finished().forEach(b => { if (!fullDate(b.d)) return; const k = b.d.slice(0, 7); if (k in nb) { nb[k]++; np[k] += b.p || 0; } });
+  const tb = ks.reduce((a, k) => a + nb[k], 0), tp = ks.reduce((a, k) => a + np[k], 0); if (!tb) return '';
+  const pg = SM === 'pages', v = pg ? np : nb, best = ks.reduce((a, k) => v[k] > v[a] ? k : a, ks[0]), mName = k => MONTHS[+k.slice(5) - 1];
+  const desc = pg ? fmt(tp) + ' pages, about ' + fmt(Math.round(tp / 365)) + ' a day.' : fmt(tb) + (tb === 1 ? ' book' : ' books') + ', about ' + (Math.round(tb / 12 * 10) / 10) + ' a month.';
+  return '<div class="card"><h3>Your last 12 months</h3><div class="cdesc">' + desc + (v[best] ? ' Best month: ' + mName(best) + ' ' + best.slice(0, 4) + ' (' + fmt(v[best]) + ').' : '') + '</div>' + stSeg()
+    + stCols(ks.map(k => [MON[+k.slice(5) - 1].slice(0, 1), v[k], mName(k) + ' ' + k.slice(0, 4) + ': ' + fmt(v[k]) + (pg ? ' pages' : v[k] === 1 ? ' book' : ' books')]), 130) + '</div>';
+}
+
+/* One year: books or pages each month (replaces the old books-only chart) */
+function stMonths(S){
+  const pg = SM === 'pages', v = Array(12).fill(0); S.read.forEach(b => { if (fullDate(b.d)) v[+b.d.slice(5, 7) - 1] += pg ? (b.p || 0) : 1; });
+  const bi = v.indexOf(Math.max(...v));
+  return '<div class="card"><h3>' + (pg ? 'Pages' : 'Books') + ' each month</h3><div class="cdesc">' + (v[bi] ? 'Busiest: ' + MONTHS[bi] + ' (' + fmt(v[bi]) + ').' : 'No full dates yet.')
+    + (S.yOnly ? ' ' + fmt(S.yOnly) + (S.yOnly === 1 ? ' book has' : ' books have') + ' just the year, so ' + (S.yOnly === 1 ? 'it isn’t' : 'they aren’t') + ' in a month.' : '') + '</div>' + stSeg()
+    + stCols(v.map((n, i) => [MON[i].slice(0, 1), n, MONTHS[i] + ': ' + fmt(n) + (pg ? ' pages' : n === 1 ? ' book' : ' books')]), 120) + '</div>';
+}
+
+/* Average rating over time: each year (all years, years with 3+ rated books) or each month (one year) */
+function stRateTrend(S){
+  if (SITE.rating === 'thumbs') return '';
+  const m = {}; S.read.forEach(b => { const v = score(b); if (!v || !b.d) return; const k = S.all ? b.d.slice(0, 4) : (fullDate(b.d) ? b.d.slice(5, 7) : ''); if (!k) return; const o = m[k] || (m[k] = { s: 0, n: 0 }); o.s += v; o.n++; });
+  let ks = Object.keys(m).filter(k => m[k].n >= (S.all ? 3 : 1)).sort(); if (S.all) ks = ks.slice(-12);
+  if (ks.length < 2) return '';
+  const slots = S.all ? ks : MON.map((x, i) => String(i + 1).padStart(2, '0')), n = slots.length, X = k => (slots.indexOf(k) + .5) / n * 100;
+  const av = ks.map(k => m[k].s / m[k].n), lo0 = Math.min(...av), hi0 = Math.max(...av), pad = Math.max(.3, (hi0 - lo0) * .25), lo = Math.max(0, lo0 - pad), hi = hi0 + pad * .6;
+  const y = v => (v - lo) / (hi - lo) * 100, lab = k => S.all ? '’' + k.slice(2) : MON[+k - 1].slice(0, 1), name = k => S.all ? k : MONTHS[+k - 1];
+  const bi = av.indexOf(hi0), pts = ks.map((k, i) => X(k).toFixed(2) + ',' + (100 - y(av[i])).toFixed(2)).join(' ');
+  return '<div class="card"><h3>Average rating over time</h3><div class="cdesc">Your average rating ' + (S.all ? 'each year (years with 3 or more rated books).' : 'each month of ' + S.Y + '.') + ' Highest: ' + name(ks[bi]) + ' (' + rateText(hi0) + ').</div>'
+    + '<div class="strt"><svg class="strl" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="' + pts + '" /></svg>'
+    + ks.map((k, i) => '<div class="strp" style="left:' + X(k) + '%;bottom:' + y(av[i]) + '%" title="' + esc(name(k) + ': ' + rateText(av[i]) + ' from ' + m[k].n + (m[k].n === 1 ? ' book' : ' books')) + '"><b>' + rateText(av[i]) + '</b><i></i></div>').join('')
+    + '</div><div class="strx">' + slots.map(k => '<span>' + lab(k) + '</span>').join('') + '</div></div>';
+}
+
+/* Genre mix: share of books (with details) in each genre; a book can be in more than one */
+const stGenOf = b => genresOf({ subj: b.subj && b.subj.length ? b.subj : ((OL[key(b)] || {}).s || []) });
+function stGenres(S){
+  const m = {}; let has = 0; S.read.forEach(b => { const g = stGenOf(b); if (g.length) has++; g.forEach(x => { m[x] = (m[x] || 0) + 1; }); });
+  if (has < 3) return '';
+  const rows = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 8), mx = Math.max(1, ...rows.map(r => r[1])), miss = S.n - has;
+  return '<div class="card"><h3>Genre mix</h3><div class="cdesc">Share of your books' + (S.all ? '' : ' in ' + S.Y) + ' in each genre. A book can count in more than one.' + (miss ? ' ' + fmt(miss) + (miss === 1 ? ' book doesn’t' : ' books don’t') + ' have details yet.' : '') + '</div>'
+    + rows.map(([g, n]) => '<div class="row" title="' + esc(GENRES[g][0] + ': ' + n + (n === 1 ? ' book' : ' books')) + '"><span class="rn">' + esc(GENRES[g][0]) + '</span><span><div class="rbar" style="width:' + (n / mx * 100) + '%"></div></span><span class="rv">' + pct(n, has) + '</span></div>').join('') + '</div>';
+}
+
+/* Book length: how many books in each page-count range */
+const ST_LEN = [['<200', 0, 200, 'Under 200 pages'], ['200s', 200, 300, '200 to 299 pages'], ['300s', 300, 400, '300 to 399 pages'], ['400s', 400, 500, '400 to 499 pages'], ['500s', 500, 700, '500 to 699 pages'], ['700+', 700, 1e9, '700 pages or more']];
+const stLenCols = S => stCols(ST_LEN.map(([l, a, z, t]) => { const n = S.lens.filter(b => b.p >= a && b.p < z).length; return [l, n, t + ': ' + n + (n === 1 ? ' book' : ' books')]; }), 110);
+const stLenCard = S => S.lens.length >= 3 ? '<div class="card"><h3>Book length</h3><div class="cdesc">Books by page count. Average: ' + fmt(S.avgLen) + ' pages.</div>' + stLenCols(S) + '</div>' : '';
+
+/* Time on your TBR (all years only): how long books have waited since they were added */
+function stTbr(){
+  const T = WANT.filter(b => !b.gone); if (!T.length) return '';
+  const now = today(), W = T.filter(b => fullDate(b.added) && b.added <= now).map(b => [b, stDays(b.added, now)]).sort((a, b) => b[1] - a[1]);
+  const head = '<div class="card"><h3>Time on your TBR</h3>';
+  if (!W.length) return head + '<div class="cdesc" style="margin:0">' + fmt(T.length) + (T.length === 1 ? ' book is' : ' books are') + ' waiting. Books get a date added when you add them here or import them from Goodreads, so this fills in as you go.</div></div>';
+  const med = a => { const s = a.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : Math.round((s[h - 1] + s[h]) / 2); };
+  const B = [['Under a month', 0, 31], ['1 to 6 months', 31, 183], ['6 to 12 months', 183, 366], ['1 to 2 years', 366, 731], ['2+ years', 731, 1e9]].map(([l, a, z]) => [l, W.filter(w => w[1] >= a && w[1] < z).length]);
+  const lag = finished().filter(b => fullDate(b.d) && fullDate(b.added) && b.d >= b.added).map(b => stDays(b.added, b.d));
+  return head + '<div class="cdesc">How long your To Be Read books have waited since you added them.' + (T.length > W.length ? ' ' + fmt(T.length - W.length) + (T.length - W.length === 1 ? ' book has' : ' books have') + ' no date added.' : '') + '</div>'
+    + '<div class="stmini"><div><b>' + fmt(T.length) + '</b><span>waiting</span></div><div><b>' + stDur(med(W.map(w => w[1]))) + '</b><span>typical wait</span></div><div><b>' + stDur(W[0][1]) + '</b><span>longest wait</span></div></div>'
+    + statBars(B, 5)
+    + '<h4 class="sth4">Waiting the longest</h4><ol class="toplist">' + W.slice(0, 5).map((w, i) => '<li><button class="trow" data-open="' + w[0].i + '"><span class="tn">' + (i + 1) + '</span><span class="tt"><b>' + esc(w[0].t) + '</b><small>' + esc(w[0].a) + '</small></span><span class="stw">' + stDur(w[1]) + '</span></button></li>').join('') + '</ol>'
+    + (lag.length >= 3 ? '<div class="cdesc" style="margin:12px 0 0">Books you’ve finished sat on your list for ' + stDur(med(lag)) + ' before you read them, typically (' + fmt(lag.length) + ' books with both dates).</div>' : '') + '</div>';
+}
+
+/* Wide screens: put each run of cards into two balanced columns. Phones keep one column. */
+function stLayout(){
+  const box = $('sbody'); if (!box || !box.clientWidth) return; STW = box.clientWidth >= 860; if (!STW) return;
+  let run = [];
+  const flush = () => { if (run.length < 2) { run = []; return; }
+    const g = document.createElement('div'); g.className = 'stgrid'; g.innerHTML = '<div class="stc"></div><div class="stc"></div>'; run[0].before(g);
+    const [c1, c2] = g.children; run.forEach(c => (c1.offsetHeight <= c2.offsetHeight ? c1 : c2).appendChild(c)); run = []; };
+  [...box.children].forEach(el => { if (el.classList.contains('card') && !el.classList.contains('gcard')) run.push(el); else flush(); }); flush();
+}
+let STRZ = 0, STW = null;
+addEventListener('resize', () => { clearTimeout(STRZ); STRZ = setTimeout(() => { const o = $('sov'), w = $('sbody').clientWidth >= 860; if (!o || !o.classList.contains('open') || w === STW) return; const st = $('sbody').scrollTop; stats(); $('sbody').scrollTop = st; }, 250); });
+
 /* ---------- share picture ---------- */
 /* Drawn on the device (nothing is uploaded). Story = 1080×1920 (tall), Post = 1080×1350 (feed). */
 let SHSZ = 'story';
@@ -4564,7 +4679,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '62'; const LIVEPAGE = true;
+const VERSION = '63'; const LIVEPAGE = true;
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -4841,7 +4956,7 @@ $('statsbtn').onclick = () => { stats(); $('sbody').scrollTop = 0; show('sov'); 
 $('lookbtn').onclick = () => { look(); show('lov'); };
 $('gamesbtn').onclick = () => { if (window.ShelfGames) window.ShelfGames.open(); show('gov'); };
 $('more').onclick = () => { listLimit += 300; render(); };
-$('sbody').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m){ SM = m.dataset.m; stats(); return; }
+$('sbody').addEventListener('click', e => { const m = e.target.closest('[data-m]'); if (m){ SM = m.dataset.m; const st = $('sbody').scrollTop; stats(); $('sbody').scrollTop = st; return; }
   const ft = e.target.closest('[data-favt]'), fm = e.target.closest('[data-favm]'); if (ft || fm){ if (ft) FAVT = ft.dataset.favt; else FAVM = fm.dataset.favm; const st = $('sbody').scrollTop; stats(); $('sbody').scrollTop = st; return; }
   const sj = e.target.closest('[data-subj]'); if (sj){ show('dov'); people('subj', sj.dataset.subj); return; }
   const y = e.target.closest('[data-y]'); if (y){ YR = y.dataset.y; stats(); $('sbody').scrollTop = 0; return; }
@@ -5230,7 +5345,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '62', VJSON = 'version.json';
+const BUILD = '63', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5574,9 +5689,9 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=62"></script>
-<script src="js/data.js?v=62"></script>
-<script src="js/games.js?v=62"></script>
-<script src="js/setup.js?v=62"></script>
+<script src="js/import.js?v=63"></script>
+<script src="js/data.js?v=63"></script>
+<script src="js/games.js?v=63"></script>
+<script src="js/setup.js?v=63"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e5af678512714de0b1ae74ef3b829fc7"}'></script>
 </body></html>
