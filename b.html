@@ -849,6 +849,10 @@ html.inkb .ybrt em{font-style:normal;font-size:11px;font-weight:700;color:#9A9A9
 .sth4{margin:14px 0 4px;font-size:14px;color:var(--muted);font-weight:700;letter-spacing:.02em}
 .stw{flex:none;font-size:13px;color:var(--muted);font-weight:700;white-space:nowrap}
 @media (max-width:600px){.strp b{font-size:9.5px}.strx span{font-size:9px}.stmini b{font-size:15px}}
+/* AX2 (Daniel, Dec 18: "I can't click years on the far right"): the year row had a hidden scrollbar, so a mouse couldn't reach the last years.
+   PC: the years wrap onto a second line. Phones still swipe sideways, with a fade on the right edge as a hint. */
+@media (min-width:701px){html.inkb #sbody .yrbar{flex-wrap:wrap;overflow:visible}}
+@media (max-width:700px){html.inkb #sbody .yrbar{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:40px}}
 </style>
 <div class="ov" id="yov" role="dialog" aria-modal="true" aria-label="Your year in books"><div class="ystage" id="ystage"></div></div><button id="yibbtn" type="button" hidden></button><button id="goalbtn" type="button" hidden></button>
 <div class="ov" id="shov" role="dialog" aria-modal="true" aria-labelledby="shtitle"><div class="panel narrow">
@@ -5073,7 +5077,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; SITE.priv = !!site.priv; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b2'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = !SITE.mine; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -5347,7 +5351,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '62-t72', VJSON = 'version-b.json';
+const BUILD = '62-t73', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
