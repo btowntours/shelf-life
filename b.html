@@ -212,7 +212,7 @@ h1{font-family:var(--tfont);font-weight:400;font-size:calc(44px * var(--tsz,1));
 <div class="bt" id="bt"><span class="inkver" id="inkver" hidden></span><button type="button" class="tcchip" id="tcchip" hidden title="You’re on your test copy">TEST COPY</button><div class="btr"><button class="bti" id="btmenu" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="bd"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="btsign" id="btsign" role="button" tabindex="0" aria-label="Back to the top"><b id="btsignt">Shelf Life</b></div><div class="btt" id="btt"><b id="btname">Read</b><small id="btsub">&nbsp;</small></div><button class="bti" id="btsearch" type="button" aria-label="Search" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><span class="bti btsort" id="btsort" title="Sort"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></span></div><div class="bts" id="bts"></div></div>
 <button class="btedge" id="btedge" type="button" aria-label="Open menu"><span></span></button>
 <div class="bdscrim" id="bdscrim"></div><button class="inktop" id="inktop" type="button" aria-label="Back to top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-<nav class="bd" id="bd" aria-label="Menu"><div id="bdplate"></div><div class="bdmdl" id="bdmdl" hidden></div><div id="bdgoal" hidden></div><div class="bdh">YOUR BOOKS</div><div id="bdtabs"></div><div id="bdshelves"></div><div class="bdline"></div><div id="bdtools"></div><div class="bdfoot">Swipe left or tap outside to close</div></nav>
+<nav class="bd" id="bd" aria-label="Menu"><div id="bdplate"></div><div class="bdmdl" id="bdmdl" hidden></div><div id="bdgoal" hidden></div><div class="bdh">YOUR BOOKS</div><div id="bdtabs"></div><div id="bdshelves"></div><div id="bdfriends"></div><div class="bdline"></div><div id="bdtools"></div><div class="bdfoot">Swipe left or tap outside to close</div></nav>
 <div class="mdlpop" id="mdlpop" role="status" hidden></div>
 
 <style>
@@ -870,6 +870,100 @@ html.inkb .ybrt em{font-style:normal;font-size:11px;font-weight:700;color:#9A9A9
 .ownck{display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer}
 .ownck input{width:18px;height:18px;accent-color:#fff}
 @media (max-width:700px){html.inkb #dov .dacts.dacts{flex-wrap:wrap}html.inkb #dov .dacts #ownbtn{flex:1 1 100%}}
+</style>
+<style>
+/* BA: friends' shelves */
+.frav{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:800 12px/1 Inter,Arial,sans-serif;color:#111}
+.frav.big{width:56px;height:56px;font-size:22px}
+.bd .frbdi{gap:12px}
+.bd .frbdi>span:not(.frav){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bd .frbdadd{color:var(--muted);font-weight:600}
+.bd .frbdadd:hover{color:var(--ink)}
+.frpg{position:fixed;inset:0;z-index:9;overflow-y:auto;overscroll-behavior:contain;background:#0E0E0F;color:var(--ink)}
+.frpg[hidden]{display:none}
+body.frpgo{overflow:hidden}
+body.frpgo .fab{display:none}
+.frtop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:14px;padding:calc(10px + env(safe-area-inset-top)) clamp(14px,2.4vw,40px) 10px;background:#0E0E0F;border-bottom:1px solid var(--line)}
+.frtt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.frtt b{opacity:0;transition:opacity .2s;font:400 24px/1.05 Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.frpg.scrolled .frtt b{opacity:1}
+.frtt small{color:var(--muted);font:700 10.5px Inter,Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;margin-top:3px}
+.frtop .frmine{flex:none;min-height:40px;padding:0 16px}
+.frin{max-width:1400px;margin:0 auto;padding:0 clamp(14px,2.4vw,40px) 110px}
+.frhead{display:flex;align-items:center;gap:16px;padding:22px 0 4px}
+.frhead h2{margin:0;font:400 clamp(28px,2vw + 12px,44px)/1.05 Anton,Impact,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+.frhead p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.frcommon{margin:14px 0 0;padding:12px 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--muted);font-size:14px}
+.frcommon b{color:var(--ink)}
+.frtabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:16px 0 0}
+.frfils{padding-top:10px}
+.frfl{color:var(--muted);font:600 13px Inter,Arial,sans-serif;margin-right:2px}
+.frchip{height:38px;padding:0 15px;border-radius:999px;border:var(--bw) solid var(--edge2);background:transparent;color:var(--ink);font:600 14px Inter,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.frchip small{color:var(--muted);font-weight:500;margin-left:3px}
+.frchip.sm{height:34px;padding:0 13px;font-size:13px}
+.frchip.on{background:#D9D9D9;border-color:#D9D9D9;color:#111}
+.frchip.on small{color:#444}
+.frchip:hover:not(.on){border-color:#D9D9D9}
+.frgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 22px;padding-top:22px}
+.frbook{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;min-width:0}
+.frcv{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;color:inherit}
+.frcv .cov{position:relative;width:100%;aspect-ratio:2/3;overflow:hidden;border-radius:3px;box-shadow:0 6px 18px rgba(0,0,0,.5);background:#1B1B1D}
+.frcv .cov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.frcv:hover .cov{outline:2px solid #D9D9D9;outline-offset:2px}
+.frtheirs{min-height:18px;display:flex;justify-content:center}
+.frtheirs .stars{font-size:13px;margin:0}
+.frst{color:var(--muted);font-size:12.5px;font-weight:600}
+.frme{color:var(--muted);font-size:12.5px;font-weight:600}
+.pill.frplus{min-height:34px;height:auto;padding:6px 12px;font-size:13px;white-space:nowrap}
+.pill.frplus:hover{background:#D9D9D9;color:#111}
+.frempty{padding:30px 0}
+.frmore{justify-content:center;padding-top:26px}
+.frfoot{padding:40px 0 0;text-align:center}
+.frfoot .link{color:var(--muted)}
+.frskel{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 22px;padding-top:22px}
+.frskel i{aspect-ratio:2/3;border-radius:3px;background:#1B1B1D;animation:frp 1.2s ease-in-out infinite alternate}
+@keyframes frp{to{background:#26262A}}
+/* book details: friends with this book */
+.frsec{display:flex;flex-direction:column;gap:12px;margin:18px 0 4px}
+.frsec .h3{margin:0}
+.frline{display:flex;gap:12px;align-items:flex-start}
+.frline .frav{width:34px;height:34px;font-size:14px;margin-top:1px}
+.frlt{flex:1;min-width:0}
+.frlh{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.frlh b{font-weight:700}
+.frrate{display:inline-flex;align-items:center;gap:8px}
+.frrate .stars{margin:0;font-size:13px}
+.frrate small{color:var(--muted);font-size:12.5px}
+.frline q{display:block;margin-top:4px;color:#CFCFCF;font-size:14px;line-height:1.45;quotes:"\201C" "\201D";white-space:pre-line}
+.frline .frgo{margin-top:4px;font-size:13px;color:var(--muted)}
+.frnone{margin:0}
+.frmine2{margin:10px 0 0;color:var(--muted);font-weight:600}
+.frdesc{white-space:pre-line;color:#CFCFCF}
+/* add a friend */
+.fradd{display:flex;flex-direction:column;gap:12px;padding-top:6px}
+
+.frlab{font:600 13.5px Inter,Arial,sans-serif;color:var(--muted)}
+.frrow{display:flex;gap:8px}
+.frrow .q{flex:1;min-width:0}
+.fradd .q{width:100%;box-sizing:border-box}
+.frcard{display:flex;align-items:center;gap:14px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.frcard b{display:block;font-size:16px}
+.frcard span:not(.frav){color:var(--muted);font-size:13px}
+.frerr{color:#F0A0A0}
+.frhow{margin:0}
+.frgoacts{justify-content:flex-end;margin-top:4px}
+#frfound{display:flex;flex-direction:column;gap:10px}
+@media (max-width:700px){
+  .frtt b{font-size:21px}
+  .frgrid,.frskel{grid-template-columns:repeat(3,1fr);gap:20px 10px}
+  .frtheirs .stars{font-size:10.5px;letter-spacing:0}
+  .pill.frplus{width:100%;padding:6px 4px;font-size:12px;min-height:32px}
+  .frme,.frst{font-size:11px}
+  .frhead .frav.big{width:48px;height:48px;font-size:19px}
+  .frtabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding-left:14px;padding-right:14px}
+  .frtabs::-webkit-scrollbar{display:none}
+  .frchip{height:36px;padding:0 13px;font-size:13.5px}
+}
 </style>
 <div class="ov" id="yov" role="dialog" aria-modal="true" aria-label="Your year in books"><div class="ystage" id="ystage"></div></div><button id="yibbtn" type="button" hidden></button><button id="goalbtn" type="button" hidden></button>
 <div class="ov" id="shov" role="dialog" aria-modal="true" aria-labelledby="shtitle"><div class="panel narrow">
@@ -2200,7 +2294,7 @@ function detail(b, refresh){
   if (w){ const pr = predict(b); h += '<div class="why"><b style="color:' + color(pr.v) + '">Likely ' + rateText(pr.v) + (SITE.rating === 'thumbs' ? '' : ' / ' + rmax()) + ' for ' + (SITE.mine ? 'you' : esc(SITE.name || 'this reader')) + '</b><ul>' + pr.why.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'; }
   if (SITE.mine && SITE.id) h += '<div class="pnote" id="pnote">' + noteBody(b) + '</div>';
   else if (ownStrip(b.v)) h += '<div class="take">' + linkTags(esc(ownStrip(b.v))) + '</div>';
-  h += backCover(b, o);
+  h += frSec(b) + backCover(b, o);
   if (o.s && o.s.length) h += '<div class="h3">Subjects <small class="hint">tap one to see your books like it</small></div><p class="small subjnote">From Open Library, where volunteers add them, so some may be wrong.</p><div class="chips">' + o.s.map(p => '<button class="chip tap" data-subj="' + esc(p) + '">' + esc(p) + '</button>').join('') + '</div>';
   if (sub.length > 1) h += '<div class="h3">In this series on your shelf</div><div class="mini">' + sub.sort((x, y) => parseFloat(x.n) - parseFloat(y.n)).map(tile).join('') + '</div>';
   if (b.s && b.a) h += '<div id="unread"></div>';
@@ -4509,6 +4603,247 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-owngo]'); if (g) { e.stopPropagation(); hide(); $('q').value = '#owned'; $('q').dispatchEvent(new Event('input', { bubbles: true })); }
 }, true);
 
+/* ---------- BA (ink test 75): friends' shelves (Daniel, Dec 19: "Can me and the mrs. test the friends mock up?").
+   Add a friend by pasting their Shelf Life link (☰ → Add a friend). Friends sit in the ☰ menu; tapping one opens their
+   shelf (read-only) with Read / Reading / To Be Read, and "+ Add to TBR" puts a book on YOUR shelf. Book details on your
+   own books list the friends who have it, with their rating in THEIR rating style and their review. No comments, no
+   replies, nothing is sent to the friend: their shelf is read the same way any visitor reads it (the sheet's public CSV),
+   and nothing is ever written to it. The friend list is kept on this device (localStorage), owner only. ---------- */
+const FRC = ['#E8E8E8', '#A9A9AE', '#7E7E86', '#C6C6CB', '#9A9AA0', '#D4D4D8'];
+const frK = () => (typeof VJSON !== 'undefined' && VJSON === 'version.json') ? 'sl_friends' : 'slb_friends';
+const frList = () => (store.get(frK(), []) || []).filter(f => f && f.id);
+const frSave = l => store.set(frK(), l);
+const frOn = () => !!(SITE.mine && SITE.id && !SITE.demo);
+const FRD = {};   // friend id -> { books, name, rating, at } once loaded; { err } if it failed
+const FR = { id: null, tab: 'read', fil: 'all', lim: 90 };
+const frIdOf = txt => { txt = String(txt || '').trim();
+  const m = txt.match(/[?&#]shelf=([\w-]{20,})/) || txt.match(/\/spreadsheets\/d\/([\w-]{20,})/) || txt.match(/^([\w-]{25,})$/);
+  return m ? decodeURIComponent(m[1]) : ''; };
+const frRate = v => { v = String(v || '').trim(); if (RATES[v]) return v; const l = v.toLowerCase();
+  return /thumb/.test(l) ? 'thumbs' : /num/.test(l) ? 'num' : /5/.test(l) ? 'stars5' : 'stars10'; };
+/* a rating drawn in someone else's style: stars()/rateMine() read SITE.rating, so swap it for a moment */
+function frIn(style, f){ const o = SITE.rating; SITE.rating = style; try { return f(); } finally { SITE.rating = o; } }
+const frStars = (s, style) => s === null || s === undefined ? '' : frIn(style, () => stars(s));
+const frRateTxt = (s, style) => s === null || s === undefined ? '' : frIn(style, () => s === 0 ? 'Didn’t finish' : style === 'thumbs' ? (s >= 6 ? 'Liked it' : 'Not for them') : style === 'num' ? 'out of 10' : rateMine(s) + ' / ' + rmax());
+const frName = f => (f && (f.name || (FRD[f.id] && FRD[f.id].name))) || 'Friend';
+const frAv = (f, cls) => { const l = frList(), i = Math.max(0, l.findIndex(x => x.id === f.id));
+  return '<span class="frav' + (cls ? ' ' + cls : '') + '" style="background:' + FRC[i % FRC.length] + '" aria-hidden="true">' + esc((frName(f).trim()[0] || '?').toUpperCase()) + '</span>'; };
+const frTabOf = b => b.st === 'Reading' ? 'reading' : b.st === 'Want to read' ? 'tbr' : 'read';
+
+/* read a friend's shelf: Books tab (0) and Settings tab (1) as CSV, the same way a visitor's page does. Never writes. */
+async function frFetch(id){
+  const tab = async gid => { let r;
+    try { r = await fetch('https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/export?format=csv&gid=' + gid + '&t=' + Date.now()); }
+    catch (e) { throw new Error(navigator.onLine ? 'That shelf isn’t shared, or the link is wrong.' : 'You’re offline.'); }
+    if (!r.ok || !/csv/.test(r.headers.get('content-type') || '')) throw new Error('That shelf isn’t shared, or the link is wrong.');
+    return window.ShelfImport.parseCSV(await r.text(), true); };
+  const bt = await tab(0), st = await tab(1).catch(() => []);
+  const books = bt.slice(1).map((r, i) => window.ShelfData.bookOf(r, i, false)).filter(b => b.t);
+  const set = {}; st.slice(1).forEach(r => { set[String(r[0] || '').trim().toLowerCase()] = String(r[1] || '').trim(); });
+  books.forEach(b => { if (b.v) b.v = ownStrip(b.v); b.fk = dupT(b.t); });
+  return { books, name: set['your name'] || '', title: set['site title'] || '', rating: frRate(set['rating style']), at: Date.now() };
+}
+async function frLoad(id, force){
+  if (!force && FRD[id] && (FRD[id].books || FRD[id].p)) return FRD[id].p || FRD[id];
+  const p = frFetch(id).then(d => { FRD[id] = d; return d; }, er => { FRD[id] = { err: er.message }; throw er; });
+  FRD[id] = { p }; return p;
+}
+let FRALL = 0;
+function frLoadAll(){ if (!frOn() || FRALL) return; FRALL = 1;
+  frList().forEach(f => frLoad(f.id).then(() => { frSecPaint(); if ($('bdfriends')) frMenu(); if (FR.id === f.id) frDraw(); }).catch(() => { if (FR.id === f.id) frDraw(); })); }
+
+/* which friends have this book (any shelf), for book details */
+function frHits(b, skip){
+  const k = dupT(b.t), out = [];
+  frList().forEach(f => { if (f.id === skip) return; const d = FRD[f.id]; if (!d || !d.books) return;
+    const x = d.books.find(y => y.fk === k && anyAuth(y, b)); if (x) out.push({ f, x, d }); });
+  const ord = { read: 0, reading: 1, tbr: 2 };
+  return out.sort((p, q) => ord[frTabOf(p.x)] - ord[frTabOf(q.x)] || (score(q.x) ?? -1) - (score(p.x) ?? -1));
+}
+const FRST = { reading: 'Reading it now', tbr: 'On their TBR' };
+function frLine(h, open){
+  const { f, x, d } = h, k = frTabOf(x), s = score(x), rev = x.v ? String(x.v).trim() : '';
+  return '<div class="frline">' + frAv(f) + '<div class="frlt"><div class="frlh"><b>' + esc(frName(f)) + '</b>'
+    + (k === 'read' ? (s === 0 ? '<span class="frst">Didn’t finish</span>' : s !== null && s !== undefined ? '<span class="frrate">' + frStars(s, d.rating) + '<small>' + esc(frRateTxt(s, d.rating)) + '</small></span>' : '<span class="frst">Read it</span>') : '<span class="frst">' + FRST[k] + '</span>')
+    + '</div>' + (rev ? '<q>' + esc(rev.length > 600 ? rev.slice(0, 600) + '…' : rev) + '</q>' : '')
+    + (open ? '<button class="link frgo" data-frgo="' + esc(f.id) + '">See ' + esc(frName(f)) + '’s shelf</button>' : '') + '</div></div>';
+}
+function frSec(b){
+  if (!frOn() || !frList().length) return '';
+  return '<div class="frsec" id="frsec" data-k="' + esc(key(b)) + '">' + frSecIn(b) + '</div>';
+}
+function frSecIn(b){
+  const hits = frHits(b), wait = frList().some(f => FRD[f.id] && FRD[f.id].p && !FRD[f.id].books && !FRD[f.id].err);
+  return '<div class="h3">Friends with this book</div>' + (hits.length ? hits.map(h => frLine(h, true)).join('')
+    : '<p class="small frnone">' + (wait ? 'Checking your friends’ shelves…' : 'None of your friends have this one.') + '</p>');
+}
+function frSecPaint(){ const el = $('frsec'); if (el && OPEN && el.dataset.k === key(OPEN)) el.innerHTML = frSecIn(OPEN); }
+
+/* ☰ menu: FRIENDS, each friend, and Add a friend */
+function frMenu(){
+  const el = $('bdfriends'); if (!el) return; if (!frOn()) { el.innerHTML = ''; return; }
+  const l = frList();
+  el.innerHTML = '<div class="bdline"></div><div class="bdh">FRIENDS</div>' + l.map(f => { const d = FRD[f.id], on = FR.id === f.id;
+      return '<button class="bdi frbdi' + (on ? ' on' : '') + '" data-frgo="' + esc(f.id) + '">' + frAv(f) + '<span>' + esc(frName(f)) + '</span><small>' + (d && d.books ? fmt(d.books.filter(b => frTabOf(b) === 'read').length) : '') + '</small></button>'; }).join('')
+    + '<button class="bdi frbdadd" data-fradd="1"><span>+ Add a friend</span></button>';
+}
+$('bdfriends') && $('bdfriends').addEventListener('click', e => {
+  const g = e.target.closest('[data-frgo]'); if (g) { e.stopPropagation(); bdClose(() => frOpen(g.dataset.frgo)); return; }
+  if (e.target.closest('[data-fradd]')) { e.stopPropagation(); bdClose(frAddPanel); }
+});
+/* picking one of your own lists in the menu closes a friend's shelf */
+$('bd').addEventListener('click', e => { if (FR.id && e.target.closest('[data-bdt],[data-bdsh],[data-bdgo],[data-bdshedit]')) frClose(true); });
+
+/* Add a friend (in the details window) */
+function frAddPanel(pre){
+  OPEN = null; EDIT = null; $('dtitle').textContent = 'Add a friend'; show('dov');
+  $('dbody').innerHTML = '<div class="fradd">'
+    + '<label class="frlab" for="frlink">Paste your friend’s Shelf Life link</label>'
+    + '<div class="frrow"><input class="q" id="frlink" type="url" inputmode="url" autocomplete="off" placeholder="shelflife.sheetcakeapps.com/?shelf=…" value="' + esc(pre || '') + '"><button class="pill" id="frpaste" type="button">Paste</button></div>'
+    + '<div id="frfound" role="status"></div>'
+    + '<p class="small frhow"><b>Where do they get it?</b> On their Shelf Life: ☰ menu → <b>Share</b>. They can text or email it to you.</p>'
+    + '<p class="small frhow">You’ll see their books and ratings. You can’t change anything on their shelf, and they aren’t told. Your friends list is kept on this device.</p></div>';
+  dTop();
+  const inp = $('frlink'); let seq = 0;
+  const chk = async () => { const id = frIdOf(inp.value), out = $('frfound'), my = ++seq;
+    if (!inp.value.trim()) { out.innerHTML = ''; return; }
+    if (!id) { out.innerHTML = '<p class="small frerr">That doesn’t look like a Shelf Life link. It has “?shelf=” in it.</p>'; return; }
+    if (id === SITE.id || id === store.get('sl_mine', '')) { out.innerHTML = '<p class="small frerr">That’s your own shelf.</p>'; return; }
+    const had = frList().find(f => f.id === id);
+    if (had) { out.innerHTML = '<p class="small">' + esc(frName(had)) + ' is already in your friends. <button class="link" data-frgo="' + esc(id) + '">Open their shelf</button></p>'; return; }
+    out.innerHTML = '<p class="small">Looking for that shelf…</p>';
+    try { const d = await frLoad(id, true); if (my !== seq) return;
+      const n = d.books.filter(b => frTabOf(b) === 'read').length;
+      out.innerHTML = '<div class="frcard">' + frAv({ id, name: d.name || '?' }, 'big') + '<div><b>' + esc(d.title || (d.name ? d.name + '’s books' : 'Their shelf')) + '</b><span>' + fmt(n) + ' read · ' + fmt(d.books.length - n) + ' more on their lists</span></div></div>'
+        + '<label class="frlab" for="frnm">Name to show</label><input class="q" id="frnm" maxlength="40" autocomplete="off" value="' + esc(d.name || '') + '" placeholder="Their name">'
+        + '<div class="acts frgoacts"><button class="pill hot" id="frok">Add friend</button></div>';
+      $('frok').onclick = () => { const nm = ($('frnm').value || '').trim() || d.name || 'Friend';
+        const l = frList(); if (!l.some(f => f.id === id)) { l.push({ id, name: nm, at: Date.now() }); frSave(l); }
+        hide(); toast(nm + ' added to your friends'); setTimeout(() => frOpen(id), 260); };
+    } catch (er) { if (my !== seq) return; out.innerHTML = '<p class="small frerr">' + esc(er.message) + ' Ask them for the link from ☰ → Share.</p>'; }
+  };
+  let t; inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(chk, 350); });
+  $('frpaste').onclick = async () => { try { inp.value = (await navigator.clipboard.readText()).trim(); chk(); } catch (e) { inp.focus(); toast('Long-press the box and pick Paste'); } };
+  if (pre) chk(); else if (innerWidth > 700) setTimeout(() => inp.focus(), 40);
+}
+
+/* a friend's shelf: a full page over yours */
+const FRPG = (() => { const d = document.createElement('div'); d.id = 'frpg'; d.className = 'frpg'; d.hidden = true; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Friend’s shelf');
+  d.innerHTML = '<div class="frtop"><button class="bti" id="frback" type="button" aria-label="Back to my books"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="frtt"><b id="frttl"></b><small>A friend’s shelf · look only</small></div><button class="pill frmine" id="frmine" type="button">My books</button></div><div class="frin" id="frin"></div>';
+  document.body.appendChild(d); d.addEventListener('scroll', () => d.classList.toggle('scrolled', d.scrollTop > 90), { passive: true }); return d; })();
+function frOpen(id){
+  const f = frList().find(x => x.id === id); if (!f) return;
+  if (document.querySelector('.ov.open')) closeAll();
+  const was = FR.id; FR.id = id; FR.tab = 'read'; FR.fil = 'all'; FR.lim = 90;
+  FRPG.hidden = false; document.body.classList.add('frpgo'); FRPG.scrollTop = 0;
+  if (!was) { try { history.pushState({ frpg: 1 }, ''); FR.pushed = true; } catch (e) {} }
+  frDraw(); frLoad(id).then(frDraw, frDraw);
+}
+function frClose(quiet){ if (!FR.id) return; FR.id = null; FRPG.hidden = true; document.body.classList.remove('frpgo');
+  if (FR.pushed && !quiet) { FR.pushed = false; history.back(); } else FR.pushed = false; }
+addEventListener('popstate', () => { if (FR.id && !(history.state && history.state.frpg) && !document.querySelector('.ov.open')) { FR.pushed = false; frClose(true); } });
+$('frback').onclick = () => frClose(); $('frmine').onclick = () => frClose();
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && FR.id && !document.querySelector('.ov.open') && !document.body.classList.contains('bdo')) frClose(); });
+
+const frMine = x => onShelf(x.t, x.a);
+function frUnder(x, i){
+  const m = frMine(x);
+  if (!m) return '<button class="pill frplus" data-frtbr="' + i + '">+ Add to TBR</button>';
+  if (m.st === 'Want to read') return '<span class="frme">On your TBR</span>';
+  if (m.st === 'Reading') return '<span class="frme">You’re reading it</span>';
+  const s = score(m); return '<span class="frme">You: ' + (s === 0 ? 'didn’t finish' : s ? rateMine(s) + (SITE.rating === 'thumbs' ? '' : '/' + rmax()) : 'read it') + '</span>';
+}
+function frCov(b){
+  const o = OL[key(b)];
+  if (b.img) return '<img src="' + esc(b.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">';
+  if (b.c) return '<img src="https://covers.openlibrary.org/b/id/' + b.c + '-M.jpg" alt="" loading="lazy">';
+  if (o && o.img) return '<img src="' + esc(o.img) + '" alt="" loading="lazy" referrerpolicy="no-referrer">';
+  if (o && o.c) return '<img src="https://covers.openlibrary.org/b/id/' + o.c + '-M.jpg" alt="" loading="lazy">';
+  if (b.isbn) return '<img src="https://covers.openlibrary.org/b/isbn/' + esc(b.isbn) + '-M.jpg?default=false" alt="" loading="lazy" data-frisbn="1">' + blankCov(b, false);
+  return blankCov(b, false);
+}
+/* an ISBN with no cover at Open Library: show the plain title cover under it */
+document.addEventListener('error', e => { const t = e.target; if (t && t.dataset && t.dataset.frisbn) t.remove(); }, true);
+let FRSHOWN = [];
+function frDraw(){
+  const f = frList().find(x => x.id === FR.id); if (!f) return;
+  const d = FRD[f.id] || {}, nm = frName(f);
+  $('frttl').textContent = nm + '’s books';
+  if (!d.books) { $('frin').innerHTML = '<div class="frhead">' + frAv(f, 'big') + '<div><h2>' + esc(nm) + '’s books</h2><p>' + (d.err ? esc(d.err) : 'Opening their shelf…') + '</p></div></div>'
+      + (d.err ? '<div class="acts"><button class="pill" data-frretry="1">Try again</button><button class="pill" data-frrm="1">Remove ' + esc(nm) + '</button></div>' : '<div class="frskel">' + '<i></i>'.repeat(12) + '</div>'); return; }
+  const by = { read: [], reading: [], tbr: [] }; d.books.forEach(b => by[frTabOf(b)].push(b));
+  by.read.sort((p, q) => (q.d || '').localeCompare(p.d || '') || q.row - p.row);
+  by.reading.sort((p, q) => q.row - p.row); by.tbr.sort((p, q) => (q.added || '').localeCompare(p.added || '') || q.row - p.row);
+  /* books you've both read, and the one you agree on most (ratings compared on the 0-10 scale every sheet keeps) */
+  const both = by.read.map(x => [x, frMine(x)]).filter(([x, m]) => m && m.st !== 'Want to read' && m.st !== 'Reading');
+  const rated = both.filter(([x, m]) => score(x) && score(m)).sort((p, q) => Math.abs(score(p[0]) - score(p[1])) - Math.abs(score(q[0]) - score(q[1])) || (score(q[0]) + score(q[1])) - (score(p[0]) + score(p[1])));
+  let list = by[FR.tab];
+  if (FR.fil === 'new') list = list.filter(x => !frMine(x)); else if (FR.fil === 'both') list = list.filter(x => frMine(x));
+  FRSHOWN = list;
+  const tab = (k, l) => '<button class="frchip' + (FR.tab === k ? ' on' : '') + '" data-frtab="' + k + '">' + l + ' <small>' + fmt(by[k].length) + '</small></button>';
+  const fil = (k, l) => '<button class="frchip sm' + (FR.fil === k ? ' on' : '') + '" data-frfil="' + k + '">' + l + '</button>';
+  const show = list.slice(0, FR.lim);
+  $('frin').innerHTML = '<div class="frhead">' + frAv(f, 'big') + '<div><h2>' + esc(nm) + '’s books</h2><p>' + fmt(by.read.length) + ' read · you can look, not change' + '</p></div></div>'
+    + (both.length ? '<div class="frcommon">You’ve both read <b>' + fmt(both.length) + ' book' + (both.length > 1 ? 's' : '') + '</b>.' + (rated.length ? ' You agree most on <b>' + esc(rated[0][0].t) + '</b>.' : '') + '</div>' : '')
+    + '<div class="frtabs">' + tab('read', 'Read') + tab('reading', 'Reading') + tab('tbr', 'To Be Read') + '</div>'
+    + '<div class="frtabs frfils"><span class="frfl">Show:</span>' + fil('all', 'All') + fil('new', 'Not on my shelf') + fil('both', 'On my shelf too') + '</div>'
+    + (show.length ? '<div class="frgrid">' + show.map((x, i) => { const s = score(x);
+        return '<div class="frbook"><button class="frcv" data-frbk="' + i + '" aria-label="' + esc(x.t + ' by ' + x.a) + '"><div class="cov">' + frCov(x) + '</div></button>'
+          + '<div class="frtheirs">' + (FR.tab !== 'read' ? '' : s === 0 ? '<span class="frst">Didn’t finish</span>' : s ? frStars(s, d.rating) : '') + '</div>' + frUnder(x, i) + '</div>'; }).join('') + '</div>'
+      : '<p class="small frempty">' + (FR.fil === 'all' ? 'Nothing on this list yet.' : 'No books here with this choice.') + '</p>')
+    + (list.length > show.length ? '<div class="acts frmore"><button class="pill" data-frmore="1">Show more (' + fmt(list.length - show.length) + ' left)</button></div>' : '')
+    + '<div class="frfoot"><button class="link" data-frrm="1">Remove ' + esc(nm) + ' from my friends</button></div>';
+}
+FRPG.addEventListener('click', async e => {
+  const t = e.target.closest('[data-frtab],[data-frfil],[data-frbk],[data-frtbr],[data-frmore],[data-frrm],[data-frretry]'); if (!t) return;
+  if (t.dataset.frtab) { FR.tab = t.dataset.frtab; FR.lim = 90; frDraw(); return; }
+  if (t.dataset.frfil) { FR.fil = t.dataset.frfil; FR.lim = 90; frDraw(); return; }
+  if (t.dataset.frmore) { FR.lim += 120; frDraw(); return; }
+  if (t.dataset.frretry) { frLoad(FR.id, true).then(frDraw, frDraw); frDraw(); return; }
+  if (t.dataset.frrm) { const f = frList().find(x => x.id === FR.id); if (!f) return;
+    if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Tap again to remove ' + frName(f); return; }
+    frSave(frList().filter(x => x.id !== f.id)); frClose(); toast(frName(f) + ' removed from your friends'); return; }
+  if (t.dataset.frbk) { frBook(FRSHOWN[+t.dataset.frbk]); return; }
+  if (t.dataset.frtbr) { const x = FRSHOWN[+t.dataset.frtbr]; if (x) frAddTbr(x, t); }
+});
+async function frAddTbr(x, btn){
+  if (!x || frMine(x)) return; if (noNet()) return;
+  if (btn) { btn.disabled = true; btn.textContent = 'Adding…'; }
+  try { await addBook([{ t: x.t, a: x.a, y: x.y, p: x.p, c: x.c, k: x.k, img: x.img, isbn: x.isbn, subj: x.subj, desc: x.desc, s: x.s, n: x.n }], 'Want to read');
+    toast('Added “' + x.t + '” to your TBR'); }
+  catch (er) { toast('Couldn’t add it: ' + er.message); }
+  if (FR.id) frDraw(); if (FRB === x && $('dov').classList.contains('open') && !$('dov').classList.contains('shut')) frBook(x, true);
+}
+/* a friend's book: their rating and review, where it sits on your shelf, and who else has it */
+let FRB = null;
+function frBook(x, refresh){
+  if (!x) return; const f = frList().find(y => y.id === FR.id), d = FRD[FR.id]; if (!f || !d) return;
+  FRB = x; OPEN = null; EDIT = null; $('dtitle').textContent = x.t;
+  const m = frMine(x), o = OL[key(x)] || {}, k = frTabOf(x), stat = [];
+  if (k === 'read' && x.d) stat.push([dShort(x), 'They read it']);
+  if (x.p || o.p) stat.push([fmt(x.p || o.p), 'Pages']);
+  if (x.y || o.y) stat.push([String(x.y || o.y), 'Published']);
+  let mine = 'Not on your shelf';
+  if (m) mine = m.st === 'Want to read' ? 'On your TBR' : m.st === 'Reading' ? 'You’re reading it' : m.st === 'DNF' ? 'You didn’t finish it' : 'You read it' + (score(m) ? ': ' + rateMine(score(m)) + (SITE.rating === 'thumbs' ? '' : ' / ' + rmax()) : '');
+  let h = '<div class="dhero"><div class="dhbg" aria-hidden="true"></div><div class="dwrap"><div class="dcov"><div class="cov">' + frCov(x) + '</div></div><div class="dtext">'
+    + '<h3 class="dht">' + esc(x.t) + '</h3><p class="by2">by ' + esc(x.a || 'unknown') + '</p>'
+    + (x.s ? '<p class="by2 dser">Book ' + esc(x.n || '?') + ' of ' + esc(x.s) + '</p>' : '')
+    + '<p class="frmine2">' + esc(mine) + '</p></div></div>'
+    + (stat.length ? '<div class="dstats">' + stat.map(y => '<div><b>' + esc(y[0]) + '</b><span>' + y[1] + '</span></div>').join('') + '</div>' : '')
+    + '<div class="acts dacts">' + (m ? '<button class="pill" id="frmy">Open in my books</button>' : '<button class="pill hot" id="frtbr1">+ Add to my TBR</button>') + '</div></div>';
+  h += '<div class="frsec">' + frLine({ f, x, d }, false) + '</div>';
+  const desc = x.desc || o.desc; if (desc) h += '<div class="h3">About the book</div><p class="frdesc">' + esc(desc) + '</p>';
+  const others = frHits(x, f.id); if (others.length) h += '<div class="frsec"><div class="h3">Other friends with this book</div>' + others.map(y => frLine(y, false)).join('') + '</div>';
+  h += '<div class="ext"><a href="https://www.goodreads.com/search?q=' + encodeURIComponent(x.t + ' ' + x.a) + '" target="_blank" rel="noopener">Goodreads</a></div>';
+  $('dbody').innerHTML = h;
+  if (!refresh) { show('dov'); dTop(); }
+  $('dov').classList.add('dview'); try { dPost(); } catch (e) {}
+  if ($('frtbr1')) $('frtbr1').onclick = e => frAddTbr(x, e.currentTarget);
+  if ($('frmy')) $('frmy').onclick = () => { hide(); setTimeout(() => { frClose(); setTimeout(() => detail(m), 300); }, 260); };
+}
+/* "See X's shelf" in book details (yours or a friend's) */
+$('dbody').addEventListener('click', e => { const g = e.target.closest('[data-frgo]'); if (!g) return; const id = g.dataset.frgo; hide(); setTimeout(() => frOpen(id), 260); });
+
 /* ---------- share picture ---------- */
 /* Drawn on the device (nothing is uploaded). Story = 1080×1920 (tall), Post = 1080×1350 (feed). */
 let SHSZ = 'story';
@@ -5158,7 +5493,7 @@ function start0(list, site){
   BOOKS = ALL.filter(b => b.st !== 'Want to read');
   TAB = 'read'; sortKey = 'date'; sortDir = -1; setSorts();
   for (const k of ['title', 'name', 'look', 'font', 'bfont', 'rating']) if (site[k]) SITE[k] = site[k];
-  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; SITE.shelves = site.shelves || ''; SITE.goal = site.goal || ''; SITE.tastes = site.tastes || ''; SITE.fmts = site.fmts || ''; MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
+  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; SITE.shelves = site.shelves || ''; SITE.goal = site.goal || ''; SITE.tastes = site.tastes || ''; SITE.fmts = site.fmts || ''; FRALL = 0; setTimeout(frLoadAll, 1200); MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
   RECS = null; RECP = null; RECDONE = false; RECG++; CLUBP = null; CS.run = null; CS.cache = null;
   if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!BFONTS[SITE.bfont]) SITE.bfont = 'clean'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
   if (site.demo) Object.assign(SITE, store.get('sl_site', {}));
@@ -5175,7 +5510,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; SITE.priv = !!site.priv; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -5387,7 +5722,7 @@ function bdFill(){
   $('bdtabs').innerHTML = cycTabs().map(x => '<button class="bdi' + (x.dataset.tab === TAB && !SHELF ? ' on' : '') + '" data-bdt="' + x.dataset.tab + '"' + (x.dataset.tab === TAB && !SHELF ? ' aria-current="page"' : '') + '><span>' + esc(menuName(x)) + '</span><small>' + esc(x.lastChild.textContent) + '</small></button>').join('');
   const SL = shOn() ? shGet().l : [];
   $('bdshelves').innerHTML = SL.length ? '<div class="bdh shh"><span>SHELVES</span>' + (shEd() ? '<button class="shedb" data-bdshedit="1">Edit</button>' : '') + '</div>' + SL.map((x, i) => { const on = SHELF && SHELF.q === x.q; return '<button class="bdi' + (on ? ' on' : '') + '" data-bdsh="' + i + '"' + (on ? ' aria-current="page"' : '') + '><span>' + esc(x.n) + '</span><small>' + fmt(shBooks(x).length) + '</small></button>'; }).join('') : '';
-  goalDraw();
+  goalDraw(); frMenu();
   $('bdtools').innerHTML = [['statsbtn', 'Stats']].concat(goalOn() ? [['yibbtn', 'Year in books']] : [], [['gamesbtn', 'Games'], ['viewbtn', $('mview').textContent], ['mshare', 'Share'], ['lookbtn', $('lookbtn').textContent]])
     .concat(SITE.mine && SITE.id && SS().DEV && !SS().DEV.app() ? [['homebtn', 'Add to home screen']] : [])
     .map(t => '<button class="bdi tool" data-bdgo="' + t[0] + '">' + esc(t[1]) + '</button>').join('');
@@ -5449,7 +5784,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '64-t74', VJSON = 'version-b.json';
+const BUILD = '64-t75', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5929,5 +6264,5 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
 </script>
 <script src="js/setup-b.js?v=59-t66"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e5af678512714de0b1ae74ef3b829fc7"}'></script>
-<div id="bmark" aria-hidden="true">B · v64.b</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
+<div id="bmark" aria-hidden="true">B · v64.b1</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
 </body></html>
