@@ -854,6 +854,23 @@ html.inkb .ybrt em{font-style:normal;font-size:11px;font-weight:700;color:#9A9A9
 @media (min-width:701px){html.inkb #sbody .yrbar{flex-wrap:wrap;overflow:visible}}
 @media (max-width:700px){html.inkb #sbody .yrbar{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:40px}}
 </style>
+<style>
+/* AZ: books you own */
+.cov .ownb{position:absolute;left:5px;bottom:5px;z-index:2;font:800 9px/1 Inter,Arial,sans-serif;letter-spacing:.08em;color:#fff;background:rgba(14,14,15,.82);border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:4px 7px 3px;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.dcov .cov .ownb{font-size:11px;padding:5px 9px 4px;left:8px;bottom:8px}
+.mini .cov .ownb,.gmini .cov .ownb{font-size:8px;padding:3px 5px 2px;left:3px;bottom:3px}
+.ownm{display:inline-block;margin-left:6px;font:800 9px/1 Inter,Arial,sans-serif;letter-spacing:.08em;color:inherit;border:1.5px solid currentColor;border-radius:999px;padding:3px 6px 2px;opacity:.75;vertical-align:2px}
+#ownbtn.on{border-color:#fff}
+.ownopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ownopt{display:flex;align-items:center;gap:8px;padding:12px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.25);background:transparent;color:inherit;font:600 15px/1.2 Inter,Arial,sans-serif;cursor:pointer;text-align:left}
+.ownopt .owni{font-size:20px;line-height:1}
+.ownopt.on{border-color:#fff;background:rgba(255,255,255,.12)}
+.ownopt.on::after{content:'✓';margin-left:auto;font-weight:800}
+.ownset{display:flex;flex-wrap:wrap;gap:8px 18px}
+.ownck{display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer}
+.ownck input{width:18px;height:18px;accent-color:#fff}
+@media (max-width:700px){html.inkb #dov .dacts.dacts{flex-wrap:wrap}html.inkb #dov .dacts #ownbtn{flex:1 1 100%}}
+</style>
 <div class="ov" id="yov" role="dialog" aria-modal="true" aria-label="Your year in books"><div class="ystage" id="ystage"></div></div><button id="yibbtn" type="button" hidden></button><button id="goalbtn" type="button" hidden></button>
 <div class="ov" id="shov" role="dialog" aria-modal="true" aria-labelledby="shtitle"><div class="panel narrow">
   <div class="phead"><h2 id="shtitle">Share</h2><button class="x" data-close aria-label="Close">×</button></div>
@@ -1568,7 +1585,7 @@ function noteRefresh(){
   if ($('pnote')) $('pnote').innerHTML = noteBody(OPEN);
 }
 function noteBody(b){
-  const n = noteOf(b), v = b.v || ''; let h = '';
+  const n = noteOf(b), v = ownStrip(b.v); let h = '';
   if (v) h += '<div class="h3">🔓 Your review <small class="hint">public: shows on your shelf for anyone with your link</small></div><p class="ptext">' + linkTags(esc(v)) + '</p>';
   if (n) h += '<div class="h3">🔒 Private note <small class="hint">only you see this</small></div><p class="ptext">' + linkTags(esc(n)) + '</p>';
   else if (NST === 'loading' && !NOTES) h += '<p class="small" style="margin:0 0 6px">Loading your private note…</p>';
@@ -1606,7 +1623,7 @@ function rnToggle(btn){
 const rnRead = root => { const o = { pub: [], priv: [] }; root.querySelectorAll('textarea[data-rn]').forEach(t => { const v = t.value.trim(); if (v) o[t.dataset.priv === '1' ? 'priv' : 'pub'].push(v); }); return { pub: o.pub.join('\n\n'), priv: o.priv.join('\n\n') }; };
 const bindRn = b => document.querySelectorAll('textarea[data-rn]').forEach(t => bindTagSug(t.id, b));
 function editNoteHtml(b){
-  const v = b.v || '', n = NOTES ? noteOf(b) : '', items = [];
+  const v = ownStrip(b.v), n = NOTES ? noteOf(b) : '', items = [];
   if (v) items.push([v, 0]); if (n) items.push([n, 1]); if (!items.length && NOTES) items.push(['', 1]);
   let h = items.map((x, i) => rnBox('ev' + i, x[0], x[1])).join('');
   if (!NOTES) h += '<p class="small" style="margin:6px 0 0">' + (NST === 'loading' ? 'Loading your private note…' : (NST === 'err' ? 'Couldn’t load your private notes. ' : '') + '<button type="button" class="link" id="enload">' + (NST === 'err' ? 'Try again' : 'Load my private note') + '</button>') + '</p>';
@@ -1651,7 +1668,7 @@ async function editSave(b){
   if (noNet()) return;
   const btn = $('esave'), err = m => { $('eErr').textContent = m; }, wasRead = b.st === 'Read' || b.st === 'DNF', pick = $('eshelf').dataset.st, isRead = pick === 'Read';
   const RN = rnRead($('enote')), loaded = $('enote').dataset.loaded === '1';
-  const N = { t: $('eT').value.trim(), a: $('eA').value.trim(), s: $('eS').value.trim(), n: $('eN').value.trim(), v: RN.pub,
+  const N = { t: $('eT').value.trim(), a: $('eA').value.trim(), s: $('eS').value.trim(), n: $('eN').value.trim(), v: isOwnedV(RN.pub) ? ownJoin(ownStrip(RN.pub), ownedFmtsV(RN.pub)) : isOwned(b) ? ownJoin(RN.pub, ownedFmtsV(b.v)) : RN.pub,
     p: $('eP').value.replace(/[^\d]/g, ''), y: $('eY').value.trim(), isbn: $('eI').value.replace(/[^0-9X]/gi, '').toUpperCase() };
   if (!N.t) { err('Type the title.'); $('eT').focus(); return; }
   if (N.y && (!/^\d{3,4}$/.test(N.y) || +N.y > new Date().getFullYear() + 2)) { err('Type the year published as four numbers, like 1999.'); return; }
@@ -1932,7 +1949,7 @@ async function flushSaves(){
 }
 function coverHtml(b, size){
   const o = OL[key(b)], s = score(b);
-  const rib = b.st === 'Reading' ? '<span class="rib">READING</span>' : '';
+  const rib = (b.st === 'Reading' ? '<span class="rib">READING</span>' : '') + ownBadge(b);
   if (b.img) return '<img src="' + esc(b.img) + '" alt="" loading="lazy">' + rib;
   if (b.c) return '<img src="https://covers.openlibrary.org/b/id/' + b.c + '-' + (size || 'M') + '.jpg" alt="" loading="lazy">' + rib;
   if (b.isbn && !b.isbnBad) return '<img src="https://covers.openlibrary.org/b/isbn/' + esc(b.isbn) + '-' + (size || 'M') + '.jpg?default=false" alt="" loading="lazy" data-isbn="' + b.i + '">' + rib;
@@ -2133,11 +2150,11 @@ function render(){
     const ed = ledOn(), allOn = ed && shown.length > 0 && shown.every(b => SEL.has(b.i));
     $('thead').innerHTML = (ed ? '<th class="lcb"><input type="checkbox" id="lsallcb" aria-label="Select all shown"' + (allOn ? ' checked' : '') + '></th>' : '') + cols.map(c => '<th data-k="' + c[0] + '"' + (c[2] ? ' class="hm"' : '') + '>' + c[1] + (sortKey === c[0] ? (sortDir < 0 ? ' ▾' : ' ▴') : '') + '</th>').join('');
     $('tbody').innerHTML = shown.slice(0, listLimit).map(b => { const s = score(b);
-      if (nx){ const pr = predict(b); return '<tr data-b="' + b.i + '" data-lk="' + esc(key(b)) + '"><td class="d">' + esc(dFmt(b.added)) + '</td><td class="t">' + esc(b.t) + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + libw(b) + '</td><td>' + esc(b.a)
+      if (nx){ const pr = predict(b); return '<tr data-b="' + b.i + '" data-lk="' + esc(key(b)) + '"><td class="d">' + esc(dFmt(b.added)) + '</td><td class="t">' + esc(b.t) + ownMark(b) + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + libw(b) + '</td><td>' + esc(b.a)
         + '</td><td class="r" style="background:' + color(pr.v) + '">' + rateText(pr.v) + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>'; }
-      if (nw) return '<tr data-b="' + b.i + '"><td class="d">' + esc(dFmt(b.added)) + '</td><td class="t">' + esc(b.t) + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + '</td><td>' + esc(b.a)
+      if (nw) return '<tr data-b="' + b.i + '"><td class="d">' + esc(dFmt(b.added)) + '</td><td class="t">' + esc(b.t) + ownMark(b) + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + '</td><td>' + esc(b.a)
         + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>';
-      return '<tr data-b="' + b.i + '"' + (s !== null ? ' class="rc" style="--rc:' + color(s) + '"' : '') + '><td class="d">' + esc(b.d ? dShort(b) : '') + '</td><td class="t">' + esc(b.t) + (b.f ? '<span class="fst" title="Favorite" aria-label="Favorite">⭐</span>' : '') + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + '</td><td>' + esc(b.a)
+      return '<tr data-b="' + b.i + '"' + (s !== null ? ' class="rc" style="--rc:' + color(s) + '"' : '') + '><td class="d">' + esc(b.d ? dShort(b) : '') + '</td><td class="t">' + esc(b.t) + ownMark(b) + (b.f ? '<span class="fst" title="Favorite" aria-label="Favorite">⭐</span>' : '') + (b.s ? ' <span style="font-weight:400;opacity:.7">(' + esc(b.s) + (b.n ? ' #' + esc(b.n) : '') + ')</span>' : '') + '</td><td>' + esc(b.a)
         + '</td><td class="r">' + rateMine(s) + '</td><td class="n hm">' + (b.p ? fmt(b.p) : '') + '</td><td class="n hm">' + (b.y || '') + '</td></tr>'; }).join('');
     if (ed) $('tbody').querySelectorAll('tr[data-b]').forEach(tr => { const on = SEL.has(+tr.dataset.b); tr.classList.toggle('sel', on);
       tr.insertAdjacentHTML('afterbegin', '<td class="lcb"><input type="checkbox" tabindex="-1" aria-label="Select ' + esc(ALL[tr.dataset.b].t) + '"' + (on ? ' checked' : '') + '></td>'); });
@@ -2178,11 +2195,11 @@ function detail(b, refresh){
     + ribbons(b);
   if (mine) h += '<div class="acts dacts" id="acts">'
     + (w ? '<button class="pill hot" id="startbtn">Start reading</button>' : b.st === 'Reading' ? '<button class="pill hot" id="finbtn">I finished it</button>' : '')
-    + '<button class="pill" id="editbtn">Edit</button><button class="pill" id="sharebk">Share</button></div>' + (b.st === 'Reading' ? '<div id="finish"></div>' : '');
+    + '<button class="pill" id="editbtn">Edit</button><button class="pill" id="sharebk">Share</button><button class="pill' + (isOwned(b) ? ' on' : '') + '" id="ownbtn">' + (isOwned(b) ? '✓ ' + esc(ownTxt(b)) : 'I own this book') + '</button></div>' + (b.st === 'Reading' ? '<div id="finish"></div>' : '');
   h += '</div>';
   if (w){ const pr = predict(b); h += '<div class="why"><b style="color:' + color(pr.v) + '">Likely ' + rateText(pr.v) + (SITE.rating === 'thumbs' ? '' : ' / ' + rmax()) + ' for ' + (SITE.mine ? 'you' : esc(SITE.name || 'this reader')) + '</b><ul>' + pr.why.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'; }
   if (SITE.mine && SITE.id) h += '<div class="pnote" id="pnote">' + noteBody(b) + '</div>';
-  else if (b.v) h += '<div class="take">' + linkTags(esc(b.v)) + '</div>';
+  else if (ownStrip(b.v)) h += '<div class="take">' + linkTags(esc(ownStrip(b.v))) + '</div>';
   h += backCover(b, o);
   if (o.s && o.s.length) h += '<div class="h3">Subjects <small class="hint">tap one to see your books like it</small></div><p class="small subjnote">From Open Library, where volunteers add them, so some may be wrong.</p><div class="chips">' + o.s.map(p => '<button class="chip tap" data-subj="' + esc(p) + '">' + esc(p) + '</button>').join('') + '</div>';
   if (sub.length > 1) h += '<div class="h3">In this series on your shelf</div><div class="mini">' + sub.sort((x, y) => parseFloat(x.n) - parseFloat(y.n)).map(tile).join('') + '</div>';
@@ -4411,6 +4428,87 @@ function stLayout(){
 let STRZ = 0, STW = null;
 addEventListener('resize', () => { clearTimeout(STRZ); STRZ = setTimeout(() => { const o = $('sov'), w = $('sbody').clientWidth >= 860; if (!o || !o.classList.contains('open') || w === STW) return; const st = $('sbody').scrollTop; stats(); $('sbody').scrollTop = st; }, 250); });
 
+/* ---------- AZ (ink test 74): books you own. Stored in the book's Review (column H) as #owned plus a format tag
+   (#hardcover #paperback #ebook #audiobook), so search, tags and shelves just work. Those tags are hidden from the
+   review text on screen (they show as the Owned line and badge instead). Settings "Books I own": which formats you buy
+   (sheet Settings row "Formats I own"; blank = all four). Owner only. ---------- */
+const OWNF = [['hardcover', 'Hardcover'], ['paperback', 'Paperback'], ['ebook', 'E-book'], ['audiobook', 'Audiobook']];
+const OWNK = OWNF.map(f => f[0]);
+const ownFmts = () => { const v = String(SITE.fmts || '').toLowerCase().split(/[\s,|]+/).filter(k => OWNK.includes(k)); return v.length ? OWNK.filter(k => v.includes(k)) : OWNK.slice(); };
+const isOwnedV = v => tagsIn(v).includes('owned');
+const ownedFmtsV = v => { const t = tagsIn(v); return OWNK.filter(k => t.includes(k)); };
+const isOwned = b => isOwnedV(b.v);
+const ownName = k => (OWNF.find(f => f[0] === k) || ['', k])[1];
+const ownTxt = b => { const f = ownedFmtsV(b.v); return 'Owned' + (f.length ? ' · ' + f.map(ownName).join(', ') : ''); };
+const OWNRX = /(^|[^\p{L}\p{N}_&#\/])#(owned|hardcover|paperback|ebook|audiobook)(?![\p{L}\p{N}_-])/giu;
+/* the review without the #owned / format tags (only when the book is owned; a plain #paperback in a review stays) */
+const ownStrip = v => isOwnedV(v) ? String(v || '').replace(OWNRX, '$1').replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim() : String(v || '');
+/* text + the owned tags at the end (fm = list of formats, [] = owned with no format, null = not owned) */
+const ownJoin = (v, fm) => { v = String(v || '').trim(); if (!fm) return v;
+  v = v.replace(OWNRX, (m, p, g) => g.toLowerCase() === 'owned' || fm.includes(g.toLowerCase()) ? p : m).replace(/[ \t]{2,}/g, ' ').trim();
+  return (v ? v + ' ' : '') + ['owned'].concat(fm).map(k => '#' + k).join(' '); };
+const ownBadge = b => SITE.mine && isOwned(b) ? '<span class="ownb" aria-label="You own it">OWNED</span>' : '';
+const ownMark = b => SITE.mine && isOwned(b) ? '<span class="ownm" title="' + esc(ownTxt(b)) + '">OWNED</span>' : '';
+async function ownSave(b, fm){
+  if (noNet()) return false;
+  const v = ownJoin(ownStrip(b.v), fm);
+  if (v === (b.v || '')) return true;
+  try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.saveCells(SITE.id, [{ cell: 'H' + b.row, values: [v] }]); }
+  catch (er) { toast('Couldn’t save it: ' + er.message); return false; }
+  if (v) b.v = v; else delete b.v;
+  rebuild(); if (OPEN === b) detail(b, true);
+  if (fm) { toast('Marked as owned' + (fm.length ? ' · ' + fm.map(ownName).join(', ') : '')); ownShelf(); }
+  else toast('Not owned anymore');
+  return true;
+}
+/* the first time a book is owned, an "Owned" shelf (#owned) is added for you, if you don't have one */
+async function ownShelf(){
+  if (!shEd()) return; const o = shGet(); if (o.l.some(x => x.q.trim().toLowerCase() === '#owned')) return;
+  o.l.push({ n: 'Owned', q: '#owned' }); await shSave(o, 'Owned. Your new Owned shelf is in the ☰ menu');
+}
+/* "I own this book" on the details: asks which format (only the formats you buy; none asked if you buy only one) */
+async function ownClick(b){
+  if (!b || noNet()) return;
+  const F = ownFmts(), owned = isOwned(b), have = ownedFmtsV(b.v);
+  if (!owned && F.length === 1) { await ownSave(b, F); return; }
+  if (owned && F.length === 1 && (!have.length || (have.length === 1 && have[0] === F[0]))) {
+    const r = await lAsk('You own this book', '<p>' + esc(b.t) + ' is on your Owned list' + (have.length ? ' (' + esc(ownName(have[0])) + ')' : '') + '.</p>', [['no', 'Keep it'], ['del', 'I don’t own it', 'dgr']]);
+    if (r === 'del') await ownSave(b, null); return; }
+  const list = OWNF.filter(f => F.includes(f[0]) || have.includes(f[0]));
+  const p = lAsk(owned ? 'Which format do you own?' : 'What format is it?', '<p class="small" style="margin:0 0 10px">Tap one, or more if you own it twice.</p><div class="ownopts" role="group" aria-label="Format">'
+    + list.map(f => '<button type="button" class="ownopt' + (have.includes(f[0]) ? ' on' : '') + '" data-own="' + f[0] + '" aria-pressed="' + have.includes(f[0]) + '"><span class="owni" aria-hidden="true">' + ({ hardcover: '📕', paperback: '📖', ebook: '📱', audiobook: '🎧' })[f[0]] + '</span>' + f[1] + '</button>').join('') + '</div>'
+    + '<p class="small" id="ownsub" style="margin:10px 0 0">Only buy one kind? Pick your formats in Settings → Books I own and we won’t ask.</p>',
+    [['no', 'Cancel']].concat(owned ? [['del', 'I don’t own it']] : []).concat([['ok', 'Save', 'hot']]));
+  const ok = () => { const n = $('lpb').querySelectorAll('.ownopt.on').length, s = $('lpa').querySelector('[data-lp=ok]'); if (s) s.disabled = !n; };
+  $('lpb').onclick = e => { const x = e.target.closest('[data-own]'); if (!x) return; const on = !x.classList.contains('on'); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); ok(); };
+  ok();
+  const r = await p, fm = [...$('lpb').querySelectorAll('.ownopt.on')].map(x => x.dataset.own); $('lpb').onclick = null;
+  if (r === 'del') { await ownSave(b, null); return; }
+  if (r !== 'ok' || !fm.length) return;
+  await ownSave(b, fm);
+}
+/* Settings: Books I own */
+function ownSetHtml(){
+  const F = ownFmts(), n = live().filter(isOwned).length;
+  return sfold('own', 'Books I own', '<p class="small" style="margin:0 0 8px">Open a book and tap “I own this book”. Tick the formats you buy. If you only buy one, we won’t ask which.</p>'
+    + '<div class="ownset">' + OWNF.map(f => '<label class="ownck"><input type="checkbox" data-ownf="' + f[0] + '"' + (F.includes(f[0]) ? ' checked' : '') + '> ' + f[1] + '</label>').join('') + '</div>'
+    + '<p class="small" style="margin:8px 0 0">' + (n ? 'You own ' + plural(n, 'book') + '. Search <button class="link" data-owngo="1">#owned</button> to see them.' : 'Owned books get an OWNED badge and the #owned tag, so you can search them or keep them on a shelf.') + ' Saved to your spreadsheet.</p>', 'ownsec', n ? fmt(n) + ' owned' : '');
+}
+async function ownSetSave(){
+  const on = [...document.querySelectorAll('[data-ownf]')].filter(x => x.checked).map(x => x.dataset.ownf);
+  if (!on.length) { toast('Keep at least one format'); look(); return; }
+  const v = on.length === OWNK.length ? '' : on.join(','), was = SITE.fmts || '';
+  if (v === was) return; SITE.fmts = v;
+  if (!navigator.onLine) { SITE.fmts = was; look(); toast('You’re offline. Changes need a connection.'); return; }
+  try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn(); await D.setSetting(SITE.id, 'fmts', v || 'all'); toast(on.length === 1 ? 'Saved. Owned books will be ' + ownName(on[0]) + ' without asking' : 'Saved'); }
+  catch (er) { SITE.fmts = was; look(); toast('Couldn’t save it: ' + er.message); }
+}
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-ownf]')) ownSetSave(); }, true);
+document.addEventListener('click', e => {
+  const o = e.target.closest('#ownbtn'); if (o && OPEN) { e.stopPropagation(); ownClick(OPEN); return; }
+  const g = e.target.closest('[data-owngo]'); if (g) { e.stopPropagation(); hide(); $('q').value = '#owned'; $('q').dispatchEvent(new Event('input', { bubbles: true })); }
+}, true);
+
 /* ---------- share picture ---------- */
 /* Drawn on the device (nothing is uploaded). Story = 1080×1920 (tall), Post = 1080×1350 (feed). */
 let SHSZ = 'story';
@@ -4879,7 +4977,7 @@ function look(){
         + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp(), '', RATES[SITE.rating] || '')
       : '<div class="h3" style="margin-top:0">Ratings & covers</div><p class="small" style="margin:0 0 10px">Changes only this device.</p>'
         + grp('Ratings show as', RATES, SITE.rating, 'rating') + covGrp())
-    + clubSetHtml() + genreSetHtml() + (mine ? shSetHtml() : '') + (mine && SITE.id ? goalSetHtml() : '') + (mine && SITE.id ? skipSetHtml() : '')
+    + clubSetHtml() + genreSetHtml() + (mine ? shSetHtml() : '') + (mine && SITE.id ? goalSetHtml() : '') + (mine && SITE.id ? ownSetHtml() : '') + (mine && SITE.id ? skipSetHtml() : '')
     + (mine ? sfold('faq', 'Questions', '<div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + (q[2] ? q[1] : esc(q[1])) + '</p></details>').join('') + '</div>') : '')
     + '<p class="small" style="text-align:center;margin-top:22px"><a href="about.html" style="color:inherit">About Shelf Life</a> · <a href="privacy.html" style="color:inherit">Privacy policy</a> · <a href="changes.html" style="color:inherit">What’s new</a></p>'
     + '<p class="small" style="text-align:center;margin-top:6px">Shelf Life version ' + VERSION + ' · by Sheetcake Apps</p>';
@@ -5060,7 +5158,7 @@ function start0(list, site){
   BOOKS = ALL.filter(b => b.st !== 'Want to read');
   TAB = 'read'; sortKey = 'date'; sortDir = -1; setSorts();
   for (const k of ['title', 'name', 'look', 'font', 'bfont', 'rating']) if (site[k]) SITE[k] = site[k];
-  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; SITE.shelves = site.shelves || ''; SITE.goal = site.goal || ''; SITE.tastes = site.tastes || ''; MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
+  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; SITE.shelves = site.shelves || ''; SITE.goal = site.goal || ''; SITE.tastes = site.tastes || ''; SITE.fmts = site.fmts || ''; MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
   RECS = null; RECP = null; RECDONE = false; RECG++; CLUBP = null; CS.run = null; CS.cache = null;
   if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!BFONTS[SITE.bfont]) SITE.bfont = 'clean'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
   if (site.demo) Object.assign(SITE, store.get('sl_site', {}));
@@ -5077,7 +5175,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; SITE.priv = !!site.priv; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -5351,7 +5449,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '63-t73', VJSON = 'version-b.json';
+const BUILD = '63-t74', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5696,7 +5794,7 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
 }
 </script>
 <script src="js/import.js?v=63"></script>
-<script src="js/data.js?v=63"></script>
+<script src="js/data-b.js?v=63-t74"></script>
 <script src="js/games.js?v=63"></script>
 <script>/* ink test 28: the test copy (b.html only) */
 (function () {
@@ -5831,5 +5929,5 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
 </script>
 <script src="js/setup-b.js?v=59-t66"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e5af678512714de0b1ae74ef3b829fc7"}'></script>
-<div id="bmark" aria-hidden="true">B · v63.b</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
+<div id="bmark" aria-hidden="true">B · v63.b1</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
 </body></html>
