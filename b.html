@@ -65,7 +65,7 @@ body[data-font=poster]{--tsz:1.12}body[data-font=space]{--tsz:.8}body[data-font=
 <body data-look="ink" class="mode-loading">
 <script>/* 17.1: use this device's last look for this shelf straight away, so the default colors don't flash first. v29: body font, splash */
 (function(){try{var q=new URLSearchParams(location.search),g=function(k){var v=localStorage.getItem(k);return v===null?'':JSON.parse(v)};
-if(q.has('demo'))return;var id=q.get('shelf')||g('sl_mine')||(q.has('app')?g('sl_last'):'')||'';
+if(q.has('demo')||q.has('friends')){document.body.dataset.look='ink';return;}var id=q.get('shelf')||g('sl_mine')||(q.has('app')?g('sl_last'):'')||'';
 var b=document.body,m=g('sl_lk')||{},l=m[id]||{};var F={marquee:"Anton,Impact,sans-serif",deco:"Limelight,Georgia,serif",elegant:"'Playfair Display',Georgia,serif",typewriter:"'Special Elite','Courier New',monospace",engraved:"Cinzel,Georgia,serif",poster:"'Bebas Neue',Impact,sans-serif",space:"Orbitron,Arial,sans-serif",bookplate:"'Cormorant Garamond',Georgia,serif"},
 B={clean:"Inter,Arial,sans-serif",bookish:"Literata,Georgia,serif",easy:"'Atkinson Hyperlegible',Arial,sans-serif"},r=document.documentElement.style;
 b.dataset.look='ink';if(l.rating)b.dataset.rating=l.rating;
@@ -964,6 +964,26 @@ body.frpgo .fab{display:none}
   .frtabs::-webkit-scrollbar{display:none}
   .frchip{height:36px;padding:0 13px;font-size:13.5px}
 }
+
+/* BB (test 76): your own Friends' shelf */
+.fsacts{flex-wrap:wrap;gap:10px;padding-top:16px;justify-content:flex-start}
+.fsacts .pill{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.frold{color:var(--muted)}
+.fswhat{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.fswhat span{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fscode{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:12.5px;word-break:break-all;user-select:all}
+.fspl{display:flex;flex-direction:column;gap:6px}
+.fsp{display:flex;align-items:center;gap:12px;width:100%;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.fsp .cov{position:relative;flex:none;width:38px;height:57px;overflow:hidden;border-radius:2px;background:#1B1B1D;font-size:5px}
+.fsp .cov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.fsp .cov .blank *{display:none}
+.fspt{flex:1;min-width:0}.fspt b,.fspt small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fspt small{color:var(--muted);margin-top:2px}
+.fspr .stars{font-size:11px;margin:0}
+.fsp i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--edge2);box-sizing:border-box;display:grid;place-items:center;font:800 13px/1 Inter,Arial,sans-serif;color:#111}
+.fsp.on{border-color:#D9D9D9}.fsp.on i{background:#D9D9D9;border-color:#D9D9D9}.fsp.on i::after{content:"✓"}
+.fspbar{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;background:#141416;z-index:2}
+@media (max-width:700px){.fspr{display:none}.fsacts .pill{flex:1 1 auto}}
 </style>
 <div class="ov" id="yov" role="dialog" aria-modal="true" aria-label="Your year in books"><div class="ystage" id="ystage"></div></div><button id="yibbtn" type="button" hidden></button><button id="goalbtn" type="button" hidden></button>
 <div class="ov" id="shov" role="dialog" aria-modal="true" aria-labelledby="shtitle"><div class="panel narrow">
@@ -1808,6 +1828,7 @@ function shareBook(b){
   const by = '“' + b.t + '”' + (b.a ? ' by ' + b.a : '');
   const text = b.st === 'Want to read' ? by + ' is on my TBR.' : b.st === 'Reading' ? 'I’m reading ' + by + '.' : b.st === 'DNF' ? 'I didn’t finish ' + by + '.'
     : by + (s ? (SITE.rating === 'thumbs' ? (s >= 6 ? ': I liked it 👍' : ': not for me 👎') : ': I gave it ' + rateMine(s) + ' out of ' + rmax() + '.') : ': on my shelf.');
+  if (frOn()) { fsShareBook(b, text); return; }
   if (navigator.share) { navigator.share({ title: b.t, text, url }).catch(() => {}); return; }
   (navigator.clipboard ? navigator.clipboard.writeText(text + ' ' + url) : Promise.reject()).then(() => toast('Link copied'), () => toast(url));
 }
@@ -2289,7 +2310,7 @@ function detail(b, refresh){
     + ribbons(b);
   if (mine) h += '<div class="acts dacts" id="acts">'
     + (w ? '<button class="pill hot" id="startbtn">Start reading</button>' : b.st === 'Reading' ? '<button class="pill hot" id="finbtn">I finished it</button>' : '')
-    + '<button class="pill" id="editbtn">Edit</button><button class="pill" id="sharebk">Share</button><button class="pill' + (isOwned(b) ? ' on' : '') + '" id="ownbtn">' + (isOwned(b) ? '✓ ' + esc(ownTxt(b)) : 'I own this book') + '</button></div>' + (b.st === 'Reading' ? '<div id="finish"></div>' : '');
+    + '<button class="pill" id="editbtn">Edit</button><button class="pill" id="sharebk">Share</button><button class="pill' + (isOwned(b) ? ' on' : '') + '" id="ownbtn">' + (isOwned(b) ? '✓ ' + esc(ownTxt(b)) : 'I own this book') + '</button>' + fsBtn(b) + '</div>' + (b.st === 'Reading' ? '<div id="finish"></div>' : '');
   h += '</div>';
   if (w){ const pr = predict(b); h += '<div class="why"><b style="color:' + color(pr.v) + '">Likely ' + rateText(pr.v) + (SITE.rating === 'thumbs' ? '' : ' / ' + rmax()) + ' for ' + (SITE.mine ? 'you' : esc(SITE.name || 'this reader')) + '</b><ul>' + pr.why.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'; }
   if (SITE.mine && SITE.id) h += '<div class="pnote" id="pnote">' + noteBody(b) + '</div>';
@@ -4381,7 +4402,7 @@ function ybPopCheck(){
   const force = /[?&]ybpop\b/.test(location.search), seen = store.get('sl_ybpop', '');
   if (!force && seen === Y) return;
   if (!sumUp(Y).n) return;
-  const busy = (window.SPL && !window.SPL.gone) || document.querySelector('.ov.open') || !$('lpop').hidden || document.body.classList.contains('mode-loading') || document.body.classList.contains('mode-setup');
+  const busy = FR.id || (window.SPL && !window.SPL.gone) || document.querySelector('.ov.open') || !$('lpop').hidden || document.body.classList.contains('mode-loading') || document.body.classList.contains('mode-setup');
   if (busy) { YBPT++; setTimeout(ybPopCheck, 1500); return; }
   store.set('sl_ybpop', Y);
   const S = sumUp(Y), cy = GOALY();
@@ -4603,22 +4624,22 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-owngo]'); if (g) { e.stopPropagation(); hide(); $('q').value = '#owned'; $('q').dispatchEvent(new Event('input', { bubbles: true })); }
 }, true);
 
-/* ---------- BA (ink test 75): friends' shelves (Daniel, Dec 19: "Can me and the mrs. test the friends mock up?").
-   Add a friend by pasting their Shelf Life link (☰ → Add a friend). Friends sit in the ☰ menu; tapping one opens their
-   shelf (read-only) with Read / Reading / To Be Read, and "+ Add to TBR" puts a book on YOUR shelf. Book details on your
-   own books list the friends who have it, with their rating in THEIR rating style and their review. No comments, no
-   replies, nothing is sent to the friend: their shelf is read the same way any visitor reads it (the sheet's public CSV),
-   and nothing is ever written to it. The friend list is kept on this device (localStorage), owner only. ---------- */
+/* ---------- BA (ink test 75, reworked in 76): friends' shelves. A friend's link (?friends=…) opens their Friends' shelf: only the
+   books they picked, read from their small Friends' shelf spreadsheet (fs.js), never their library. Save them as a friend and
+   they sit in the ☰ menu; "+ Add to TBR" puts a book on YOUR shelf; book details on your own books list the friends who picked
+   it, with their rating in THEIR style and their review. No comments, no replies, nothing is sent or written to the friend.
+   The friend list is kept on this device (localStorage). Friends saved in test 75 had a whole-library link: they stay in the
+   menu as "needs a new link" and are never opened. ---------- */
 const FRC = ['#E8E8E8', '#A9A9AE', '#7E7E86', '#C6C6CB', '#9A9AA0', '#D4D4D8'];
 const frK = () => (typeof VJSON !== 'undefined' && VJSON === 'version.json') ? 'sl_friends' : 'slb_friends';
-const frList = () => (store.get(frK(), []) || []).filter(f => f && f.id);
-const frSave = l => store.set(frK(), l);
+const frAll = () => (store.get(frK(), []) || []).filter(f => f && f.id);
+const frList = () => frAll().filter(f => f.fs), frOld = () => frAll().filter(f => !f.fs);
+const frSave = l => store.set(frK(), l.concat(frOld()));
 const frOn = () => !!(SITE.mine && SITE.id && !SITE.demo);
 const FRD = {};   // friend id -> { books, name, rating, at } once loaded; { err } if it failed
-const FR = { id: null, tab: 'read', fil: 'all', lim: 90 };
-const frIdOf = txt => { txt = String(txt || '').trim();
-  const m = txt.match(/[?&#]shelf=([\w-]{20,})/) || txt.match(/\/spreadsheets\/d\/([\w-]{20,})/) || txt.match(/^([\w-]{25,})$/);
-  return m ? decodeURIComponent(m[1]) : ''; };
+const FR = { id: null, fil: 'all', lim: 90 };
+const frIdOf = txt => { const m = String(txt || '').trim().match(/[?&#]friends=([\w-]{20,})/); return m ? m[1] : ''; };
+const frOldLink = txt => /[?&#]shelf=[\w-]{20,}|\/spreadsheets\/d\//.test(String(txt || ''));
 const frRate = v => { v = String(v || '').trim(); if (RATES[v]) return v; const l = v.toLowerCase();
   return /thumb/.test(l) ? 'thumbs' : /num/.test(l) ? 'num' : /5/.test(l) ? 'stars5' : 'stars10'; };
 /* a rating drawn in someone else's style: stars()/rateMine() read SITE.rating, so swap it for a moment */
@@ -4630,18 +4651,20 @@ const frAv = (f, cls) => { const l = frList(), i = Math.max(0, l.findIndex(x => 
   return '<span class="frav' + (cls ? ' ' + cls : '') + '" style="background:' + FRC[i % FRC.length] + '" aria-hidden="true">' + esc((frName(f).trim()[0] || '?').toUpperCase()) + '</span>'; };
 const frTabOf = b => b.st === 'Reading' ? 'reading' : b.st === 'Want to read' ? 'tbr' : 'read';
 
+const FRNO = 'This Friends’ shelf isn’t being shared right now, or the link is wrong.';
 /* read a friend's shelf: Books tab (0) and Settings tab (1) as CSV, the same way a visitor's page does. Never writes. */
 async function frFetch(id){
   const tab = async gid => { let r;
     try { r = await fetch('https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/export?format=csv&gid=' + gid + '&t=' + Date.now()); }
-    catch (e) { throw new Error(navigator.onLine ? 'That shelf isn’t shared, or the link is wrong.' : 'You’re offline.'); }
-    if (!r.ok || !/csv/.test(r.headers.get('content-type') || '')) throw new Error('That shelf isn’t shared, or the link is wrong.');
+    catch (e) { throw new Error(navigator.onLine ? FRNO : 'You’re offline.'); }
+    if (!r.ok || !/csv/.test(r.headers.get('content-type') || '')) throw new Error(FRNO);
     return window.ShelfImport.parseCSV(await r.text(), true); };
-  const bt = await tab(0), st = await tab(1).catch(() => []);
-  const books = bt.slice(1).map((r, i) => window.ShelfData.bookOf(r, i, false)).filter(b => b.t);
+  const [st, bt] = await Promise.all([tab(1), tab(0)]);
   const set = {}; st.slice(1).forEach(r => { set[String(r[0] || '').trim().toLowerCase()] = String(r[1] || '').trim(); });
+  if (set['shelf type'] !== 'friends') throw new Error('This is an older kind of link. Ask them for their Friends’ shelf link.');   // never show a whole library
+  const books = bt.slice(1).map((r, i) => window.ShelfData.bookOf(r, i, false)).filter(b => b.t);
   books.forEach(b => { if (b.v) b.v = ownStrip(b.v); b.fk = dupT(b.t); });
-  return { books, name: set['your name'] || '', title: set['site title'] || '', rating: frRate(set['rating style']), at: Date.now() };
+  return { books, name: set['your name'] || '', rating: frRate(set['rating style']), at: Date.now() };
 }
 async function frLoad(id, force){
   if (!force && FRD[id] && (FRD[id].books || FRD[id].p)) return FRD[id].p || FRD[id];
@@ -4660,13 +4683,15 @@ function frHits(b, skip){
   const ord = { read: 0, reading: 1, tbr: 2 };
   return out.sort((p, q) => ord[frTabOf(p.x)] - ord[frTabOf(q.x)] || (score(q.x) ?? -1) - (score(p.x) ?? -1));
 }
+/* what they thought, for under a cover */
+const frMark = (x, style) => { const s = score(x), k = frTabOf(x); return k === 'reading' ? '<span class="frst">Reading now</span>' : k === 'tbr' ? '' : s === 0 ? '<span class="frst">Didn’t finish</span>' : s ? frStars(s, style) : ''; };
 const FRST = { reading: 'Reading it now', tbr: 'On their TBR' };
 function frLine(h, open){
   const { f, x, d } = h, k = frTabOf(x), s = score(x), rev = x.v ? String(x.v).trim() : '';
   return '<div class="frline">' + frAv(f) + '<div class="frlt"><div class="frlh"><b>' + esc(frName(f)) + '</b>'
     + (k === 'read' ? (s === 0 ? '<span class="frst">Didn’t finish</span>' : s !== null && s !== undefined ? '<span class="frrate">' + frStars(s, d.rating) + '<small>' + esc(frRateTxt(s, d.rating)) + '</small></span>' : '<span class="frst">Read it</span>') : '<span class="frst">' + FRST[k] + '</span>')
     + '</div>' + (rev ? '<q>' + esc(rev.length > 600 ? rev.slice(0, 600) + '…' : rev) + '</q>' : '')
-    + (open ? '<button class="link frgo" data-frgo="' + esc(f.id) + '">See ' + esc(frName(f)) + '’s shelf</button>' : '') + '</div></div>';
+    + (open ? '<button class="link frgo" data-frgo="' + esc(f.id) + '">See ' + esc(frName(f)) + '’s picks</button>' : '') + '</div></div>';
 }
 function frSec(b){
   if (!frOn() || !frList().length) return '';
@@ -4674,8 +4699,8 @@ function frSec(b){
 }
 function frSecIn(b){
   const hits = frHits(b), wait = frList().some(f => FRD[f.id] && FRD[f.id].p && !FRD[f.id].books && !FRD[f.id].err);
-  return '<div class="h3">Friends with this book</div>' + (hits.length ? hits.map(h => frLine(h, true)).join('')
-    : '<p class="small frnone">' + (wait ? 'Checking your friends’ shelves…' : 'None of your friends have this one.') + '</p>');
+  return '<div class="h3">Friends who picked this book</div>' + (hits.length ? hits.map(h => frLine(h, true)).join('')
+    : '<p class="small frnone">' + (wait ? 'Checking your friends’ shelves…' : 'None of your friends have picked this one.') + '</p>');
 }
 function frSecPaint(){ const el = $('frsec'); if (el && OPEN && el.dataset.k === key(OPEN)) el.innerHTML = frSecIn(OPEN); }
 
@@ -4683,44 +4708,52 @@ function frSecPaint(){ const el = $('frsec'); if (el && OPEN && el.dataset.k ===
 function frMenu(){
   const el = $('bdfriends'); if (!el) return; if (!frOn()) { el.innerHTML = ''; return; }
   const l = frList();
-  el.innerHTML = '<div class="bdline"></div><div class="bdh">FRIENDS</div>' + l.map(f => { const d = FRD[f.id], on = FR.id === f.id;
-      return '<button class="bdi frbdi' + (on ? ' on' : '') + '" data-frgo="' + esc(f.id) + '">' + frAv(f) + '<span>' + esc(frName(f)) + '</span><small>' + (d && d.books ? fmt(d.books.filter(b => frTabOf(b) === 'read').length) : '') + '</small></button>'; }).join('')
+  el.innerHTML = '<div class="bdline"></div><div class="bdh">FRIENDS</div>'
+    + '<button class="bdi frbdi' + (FR.id === FSME ? ' on' : '') + '" data-frgo="' + FSME + '"><span>My Friends’ shelf</span><small>' + (FS.books.length ? fmt(FS.books.length) : '') + '</small></button>'
+    + l.map(f => { const d = FRD[f.id], on = FR.id === f.id;
+      return '<button class="bdi frbdi' + (on ? ' on' : '') + '" data-frgo="' + esc(f.id) + '">' + frAv(f) + '<span>' + esc(frName(f)) + '</span><small>' + (d && d.books ? fmt(d.books.length) : '') + '</small></button>'; }).join('')
+    + frOld().map(f => '<button class="bdi frbdi frold" data-frold="' + esc(f.id) + '"><span>' + esc(frName(f)) + '</span><small>needs a new link</small></button>').join('')
     + '<button class="bdi frbdadd" data-fradd="1"><span>+ Add a friend</span></button>';
 }
 $('bdfriends') && $('bdfriends').addEventListener('click', e => {
   const g = e.target.closest('[data-frgo]'); if (g) { e.stopPropagation(); bdClose(() => frOpen(g.dataset.frgo)); return; }
+  const od = e.target.closest('[data-frold]'); if (od) { e.stopPropagation(); bdClose(() => frOldAsk(od.dataset.frold)); return; }
   if (e.target.closest('[data-fradd]')) { e.stopPropagation(); bdClose(frAddPanel); }
 });
 /* picking one of your own lists in the menu closes a friend's shelf */
 $('bd').addEventListener('click', e => { if (FR.id && e.target.closest('[data-bdt],[data-bdsh],[data-bdgo],[data-bdshedit]')) frClose(true); });
 
+/* a friend saved with the old whole-library link */
+async function frOldAsk(id){ const f = frOld().find(x => x.id === id); if (!f) return;
+  const r = await lAsk(frName(f) + ' needs a new link', '<p>Friends now share just the books they pick, so the old link isn’t used anymore. Ask ' + esc(frName(f)) + ' for their Friends’ shelf link (☰ → Share).</p>', [['no', 'Close'], ['del', 'Remove'], ['ok', 'I have it', 'hot']]);
+  if (r === 'del') { store.set(frK(), frAll().filter(x => x.id !== id)); toast(frName(f) + ' removed'); } else if (r === 'ok') frAddPanel(); }
+/* save a friend; one saved with an old link under the same name is replaced */
+function frKeep(id, nm){ const l = frAll().filter(x => x.fs || frName(x).toLowerCase() !== nm.toLowerCase()); if (!l.some(f => f.id === id)) l.push({ id, name: nm, fs: 1, at: Date.now() }); store.set(frK(), l); }
 /* Add a friend (in the details window) */
 function frAddPanel(pre){
   OPEN = null; EDIT = null; $('dtitle').textContent = 'Add a friend'; show('dov');
   $('dbody').innerHTML = '<div class="fradd">'
-    + '<label class="frlab" for="frlink">Paste your friend’s Shelf Life link</label>'
-    + '<div class="frrow"><input class="q" id="frlink" type="url" inputmode="url" autocomplete="off" placeholder="shelflife.sheetcakeapps.com/?shelf=…" value="' + esc(pre || '') + '"><button class="pill" id="frpaste" type="button">Paste</button></div>'
+    + '<label class="frlab" for="frlink">Paste your friend’s Friends’ shelf link</label>'
+    + '<div class="frrow"><input class="q" id="frlink" type="url" inputmode="url" autocomplete="off" placeholder="shelflife.sheetcakeapps.com/…?friends=…" value="' + esc(pre || '') + '"><button class="pill" id="frpaste" type="button">Paste</button></div>'
     + '<div id="frfound" role="status"></div>'
-    + '<p class="small frhow"><b>Where do they get it?</b> On their Shelf Life: ☰ menu → <b>Share</b>. They can text or email it to you.</p>'
-    + '<p class="small frhow">You’ll see their books and ratings. You can’t change anything on their shelf, and they aren’t told. Your friends list is kept on this device.</p></div>';
+    + '<p class="small frhow"><b>Where do they get it?</b> On their Shelf Life: ☰ menu → <b>Share</b>. If they text it to you, just tap it: you can save them as a friend from there.</p>'
+    + '<p class="small frhow">You’ll see the books they picked, with their ratings. You can’t change anything, and they aren’t told. Your friends list is kept on this device.</p></div>';
   dTop();
   const inp = $('frlink'); let seq = 0;
   const chk = async () => { const id = frIdOf(inp.value), out = $('frfound'), my = ++seq;
     if (!inp.value.trim()) { out.innerHTML = ''; return; }
-    if (!id) { out.innerHTML = '<p class="small frerr">That doesn’t look like a Shelf Life link. It has “?shelf=” in it.</p>'; return; }
-    if (id === SITE.id || id === store.get('sl_mine', '')) { out.innerHTML = '<p class="small frerr">That’s your own shelf.</p>'; return; }
+    if (!id) { out.innerHTML = '<p class="small frerr">' + (frOldLink(inp.value) ? 'That’s an older link, to someone’s whole library. Ask them for their Friends’ shelf link: ☰ → <b>Share</b>.' : 'That doesn’t look like a Friends’ shelf link. It has “?friends=” in it.') + '</p>'; return; }
+    if (id === FS.id) { out.innerHTML = '<p class="small frerr">That’s your own Friends’ shelf.</p>'; return; }
     const had = frList().find(f => f.id === id);
     if (had) { out.innerHTML = '<p class="small">' + esc(frName(had)) + ' is already in your friends. <button class="link" data-frgo="' + esc(id) + '">Open their shelf</button></p>'; return; }
     out.innerHTML = '<p class="small">Looking for that shelf…</p>';
     try { const d = await frLoad(id, true); if (my !== seq) return;
-      const n = d.books.filter(b => frTabOf(b) === 'read').length;
-      out.innerHTML = '<div class="frcard">' + frAv({ id, name: d.name || '?' }, 'big') + '<div><b>' + esc(d.title || (d.name ? d.name + '’s books' : 'Their shelf')) + '</b><span>' + fmt(n) + ' read · ' + fmt(d.books.length - n) + ' more on their lists</span></div></div>'
+      out.innerHTML = '<div class="frcard">' + frAv({ id, name: d.name || '?' }, 'big') + '<div><b>' + esc(d.name ? d.name + '’s picks' : 'Their picks') + '</b><span>' + plural(d.books.length, 'book') + '</span></div></div>'
         + '<label class="frlab" for="frnm">Name to show</label><input class="q" id="frnm" maxlength="40" autocomplete="off" value="' + esc(d.name || '') + '" placeholder="Their name">'
         + '<div class="acts frgoacts"><button class="pill hot" id="frok">Add friend</button></div>';
       $('frok').onclick = () => { const nm = ($('frnm').value || '').trim() || d.name || 'Friend';
-        const l = frList(); if (!l.some(f => f.id === id)) { l.push({ id, name: nm, at: Date.now() }); frSave(l); }
-        hide(); toast(nm + ' added to your friends'); setTimeout(() => frOpen(id), 260); };
-    } catch (er) { if (my !== seq) return; out.innerHTML = '<p class="small frerr">' + esc(er.message) + ' Ask them for the link from ☰ → Share.</p>'; }
+        frKeep(id, nm); hide(); toast(nm + ' added to your friends'); setTimeout(() => frOpen(id), 260); };
+    } catch (er) { if (my !== seq) return; out.innerHTML = '<p class="small frerr">' + esc(er.message) + '</p>'; }
   };
   let t; inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(chk, 350); });
   $('frpaste').onclick = async () => { try { inp.value = (await navigator.clipboard.readText()).trim(); chk(); } catch (e) { inp.focus(); toast('Long-press the box and pick Paste'); } };
@@ -4729,24 +4762,27 @@ function frAddPanel(pre){
 
 /* a friend's shelf: a full page over yours */
 const FRPG = (() => { const d = document.createElement('div'); d.id = 'frpg'; d.className = 'frpg'; d.hidden = true; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Friend’s shelf');
-  d.innerHTML = '<div class="frtop"><button class="bti" id="frback" type="button" aria-label="Back to my books"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="frtt"><b id="frttl"></b><small>A friend’s shelf · look only</small></div><button class="pill frmine" id="frmine" type="button">My books</button></div><div class="frin" id="frin"></div>';
+  d.innerHTML = '<div class="frtop"><button class="bti" id="frback" type="button" aria-label="Back to my books"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="frtt"><b id="frttl"></b><small id="frsub"></small></div><button class="pill frmine" id="frmine" type="button">My books</button></div><div class="frin" id="frin"></div>';
   document.body.appendChild(d); d.addEventListener('scroll', () => d.classList.toggle('scrolled', d.scrollTop > 90), { passive: true }); return d; })();
 function frOpen(id){
-  const f = frList().find(x => x.id === id); if (!f) return;
+  if (id !== FSME && !frList().some(x => x.id === id)) return;
   if (document.querySelector('.ov.open')) closeAll();
-  const was = FR.id; FR.id = id; FR.tab = 'read'; FR.fil = 'all'; FR.lim = 90;
+  const was = FR.id; FR.id = id; FR.fil = 'all'; FR.lim = 90;
   FRPG.hidden = false; document.body.classList.add('frpgo'); FRPG.scrollTop = 0;
   if (!was) { try { history.pushState({ frpg: 1 }, ''); FR.pushed = true; } catch (e) {} }
-  frDraw(); frLoad(id).then(frDraw, frDraw);
+  frDraw(); if (id !== FSME) frLoad(id).then(frDraw, frDraw);
 }
-function frClose(quiet){ if (!FR.id) return; FR.id = null; FRPG.hidden = true; document.body.classList.remove('frpgo');
+function frClose(quiet){ if (!FR.id) return;
+  if (FR.link) { FR.link = false; if (!SITE.id) { location.href = location.pathname; return; } history.replaceState(history.state, '', location.pathname + (/[?&]mock=1/.test(location.search) ? '?mock=1' : '')); }   // came in by a link: on to your own shelf, or the welcome page
+  FR.id = null; FRPG.hidden = true; document.body.classList.remove('frpgo');
   if (FR.pushed && !quiet) { FR.pushed = false; history.back(); } else FR.pushed = false; }
 addEventListener('popstate', () => { if (FR.id && !(history.state && history.state.frpg) && !document.querySelector('.ov.open')) { FR.pushed = false; frClose(true); } });
 $('frback').onclick = () => frClose(); $('frmine').onclick = () => frClose();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && FR.id && !document.querySelector('.ov.open') && !document.body.classList.contains('bdo')) frClose(); });
 
-const frMine = x => onShelf(x.t, x.a);
+const frMine = x => frOn() ? onShelf(x.t, x.a) : null;
 function frUnder(x, i){
+  if (!frOn()) return '';
   const m = frMine(x);
   if (!m) return '<button class="pill frplus" data-frtbr="' + i + '">+ Add to TBR</button>';
   if (m.st === 'Want to read') return '<span class="frme">On your TBR</span>';
@@ -4765,45 +4801,37 @@ function frCov(b){
 /* an ISBN with no cover at Open Library: show the plain title cover under it */
 document.addEventListener('error', e => { const t = e.target; if (t && t.dataset && t.dataset.frisbn) t.remove(); }, true);
 let FRSHOWN = [];
+const frCur = () => FR.id && FR.id !== FSME ? frList().find(x => x.id === FR.id) || (FR.link ? { id: FR.id, name: '', tmp: 1 } : null) : null;
 function frDraw(){
-  const f = frList().find(x => x.id === FR.id); if (!f) return;
-  const d = FRD[f.id] || {}, nm = frName(f);
-  $('frttl').textContent = nm + '’s books';
-  if (!d.books) { $('frin').innerHTML = '<div class="frhead">' + frAv(f, 'big') + '<div><h2>' + esc(nm) + '’s books</h2><p>' + (d.err ? esc(d.err) : 'Opening their shelf…') + '</p></div></div>'
-      + (d.err ? '<div class="acts"><button class="pill" data-frretry="1">Try again</button><button class="pill" data-frrm="1">Remove ' + esc(nm) + '</button></div>' : '<div class="frskel">' + '<i></i>'.repeat(12) + '</div>'); return; }
-  const by = { read: [], reading: [], tbr: [] }; d.books.forEach(b => by[frTabOf(b)].push(b));
-  by.read.sort((p, q) => (q.d || '').localeCompare(p.d || '') || q.row - p.row);
-  by.reading.sort((p, q) => q.row - p.row); by.tbr.sort((p, q) => (q.added || '').localeCompare(p.added || '') || q.row - p.row);
-  /* books you've both read, and the one you agree on most (ratings compared on the 0-10 scale every sheet keeps) */
-  const both = by.read.map(x => [x, frMine(x)]).filter(([x, m]) => m && m.st !== 'Want to read' && m.st !== 'Reading');
-  const rated = both.filter(([x, m]) => score(x) && score(m)).sort((p, q) => Math.abs(score(p[0]) - score(p[1])) - Math.abs(score(q[0]) - score(q[1])) || (score(q[0]) + score(q[1])) - (score(p[0]) + score(p[1])));
-  let list = by[FR.tab];
-  if (FR.fil === 'new') list = list.filter(x => !frMine(x)); else if (FR.fil === 'both') list = list.filter(x => frMine(x));
+  if (FR.id === FSME) { fsDraw(); return; }
+  const f = frCur(); if (!f) return;
+  const d = FRD[f.id] || {}, nm = frName(f), ttl = nm === 'Friend' ? 'A friend’s picks' : nm + '’s picks', own = frOn();
+  $('frttl').textContent = ttl; $('frsub').textContent = 'A Friends’ shelf · look only'; $('frmine').hidden = !own;
+  if (!d.books) { $('frin').innerHTML = '<div class="frhead">' + (d.err ? '' : frAv(f, 'big')) + '<div><h2>' + (d.err ? 'Can’t open this shelf' : esc(ttl)) + '</h2><p>' + (d.err ? esc(d.err) : 'Opening their shelf…') + '</p></div></div>'
+      + (d.err ? '<div class="acts"><button class="pill" data-frretry="1">Try again</button>' + (f.tmp ? '' : '<button class="pill" data-frrm="1">Remove ' + esc(nm) + '</button>') + '</div>' : '<div class="frskel">' + '<i></i>'.repeat(12) + '</div>'); return; }
+  let list = d.books.slice().sort((p, q) => (q.added || '').localeCompare(p.added || '') || q.row - p.row);
+  if (own && FR.fil === 'new') list = list.filter(x => !frMine(x)); else if (own && FR.fil === 'both') list = list.filter(x => frMine(x));
   FRSHOWN = list;
-  const tab = (k, l) => '<button class="frchip' + (FR.tab === k ? ' on' : '') + '" data-frtab="' + k + '">' + l + ' <small>' + fmt(by[k].length) + '</small></button>';
-  const fil = (k, l) => '<button class="frchip sm' + (FR.fil === k ? ' on' : '') + '" data-frfil="' + k + '">' + l + '</button>';
-  const show = list.slice(0, FR.lim);
-  $('frin').innerHTML = '<div class="frhead">' + frAv(f, 'big') + '<div><h2>' + esc(nm) + '’s books</h2><p>' + fmt(by.read.length) + ' read · you can look, not change' + '</p></div></div>'
-    + (both.length ? '<div class="frcommon">You’ve both read <b>' + fmt(both.length) + ' book' + (both.length > 1 ? 's' : '') + '</b>.' + (rated.length ? ' You agree most on <b>' + esc(rated[0][0].t) + '</b>.' : '') + '</div>' : '')
-    + '<div class="frtabs">' + tab('read', 'Read') + tab('reading', 'Reading') + tab('tbr', 'To Be Read') + '</div>'
-    + '<div class="frtabs frfils"><span class="frfl">Show:</span>' + fil('all', 'All') + fil('new', 'Not on my shelf') + fil('both', 'On my shelf too') + '</div>'
-    + (show.length ? '<div class="frgrid">' + show.map((x, i) => { const s = score(x);
-        return '<div class="frbook"><button class="frcv" data-frbk="' + i + '" aria-label="' + esc(x.t + ' by ' + x.a) + '"><div class="cov">' + frCov(x) + '</div></button>'
-          + '<div class="frtheirs">' + (FR.tab !== 'read' ? '' : s === 0 ? '<span class="frst">Didn’t finish</span>' : s ? frStars(s, d.rating) : '') + '</div>' + frUnder(x, i) + '</div>'; }).join('') + '</div>'
-      : '<p class="small frempty">' + (FR.fil === 'all' ? 'Nothing on this list yet.' : 'No books here with this choice.') + '</p>')
+  const fil = (k, l) => '<button class="frchip sm' + (FR.fil === k ? ' on' : '') + '" data-frfil="' + k + '">' + l + '</button>', show = list.slice(0, FR.lim);
+  $('frin').innerHTML = '<div class="frhead">' + frAv(f, 'big') + '<div><h2>' + esc(ttl) + '</h2><p>' + plural(d.books.length, 'book') + ' they’d recommend</p></div></div>'
+    + (f.tmp ? '<div class="acts fsacts">' + (own ? '<button class="pill hot" data-frkeep="1">+ Save ' + (d.name ? esc(d.name) : 'them') + ' as a friend</button>' : '<a class="pill hot" href="' + esc(location.pathname) + '">Make your own Shelf Life</a>') + '</div>' : '')
+    + (own && d.books.length ? '<div class="frtabs frfils"><span class="frfl">Show:</span>' + fil('all', 'All') + fil('new', 'Not on my shelf') + fil('both', 'On my shelf too') + '</div>' : '')
+    + (show.length ? '<div class="frgrid">' + show.map((x, i) => '<div class="frbook"><button class="frcv" data-frbk="' + i + '" aria-label="' + esc(x.t + ' by ' + x.a) + '"><div class="cov">' + frCov(x) + '</div></button>'
+          + '<div class="frtheirs">' + frMark(x, d.rating) + '</div>' + frUnder(x, i) + '</div>').join('') + '</div>'
+      : '<p class="small frempty">' + (d.books.length ? 'No books here with this choice.' : 'Nothing on this shelf yet.') + '</p>')
     + (list.length > show.length ? '<div class="acts frmore"><button class="pill" data-frmore="1">Show more (' + fmt(list.length - show.length) + ' left)</button></div>' : '')
-    + '<div class="frfoot"><button class="link" data-frrm="1">Remove ' + esc(nm) + ' from my friends</button></div>';
+    + (f.tmp ? '' : '<div class="frfoot"><button class="link" data-frrm="1">Remove ' + esc(nm) + ' from my friends</button></div>');
 }
 FRPG.addEventListener('click', async e => {
-  const t = e.target.closest('[data-frtab],[data-frfil],[data-frbk],[data-frtbr],[data-frmore],[data-frrm],[data-frretry]'); if (!t) return;
-  if (t.dataset.frtab) { FR.tab = t.dataset.frtab; FR.lim = 90; frDraw(); return; }
+  const t = e.target.closest('[data-frkeep],[data-frfil],[data-frbk],[data-frtbr],[data-frmore],[data-frrm],[data-frretry]'); if (!t) return;
+  if (t.dataset.frkeep) { const nm = (FRD[FR.id] || {}).name || 'Friend'; frKeep(FR.id, nm); toast(nm + ' added to your friends. Find them in the ☰ menu'); frDraw(); return; }
   if (t.dataset.frfil) { FR.fil = t.dataset.frfil; FR.lim = 90; frDraw(); return; }
   if (t.dataset.frmore) { FR.lim += 120; frDraw(); return; }
   if (t.dataset.frretry) { frLoad(FR.id, true).then(frDraw, frDraw); frDraw(); return; }
   if (t.dataset.frrm) { const f = frList().find(x => x.id === FR.id); if (!f) return;
     if (!t.dataset.sure) { t.dataset.sure = 1; t.textContent = 'Tap again to remove ' + frName(f); return; }
     frSave(frList().filter(x => x.id !== f.id)); frClose(); toast(frName(f) + ' removed from your friends'); return; }
-  if (t.dataset.frbk) { frBook(FRSHOWN[+t.dataset.frbk]); return; }
+  if (t.dataset.frbk) { if (FR.id === FSME) { const m = fsMine(FRSHOWN[+t.dataset.frbk]); if (m) detail(m); else toast('That book isn’t on your own shelf anymore'); return; } frBook(FRSHOWN[+t.dataset.frbk]); return; }
   if (t.dataset.frtbr) { const x = FRSHOWN[+t.dataset.frtbr]; if (x) frAddTbr(x, t); }
 });
 async function frAddTbr(x, btn){
@@ -4817,23 +4845,22 @@ async function frAddTbr(x, btn){
 /* a friend's book: their rating and review, where it sits on your shelf, and who else has it */
 let FRB = null;
 function frBook(x, refresh){
-  if (!x) return; const f = frList().find(y => y.id === FR.id), d = FRD[FR.id]; if (!f || !d) return;
+  if (!x) return; const f = frCur(), d = FRD[FR.id]; if (!f || !d) return;
   FRB = x; OPEN = null; EDIT = null; $('dtitle').textContent = x.t;
   const m = frMine(x), o = OL[key(x)] || {}, k = frTabOf(x), stat = [];
-  if (k === 'read' && x.d) stat.push([dShort(x), 'They read it']);
   if (x.p || o.p) stat.push([fmt(x.p || o.p), 'Pages']);
   if (x.y || o.y) stat.push([String(x.y || o.y), 'Published']);
-  let mine = 'Not on your shelf';
+  let mine = frOn() ? 'Not on your shelf' : '';
   if (m) mine = m.st === 'Want to read' ? 'On your TBR' : m.st === 'Reading' ? 'You’re reading it' : m.st === 'DNF' ? 'You didn’t finish it' : 'You read it' + (score(m) ? ': ' + rateMine(score(m)) + (SITE.rating === 'thumbs' ? '' : ' / ' + rmax()) : '');
   let h = '<div class="dhero"><div class="dhbg" aria-hidden="true"></div><div class="dwrap"><div class="dcov"><div class="cov">' + frCov(x) + '</div></div><div class="dtext">'
     + '<h3 class="dht">' + esc(x.t) + '</h3><p class="by2">by ' + esc(x.a || 'unknown') + '</p>'
     + (x.s ? '<p class="by2 dser">Book ' + esc(x.n || '?') + ' of ' + esc(x.s) + '</p>' : '')
     + '<p class="frmine2">' + esc(mine) + '</p></div></div>'
     + (stat.length ? '<div class="dstats">' + stat.map(y => '<div><b>' + esc(y[0]) + '</b><span>' + y[1] + '</span></div>').join('') + '</div>' : '')
-    + '<div class="acts dacts">' + (m ? '<button class="pill" id="frmy">Open in my books</button>' : '<button class="pill hot" id="frtbr1">+ Add to my TBR</button>') + '</div></div>';
+    + '<div class="acts dacts">' + (!frOn() ? '' : m ? '<button class="pill" id="frmy">Open in my books</button>' : '<button class="pill hot" id="frtbr1">+ Add to my TBR</button>') + '</div></div>';
   h += '<div class="frsec">' + frLine({ f, x, d }, false) + '</div>';
   const desc = x.desc || o.desc; if (desc) h += '<div class="h3">About the book</div><p class="frdesc">' + esc(desc) + '</p>';
-  const others = frHits(x, f.id); if (others.length) h += '<div class="frsec"><div class="h3">Other friends with this book</div>' + others.map(y => frLine(y, false)).join('') + '</div>';
+  const others = frHits(x, f.id); if (others.length) h += '<div class="frsec"><div class="h3">Other friends who picked this book</div>' + others.map(y => frLine(y, false)).join('') + '</div>';
   h += '<div class="ext"><a href="https://www.goodreads.com/search?q=' + encodeURIComponent(x.t + ' ' + x.a) + '" target="_blank" rel="noopener">Goodreads</a></div>';
   $('dbody').innerHTML = h;
   if (!refresh) { show('dov'); dTop(); }
@@ -4843,6 +4870,242 @@ function frBook(x, refresh){
 }
 /* "See X's shelf" in book details (yours or a friend's) */
 $('dbody').addEventListener('click', e => { const g = e.target.closest('[data-frgo]'); if (!g) return; const id = g.dataset.frgo; hide(); setTimeout(() => frOpen(id), 260); });
+
+/* ---------- BB (ink test 76): your Friends' shelf (Daniel, Dec 23: "take a book that they like and put it on their own little
+   friend's shelf ... share the friend's shelf link"). The books you pick are COPIED to a second, small spreadsheet that holds
+   nothing else, and only that one is shared, so the link never gives away the main sheet (which the old ?shelf= link did).
+   - Same column layout as the main sheet (Books = tab 0, Settings = tab 1), so a friend's page reads it with the plain CSV export.
+   - Copied: title, author, series, rating, status, open review, pages, year, cover, description. Never: dates read, favorite,
+     #owned tags, subjects, private notes, any other setting. The small sheet never says where the main sheet is.
+   - Not shared until you turn the link on (fsLink). "Stop sharing" takes the "anyone with the link" permission off again.
+   - Found again on another device by its Drive tag (FSTAG). A copy of the list is kept on this device so it shows signed out.
+   - Kept in step: when a book on it changes on your shelf, fsSync copies the change over (also at open, when signed in). ---------- */
+const FSB = !!window.SLB_RAW, FSTAG = FSB ? 'testfriends' : 'friends', FSK = FSB ? 'slb_fs' : 'sl_fs', FSME = 'me';
+const FS_SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets', FS_DRIVE = 'https://www.googleapis.com/drive/v3/files';
+const FS = Object.assign({ id: '', on: false, books: [], n: 1, nm: '', rt: '' }, store.get(FSK, null) || {});
+let FSOK = false, FSQ = Promise.resolve(), FSBUSY = 0;   // FSOK = checked against Drive since this page opened
+const FSM = new Map();                                    // friends' shelf book (fk) -> the book on your own shelf
+FS.books.forEach(b => { b.fk = dupT(b.t); });
+const fsSave = () => store.set(FSK, { id: FS.id, on: FS.on, books: FS.books, n: FS.n, nm: FS.nm, rt: FS.rt });
+const fsIn = () => !!(window.ShelfData && window.ShelfData.signedIn());
+async function fsApi(url, opt){
+  if (!fsIn()) throw new Error('Please sign in again.');
+  const t = store.get('sl_tok', null); opt = opt || {};
+  const r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + ((t && t.t) || ''), 'Content-Type': 'application/json' } });
+  if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) {} const er = new Error('Google said: ' + (m || r.status)); er.status = r.status; throw er; }
+  return r.status === 204 ? null : r.json();
+}
+const fsSign = async () => { if (!fsIn()) await window.ShelfData.signIn(); };          // only from a tap
+const fsRun = f => { const p = FSQ.then(f); FSQ = p.catch(() => {}); return p; };      // one change at a time
+const fsIsOn = f => (f.permissionIds || []).includes('anyoneWithLink');
+/* is it (still) there? Another phone may have made it, or it may have been deleted from Drive */
+async function fsFind(){
+  const F = 'id,trashed,permissionIds'; let f = null;
+  if (FS.id) { try { f = await fsApi(FS_DRIVE + '/' + encodeURIComponent(FS.id) + '?fields=' + F); if (f.trashed) f = null; } catch (e) { if (e.status !== 404) throw e; } }
+  if (!f) { const r = await fsApi(FS_DRIVE + '?q=' + encodeURIComponent("appProperties has { key='shelflife' and value='" + FSTAG + "' } and trashed=false") + '&fields=files(' + F + ')&orderBy=createdTime&pageSize=1'); f = (r.files || [])[0] || null; }
+  if (f) { FS.id = f.id; FS.on = fsIsOn(f); } else { FS.id = ''; FS.on = false; FS.books = []; }
+  FSOK = true; fsSave(); return !!f;
+}
+const fsSetRows = () => [['Setting', 'Value'], ['Your name', SITE.name || ''], ['Rating style', SITE.rating || ''], ['Shelf type', 'friends']];
+async function fsMake(){
+  const ss = await fsApi(FS_SHEETS, { method: 'POST', body: JSON.stringify({
+    properties: { title: (FSB ? 'TEST ' : '') + 'Friends’ shelf (Shelf Life)' },
+    sheets: [{ properties: { sheetId: 0, title: 'Books', gridProperties: { frozenRowCount: 1, rowCount: 2000, columnCount: 20 } } },
+             { properties: { sheetId: 1, title: 'Settings', gridProperties: { frozenRowCount: 1, rowCount: 20, columnCount: 3 } } }] }) });
+  const id = ss.spreadsheetId;
+  try {
+    await fsApi(FS_SHEETS + '/' + id + '/values:batchUpdate', { method: 'POST', body: JSON.stringify({ valueInputOption: 'RAW', data: [{ range: 'Books!A1', values: [window.ShelfData.BOOK_COLS] }, { range: 'Settings!A1', values: fsSetRows() }] }) });
+    await fsApi(FS_DRIVE + '/' + id + '?fields=id', { method: 'PATCH', body: JSON.stringify({ appProperties: { shelflife: FSTAG }, description: 'The books on your Friends’ shelf. Your Shelf Life keeps it up to date; only these books are shared.' }) });
+  } catch (e) { try { await fsApi(FS_DRIVE + '/' + id, { method: 'PATCH', body: JSON.stringify({ trashed: true }) }); } catch (e2) {} throw e; }
+  FS.id = id; FS.on = false; FS.books = []; FS.n = 1; FS.nm = SITE.name || ''; FS.rt = SITE.rating || ''; FSOK = true; fsSave();
+}
+async function fsRead(){
+  const r = await fsApi(FS_SHEETS + '/' + FS.id + '/values:batchGet?ranges=' + encodeURIComponent('Books!A1:T') + '&ranges=' + encodeURIComponent('Settings!A1:B20'));
+  const [bt, st] = (r.valueRanges || []).map(v => v.values || []); const set = {};
+  (st || []).forEach(x => { set[String(x[0] || '').trim()] = String(x[1] || '').trim(); });
+  FS.books = (bt || []).slice(1).map((x, i) => window.ShelfData.bookOf(x, i, false)).filter(b => b.t); FS.books.forEach(b => { b.fk = dupT(b.t); });
+  FS.n = Math.max(1, (bt || []).length); FS.nm = set['Your name'] || ''; FS.rt = set['Rating style'] || '';
+}
+/* the whole small sheet is written in one go (old rows past the end are blanked), so it's never half saved */
+async function fsPut(books){
+  if (books.length > 1900) throw new Error('A Friends’ shelf holds up to 1,900 books.');
+  const rows = [window.ShelfData.BOOK_COLS].concat(books.map(window.ShelfData.rowOf)), n = rows.length;
+  while (rows.length < FS.n) rows.push(Array(20).fill(''));
+  await fsApi(FS_SHEETS + '/' + FS.id + '/values/' + encodeURIComponent('Books!A1:T' + rows.length) + '?valueInputOption=RAW', { method: 'PUT', body: JSON.stringify({ values: rows }) });
+  FS.books = books; FS.n = n;
+}
+/* change the shelf: read what's there now, let fn change the list, write it back. fn returns null for "nothing to do" */
+async function fsChange(fn, make){
+  await fsSign();
+  return fsRun(async () => { FSBUSY++;
+    try { if (!FSOK || !FS.id) await fsFind(); if (!FS.id) { if (!make) return; await fsMake(); } else await fsRead();
+      const next = fn(FS.books.slice()); if (next) { next.forEach(b => { b.fk = dupT(b.t); }); await fsPut(next); } fsSave(); }
+    finally { FSBUSY--; } });
+}
+
+/* what a friend gets to see of a book */
+function fsCopy(b, old){
+  const o = OL[key(b)] || {}, f = old || {};
+  const x = { d: '', t: b.t, a: b.a || '', s: b.s || '', n: b.n || '', st: b.st, v: ownStrip(b.v || '').trim(),
+    p: f.p || b.p || o.p || 0, y: f.y || b.y || o.y || 0, isbn: b.isbn || f.isbn || '', c: b.c || f.c || o.c || 0, k: b.k || f.k || o.k || '', added: f.added || today(),
+    desc: f.desc || b.desc || o.desc || '', img: b.img || f.img || o.img || '' };
+  if (b.r !== undefined && b.r !== null) x.r = b.r; x.fk = dupT(x.t); return x;
+}
+const fsSig = b => JSON.stringify([b.t, b.a || '', b.s || '', String(b.n || ''), b.st, b.st === 'DNF' ? 'DNF' : String(b.r ?? ''), String(b.v || '').trim(), b.isbn || '', b.c || 0, b.k || '', b.img || ''].map(x => typeof x === 'string' ? x.trim() : x));
+function fsMine(f){   // a Friends' shelf book -> the book on your own shelf
+  const m = FSM.get(f.fk); if (m && !m.gone && ALL.includes(m)) return m;
+  const L = live().filter(b => dupT(b.t) === f.fk && anyAuth(b, f)); if (!L.length) return null;
+  const x = L.find(b => fsSig(fsCopy(b, f)) === fsSig(f)) || L.sort((p, q) => (p.st === 'Want to read') - (q.st === 'Want to read') || (q.d || '').localeCompare(p.d || ''))[0];
+  FSM.set(f.fk, x); return x;
+}
+const fsAt = (L, b) => { const k = dupT(b.t); return L.findIndex(f => f.fk === k && anyAuth(f, b)); };
+const fsHas = b => fsAt(FS.books, b) >= 0;
+/* copy changes made on your own shelf over to the Friends' shelf. A book deleted from your shelf leaves it too. */
+function fsStep(L){
+  let ch = 0; const out = [];
+  L.forEach(f => { const was = FSM.get(f.fk), m = fsMine(f);
+    if (!m) { if (was && was.gone) { ch = 1; return; } out.push(f); return; }
+    const x = fsCopy(m, f); if (fsSig(x) !== fsSig(f)) { ch = 1; FSM.set(x.fk, m); out.push(x); } else out.push(f); });
+  return ch ? out : null;
+}
+let FST = 0;
+const fsTick = ms => { clearTimeout(FST); FST = setTimeout(fsSync, ms || 1200); };
+async function fsSync(){
+  if (!frOn() || COPYAT || !fsIn() || !navigator.onLine || !FS.id || !FSOK) return;
+  try {
+    if (fsStep(FS.books)) await fsChange(fsStep);
+    if (FS.nm !== (SITE.name || '') || FS.rt !== (SITE.rating || '')) await fsRun(async () => {
+      await fsApi(FS_SHEETS + '/' + FS.id + '/values/' + encodeURIComponent('Settings!A1:B4') + '?valueInputOption=RAW', { method: 'PUT', body: JSON.stringify({ values: fsSetRows() }) });
+      FS.nm = SITE.name || ''; FS.rt = SITE.rating || ''; fsSave(); });
+    fsPaint();
+  } catch (e) {}   // tried again at the next change or the next visit
+}
+/* at open (and after a sign-in): see what's in Drive, then catch up */
+async function fsPull(){
+  if (!frOn() || !fsIn() || !navigator.onLine) return;
+  try { await fsRun(async () => { if (await fsFind()) { await fsRead(); fsSave(); } }); fsPaint(); fsTick(50); } catch (e) {}
+}
+function fsStart(){
+  if (FR.id) { document.body.classList.add('frpgo'); frDraw(); }
+  if (!frOn()) return;
+  const D = window.ShelfDataActive;
+  if (D && !D.fsw) { D.fsw = 1; ['saveCells', 'clearRow', 'clearRows'].forEach(k => { const f = D[k]; if (f) D[k] = function () { const p = f.apply(this, arguments); Promise.resolve(p).then(() => fsTick(), () => {}); return p; }; }); }
+  fsPull();
+}
+addEventListener('sl-signin', () => { if (!FSOK) fsPull(); });
+function fsPaint(){
+  if ($('bdfriends')) frMenu(); if (FR.id === FSME) frDraw();
+  const el = $('fsbtn'); if (el && OPEN) { const on = fsHas(OPEN); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); el.textContent = fsBtnTxt(OPEN); }
+}
+const fsBtnTxt = b => fsHas(b) ? '✓ On my Friends’ shelf' : 'Add to Friends’ shelf';
+const fsBtn = b => !frOn() || (b.st === 'Want to read' && !fsHas(b)) ? '' : '<button class="pill' + (fsHas(b) ? ' on' : '') + '" id="fsbtn" aria-pressed="' + fsHas(b) + '">' + fsBtnTxt(b) + '</button>';
+const fsPutOn = (L, b) => { if (fsAt(L, b) >= 0) return null; const x = fsCopy(b); FSM.set(x.fk, b); return L.concat([x]); };
+const fsTakeOff = (L, b) => { const i = fsAt(L, b); if (i < 0) return null; L.splice(i, 1); return L; };
+async function fsToggle(b, btn){
+  if (!b || noNet()) return; const off = fsHas(b);
+  if (btn) { btn.disabled = true; btn.textContent = off ? 'Taking it off…' : 'Adding…'; }
+  try { await fsChange(L => off ? fsTakeOff(L, b) : fsPutOn(L, b), !off);
+    toast(off ? 'Taken off your Friends’ shelf' : 'On your Friends’ shelf' + (FS.on ? '' : '. Share it from ☰ → Share')); }
+  catch (er) { toast('Couldn’t save it: ' + er.message); }
+  if (btn) btn.disabled = false; fsPaint();
+}
+document.addEventListener('click', e => { const b = e.target.closest('#fsbtn'); if (b && OPEN) { e.stopPropagation(); fsToggle(OPEN, b); } }, true);
+
+/* ---- the link ---- */
+const fsUrl = b => location.origin + location.pathname + '?friends=' + encodeURIComponent(FS.id) + (b ? '&b=' + encodeURIComponent(b.t) : '');
+async function fsLink(on){
+  await fsSign();
+  await fsRun(async () => { if (!FSOK) await fsFind(); if (!FS.id) throw new Error('Your Friends’ shelf is empty.');
+    if (on && !FS.on) await fsApi(FS_DRIVE + '/' + FS.id + '/permissions', { method: 'POST', body: JSON.stringify({ role: 'reader', type: 'anyone' }) });
+    if (!on && FS.on) { try { await fsApi(FS_DRIVE + '/' + FS.id + '/permissions/anyoneWithLink', { method: 'DELETE' }); } catch (e) { if (e.status !== 404) throw e; } }
+    FS.on = on; fsSave(); });
+  fsPaint();
+}
+const fsSend = (title, text, url) => {
+  if (navigator.share) { navigator.share(url ? { title, text, url } : { title, text }).catch(() => {}); return; }
+  (navigator.clipboard ? navigator.clipboard.writeText(text + (url ? ' ' + url : '')) : Promise.reject()).then(() => toast(url ? 'Link copied' : 'Copied'), () => toast(url || text)); };
+const fsSay = () => 'Some books I like, on Shelf Life:';
+const fsWhat = n => '<p>Friends will see <b>' + (n === 1 ? 'this 1 book' : 'these ' + fmt(n) + ' books') + '</b>, with your rating and any review you’ve made public. Nothing else from your library.</p>'
+  + '<div class="fswhat">' + FS.books.slice(0, 6).map(b => '<span>' + esc(b.t) + '</span>').join('') + (n > 6 ? '<span>and ' + fmt(n - 6) + ' more</span>' : '') + '</div>'
+  + '<p class="small">Your private notes, dates, To Be Read list and spreadsheet stay yours.' + (SITE.name ? ' They’ll see the name “' + esc(SITE.name) + '”.' : '') + ' You can stop sharing any time.</p>';
+/* Share my Friends' shelf (☰ → Share, Settings, the shelf itself). b = share the link to one book on it */
+async function fsShare(b, text){
+  if (noNet()) return;
+  try {
+    if (!FSOK) { await fsSign(); await fsRun(async () => { if (!FSOK && await fsFind()) { await fsRead(); fsSave(); } }); fsPaint(); }
+    if (!FS.books.length) { frOpen(FSME); toast('Pick a few books for your Friends’ shelf first'); return; }
+    if (!FS.on) {
+      if (await lAsk('Share your Friends’ shelf?', fsWhat(FS.books.length), [['no', 'Not now'], ['ok', 'Turn on my link', 'hot']]) !== 'ok') return;
+      await fsLink(true);
+    }
+    const url = fsUrl(b);
+    if (await lAsk('Your link is ready', '<p>' + (b ? 'It opens “' + esc(b.t) + '” on your Friends’ shelf.' : 'It opens your Friends’ shelf: ' + plural(FS.books.length, 'book') + '.') + '</p><code class="fscode">' + esc(url) + '</code>', [['no', 'Done'], ['ok', navigator.share ? 'Send it' : 'Copy link', 'hot']]) === 'ok') fsSend('Shelf Life', text || fsSay(), url);
+  } catch (er) { toast('Couldn’t share it: ' + er.message); }
+}
+/* Share on one book: the link only works for a book on the Friends' shelf, so offer to put it there, or send just the words */
+async function fsShareBook(b, text){
+  if (fsHas(b)) return fsShare(b, text);
+  if (b.st === 'Want to read') { fsSend(b.t, text); return; }
+  const n = FS.books.length + 1;
+  const r = await lAsk('Share “' + b.t + '”', '<p>A link can only open books on your Friends’ shelf. Put this one there?</p><p class="small">' + (n > 1 ? 'Whoever gets the link sees all ' + fmt(n) + ' books on that shelf. ' : '') + 'Or send just the words, with no link.</p>', [['no', 'Cancel'], ['txt', 'Just the words'], ['ok', 'Add it and share', 'hot']]);
+  if (r === 'txt') { fsSend(b.t, text); return; } if (r !== 'ok' || noNet()) return;
+  try { await fsChange(L => fsPutOn(L, b), true); fsPaint(); } catch (er) { toast('Couldn’t save it: ' + er.message); return; }
+  await fsShare(b, text);
+}
+async function fsStop(){
+  const r = await lAsk('Stop sharing?', '<p>Your link stops working for everyone who has it. Your picks stay here, and turning it back on makes the same link work again.</p>', [['no', 'Cancel'], ['ok', 'Stop sharing', 'dgr']]);
+  if (r !== 'ok' || noNet()) return;
+  try { await fsLink(false); toast('Your link is off'); } catch (er) { toast('Couldn’t change it: ' + er.message); }
+}
+
+/* ---- your own Friends' shelf page (same full page as a friend's) ---- */
+function fsDraw(){
+  $('frttl').textContent = 'My Friends’ shelf'; $('frsub').textContent = 'What your friends see'; $('frmine').hidden = false;
+  const L = FS.books.slice().sort((p, q) => (q.added || '').localeCompare(p.added || '') || q.row - p.row || 0), n = L.length; FRSHOWN = L;
+  $('frin').innerHTML = '<div class="frhead"><div><h2>My Friends’ shelf</h2><p>' + (n ? plural(n, 'book') + ' · ' : '') + (FS.on ? 'your link is on' : 'not shared yet') + '</p></div></div>'
+    + '<p class="frcommon">Friends with your link see only these books, with your rating and any review you’ve made public. Never your private notes or the rest of your library.</p>'
+    + '<div class="acts fsacts">' + (n ? '<button class="pill hot" data-fsa="share">Share my Friends’ shelf</button>' : '') + '<button class="pill' + (n ? '' : ' hot') + '" data-fsa="pick">+ Pick books</button>' + (FS.on ? '<button class="pill" data-fsa="stop">Stop sharing</button>' : '') + '</div>'
+    + (!FSOK && !fsIn() ? '<p class="small">' + (n ? 'Changed it on another device?' : 'Already made one on another device?') + ' <button class="link" data-fsa="sign">Sign in to check</button></p>' : '')
+    + (n ? '<div class="frgrid">' + L.map((x, i) => '<div class="frbook"><button class="frcv" data-frbk="' + i + '" aria-label="' + esc(x.t + ' by ' + x.a) + '"><div class="cov">' + frCov(x) + '</div></button><div class="frtheirs">' + frMark(x, SITE.rating) + '</div><button class="pill frplus" data-fsoff="' + i + '" aria-label="Take off ' + esc(x.t) + '">Take off</button></div>').join('') + '</div>'
+      : '<p class="small frempty">Nothing here yet. Tap “+ Pick books”, or open any book you’ve read and tap “Add to Friends’ shelf”.</p>');
+}
+FRPG.addEventListener('click', async e => {
+  if (FR.id !== FSME) return; const t = e.target.closest('[data-fsa],[data-fsoff]'); if (!t) return;
+  if (t.dataset.fsoff) { fsToggle(FRSHOWN[+t.dataset.fsoff], t); return; }
+  const a = t.dataset.fsa;
+  if (a === 'share') fsShare(); else if (a === 'stop') fsStop(); else if (a === 'pick') fsPick();
+  else if (a === 'sign') { if (noNet()) return; try { await fsSign(); await fsPull(); } catch (er) { toast(er.message); } }
+});
+/* + Pick books: tick several at once, saved in one go */
+let FSPK = null;
+function fsPick(){
+  if (noNet()) return;
+  OPEN = null; EDIT = null; FSPK = new Map(); $('dtitle').textContent = 'Pick books'; show('dov');
+  $('dbody').innerHTML = '<div class="fradd"><input class="q" id="fspq" type="search" autocomplete="off" placeholder="Search your books" aria-label="Search your books"><div id="fspl" class="fspl"></div><div class="fspbar"><span id="fspn" class="small" role="status"></span><button class="pill hot" id="fspok" disabled>Save</button></div></div>';
+  dTop(); $('fspq').oninput = fsPickDraw; $('fspl').onclick = e => { const x = e.target.closest('[data-fsp]'); if (!x) return; const b = ALL[+x.dataset.fsp]; if (!b) return;
+    if (FSPK.has(b)) FSPK.delete(b); else FSPK.set(b, !fsHas(b)); const on = FSPK.has(b) ? FSPK.get(b) : fsHas(b); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); fsPickN(); };
+  $('fspok').onclick = async e => { const btn = e.currentTarget, P = [...FSPK]; if (!P.length) return; btn.disabled = true; btn.textContent = 'Saving…';
+    try { await fsChange(L => P.reduce((l, [b, on]) => (on ? fsPutOn(l, b) : fsTakeOff(l, b)) || l, L), true); hide(); toast('Friends’ shelf saved: ' + plural(FS.books.length, 'book')); fsPaint(); }
+    catch (er) { btn.disabled = false; btn.textContent = 'Save'; toast('Couldn’t save it: ' + er.message); } };
+  fsPickDraw();
+}
+function fsPickN(){ const v = [...FSPK.values()], a = v.filter(Boolean).length, r = v.length - a;
+  $('fspn').textContent = [a ? a + ' to add' : '', r ? r + ' to take off' : ''].filter(Boolean).join(', ') || 'Tap the books you’d recommend.'; $('fspok').disabled = !v.length; }
+function fsPickDraw(){
+  const q = norm($('fspq').value), L = BOOKS.filter(b => !b.gone && b.t && (!q || norm(b.t + ' ' + (b.a || '')).includes(q)))
+    .sort((x, y) => (q ? 0 : (y.f || 0) - (x.f || 0)) || (score(y) || 0) - (score(x) || 0) || (y.d || '').localeCompare(x.d || ''));
+  $('fspl').innerHTML = (L.length ? L.slice(0, 80).map(b => { const on = FSPK.has(b) ? FSPK.get(b) : fsHas(b); return '<button type="button" class="fsp' + (on ? ' on' : '') + '" data-fsp="' + b.i + '" aria-pressed="' + on + '"><span class="cov">' + frCov(b) + '</span><span class="fspt"><b>' + esc(b.t) + '</b><small>' + esc(b.a || '') + '</small></span><span class="fspr">' + frMark(b, SITE.rating) + '</span><i aria-hidden="true"></i></button>'; }).join('') : '<p class="small">No books match.</p>')
+    + (L.length > 80 ? '<p class="small">Showing 80 of ' + fmt(L.length) + ', favorites and top ratings first. Search to find the rest.</p>' : '');
+  fsPickN();
+}
+
+/* ---- opening someone's link: ?friends=<id>[&b=title] ---- */
+addEventListener('DOMContentLoaded', () => {
+  const P = new URLSearchParams(location.search), id = P.get('friends') || ''; if (!/^[\w-]{20,}$/.test(id)) return;
+  if (id === FS.id) { FR.id = FSME; FR.link = true; } else { FR.id = id; FR.link = true; FR.bk = P.get('b') || ''; }
+  FR.fil = 'all'; FR.lim = 90; FRPG.hidden = false; document.body.classList.add('frpgo'); frDraw();
+  if (FR.id !== FSME) frLoad(id).then(() => { if (FR.id !== id) return; frDraw(); if (FR.bk) { const x = FRSHOWN.find(b => dupT(b.t) === dupT(FR.bk)); FR.bk = ''; if (x) frBook(x); } }, () => { if (FR.id === id) frDraw(); });
+});
 
 /* ---------- share picture ---------- */
 /* Drawn on the device (nothing is uploaded). Story = 1080×1920 (tall), Post = 1080×1350 (feed). */
@@ -5273,7 +5536,7 @@ function look(){
     ['Can I make my own lists?', 'Yes, with #hashtags. Add a word like #beach, #bookclub or #favorites-2026 to a book’s review or private note (open the book, tap ✎ Edit). Every hashtag works like a list: type it in the search box to see just those books, tap a hashtag on any book to see them all, and find your most-used ones in Stats → My favorites → Tags. A book can be on as many lists as you like. Only you see hashtags.'],
     ['How do I change a book’s details?', 'Open the book and tap “✎ Edit”. You can change the title, author, series, rating, date read, review, private note, page count, year and ISBN. To change the cover, use “Wrong book or no cover? Fix it” at the bottom of the book.'],
     ['Can I give a rating like 4.25?', 'Yes. Type any number on your rating scale, like 4.25 out of 5 or 8.7 out of 10. The exact number shows on the book; only stats and averages round it.'],
-    ['How do I share one book?', 'Open it and tap “Share this book” near the bottom. The link opens your shelf straight to that book.'],
+    ['How do I share one book?', 'Open it and tap “Share”. If the book is on your Friends’ shelf, the link opens it there. If not, you can add it, or send just the words.'],
     ['How do I delete a book?', 'Open it and tap “Delete this book” at the bottom. It asks first. Its row in your spreadsheet is emptied, along with its private note.'],
     ['Is my shelf backed up?', 'Yes, unless you turned backups off. Shelf Life copies your spreadsheet and your private notes into a folder called “Shelf Life backups” in your own Google Drive. Only you can see the copies, and your site never reads them. It backs up once a week unless you pick something else, and keeps the newest 4 backups (older ones are deleted only after a new copy has worked). Backups happen when you open your shelf and one is due, so if you don’t visit for a while, the next one happens the next time you do. Google also keeps its own history of your sheet: in the spreadsheet, File → Version history.'],
     ['How do I change backups, or back up right now?', 'Open Settings → Backups. Pick Off, Daily, Weekly or Monthly. “Back up now” makes a copy straight away, and “Open backups folder” shows your copies in Google Drive. Backups need you to be signed in. If you aren’t, the pop-up says a backup is due; tap “Back up now” and sign in.'],
@@ -5292,9 +5555,9 @@ function look(){
   ];
   $('lbody').innerHTML = (mine && SITE.sheetUrl ? '<div class="sets gsrow"><div class="set"><div><b>Open my Google Sheet</b><span>All your books, in your own spreadsheet. Opens in a new tab.</span></div><a class="pill hot" href="' + esc(SITE.sheetUrl) + '" target="_blank" rel="noopener">Open ↗</a></div></div>' : '')
     + (mine ? sfold('shelf', 'Your shelf', '<div class="sets">'
-      + '<div class="set"><div><b>Who can see your shelf</b><span>' + (SITE.priv ? 'Only you: your spreadsheet isn’t shared, so your link doesn’t open for anyone else. You need to be signed in to see it. To share it again, open your Google Sheet → Share → General access → Anyone with the link (Viewer).'
-        : 'Anyone with your link. They can look, not change. Your link also opens the spreadsheet behind it, so everything in it can be seen (not your private notes, which are in a separate file only you can open). To make it private, open your Google Sheet → Share → General access → Restricted.') + '</span></div></div>'
-      + '<div class="set"><div><b>Your link</b><span>Share it with anyone, or send it to yourself. They can look, not change.</span><code id="mylink">' + esc(SITE.link || '') + '</code></div><button class="pill hot" id="copylink">' + (navigator.share ? 'Share' : 'Copy') + '</button></div>'
+      + '<div class="set"><div><b>Your Friends’ shelf</b><span>' + (FS.books.length ? plural(FS.books.length, 'book') + ', ' + (FS.on ? 'link on. ' : 'not shared yet. ') : '') + 'Pick books you like and share a link to just those. Friends can look, not change.</span></div><button class="pill hot" id="fsset">Open</button></div>'
+      + '<div class="set"><div><b>Your whole library</b><span>' + (SITE.priv ? 'Only you can open it: your spreadsheet isn’t shared. You need to be signed in to see it.'
+        : 'Shelf Life no longer gives out a link to it, but links you sent before still open everything, spreadsheet included (not your private notes). To turn those off, open your Google Sheet → Share → General access → Restricted. After that, you sign in to open your own shelf.') + '</span></div></div>'
       + libSetHtml()
       + fillHtml()
       + (SS().DEV && !SS().DEV.app() ? '<div class="set"><div><b>Add to your home screen</b><span>Puts a Shelf Life icon on your phone, so your shelf opens like an app.</span></div><button class="pill" id="hsbtn">Show me</button></div>' : '')
@@ -5322,6 +5585,7 @@ function look(){
   if ($('dupbtn')) $('dupbtn').onclick = () => { if (!noNet()) dupPanel(); };
   if ($('sobtn')) $('sobtn').onclick = signOutHere;
   if ($('fixtbtn')) $('fixtbtn').onclick = () => { if (!noNet()) fixtPanel(); };
+  if ($('fsset')) $('fsset').onclick = () => { hide(); setTimeout(() => frOpen(FSME), 260); };
   if ($('copylink')) $('copylink').onclick = () => { const t = SITE.link;
     if (navigator.share) { navigator.share({ title: SITE.title, text: (SITE.name ? SITE.name + '’s' : 'My') + ' books on Shelf Life', url: t }).catch(() => {}); return; }
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { $('copylink').textContent = 'Copied'; }, () => {
@@ -5377,7 +5641,7 @@ $('cyc').onclick = e => { e.stopPropagation(); cycOpen($('cycmenu').hidden); };
 $('cycmenu').onclick = e => { const b = e.target.closest('[data-cyc]'); if (!b) return; cycOpen(false); if (b.dataset.cyc !== TAB) { selectTab(b.dataset.cyc); scrollTo(0, 0); } };
 document.addEventListener('click', e => { if (!$('cycmenu').hidden && !e.target.closest('#cycmenu')) cycOpen(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('cycmenu').hidden){ cycOpen(false); $('cyc').focus(); } });
-$('mshare').onclick = () => { menuOpen(false); const url = SITE.link || location.href, title = SITE.title || 'Shelf Life';
+$('mshare').onclick = () => { menuOpen(false); if (frOn()) { fsShare(); return; } const url = SITE.link || location.href, title = SITE.title || 'Shelf Life';
   if (navigator.share) { navigator.share({ title, text: (SITE.name ? SITE.name + '’s' : 'My') + ' books on Shelf Life', url }).catch(() => {}); return; }
   (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => toast('Link copied'), () => toast(url)); };
 /* Phone: Sort sits in the header under the list button and ☰; PC keeps it in the bar */
@@ -5493,7 +5757,7 @@ function start0(list, site){
   BOOKS = ALL.filter(b => b.st !== 'Want to read');
   TAB = 'read'; sortKey = 'date'; sortDir = -1; setSorts();
   for (const k of ['title', 'name', 'look', 'font', 'bfont', 'rating']) if (site[k]) SITE[k] = site[k];
-  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; SITE.shelves = site.shelves || ''; SITE.goal = site.goal || ''; SITE.tastes = site.tastes || ''; SITE.fmts = site.fmts || ''; FRALL = 0; setTimeout(frLoadAll, 1200); MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
+  SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; SITE.shelves = site.shelves || ''; SITE.goal = site.goal || ''; SITE.tastes = site.tastes || ''; SITE.fmts = site.fmts || ''; FRALL = 0; setTimeout(frLoadAll, 1200); setTimeout(fsStart, 0); MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
   RECS = null; RECP = null; RECDONE = false; RECG++; CLUBP = null; CS.run = null; CS.cache = null;
   if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!BFONTS[SITE.bfont]) SITE.bfont = 'clean'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
   if (site.demo) Object.assign(SITE, store.get('sl_site', {}));
@@ -5510,7 +5774,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; SITE.priv = !!site.priv; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b2'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -5784,7 +6048,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '64-t75', VJSON = 'version-b.json';
+const BUILD = '64-t76', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -6255,14 +6519,14 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
   window.SLB = { chip, makeCopy, test, real, sync };
   /* first visit on a device that knows your real shelf: offer the copy instead of opening anything */
   const P = new URLSearchParams(location.search);
-  if (!test() && real() && !P.get('shelf') && !P.has('demo')) {
+  if (!test() && real() && !P.get('shelf') && !P.get('friends') && !P.has('demo')) {
     window.SLB_HOLD = true;
     const go = () => { document.body.className = 'mode-shelf'; intro(); };
     if (document.body) go(); else addEventListener('DOMContentLoaded', go);
   }
 })();
 </script>
-<script src="js/setup-b.js?v=59-t66"></script>
+<script src="js/setup-b.js?v=64-t76"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e5af678512714de0b1ae74ef3b829fc7"}'></script>
-<div id="bmark" aria-hidden="true">B · v64.b1</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
+<div id="bmark" aria-hidden="true">B · v64.b2</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
 </body></html>

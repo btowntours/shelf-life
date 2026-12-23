@@ -280,14 +280,13 @@
     building: () => ({ h: 'Building your shelf', body: '<ul class="prog" id="prog"></ul>', back: null }),
     done: () => ({
       h: 'Your shelf is ready',
-      body: '<p>Here’s your site. Share the link with anyone you like: they can browse, but only you can change your books. The link also opens the spreadsheet behind your shelf, so keep private things in your private notes (a separate file only you can open).</p>'
-        + '<div class="linkbox"><input id="mylink" readonly value="' + esc(siteLink(W.id)) + '"><button class="pill" id="copy">Copy</button></div>'
+      body: '<p>Here’s your site. Only you can change your books. To share some, open the ☰ menu → <b>My Friends’ shelf</b>, pick books you like, and send that link: friends see just those.</p>'
         + '<div class="how"><div class="h3" style="margin-top:0">Put it on your home screen</div>' + homeHow()
         + '<p class="small" style="margin-bottom:0">Missed it? It’s always in Settings → Your shelf → <b>Add to your home screen</b>.</p></div>'
         + (W.kind === 'empty' ? '<p class="small">Bring your books in any time: on your shelf, open Settings → Import → <b>Import more books</b>.</p>' : '')
         + '<p class="small">Your books are in a spreadsheet called <b>' + esc(W.site.title) + '</b> in your Google Drive. <a href="' + esc(Data.sheetUrl(W.id)) + '" target="_blank" rel="noopener">Open it</a> any time to fix or add things.</p>',
       back: null, next: 'Open my shelf', go: () => openShelf(W.id),
-      bind: () => { bindHome($('setup')); $('copy').onclick = () => { const i = $('mylink'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { $('copy').textContent = 'Copied'; }, () => { document.execCommand && document.execCommand('copy'); $('copy').textContent = 'Copied'; }); }; }
+      bind: () => { bindHome($('setup')); if ($('copy')) $('copy').onclick = () => { const i = $('mylink'); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(() => { $('copy').textContent = 'Copied'; }, () => { document.execCommand && document.execCommand('copy'); $('copy').textContent = 'Copied'; }); }; }
     })
   };
   function group(name, map, k, extra) {
