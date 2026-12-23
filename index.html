@@ -62,7 +62,6 @@ if(q.has('demo'))return;var id=q.get('shelf')||g('sl_mine')||(q.has('app')?g('sl
 var b=document.body,m=g('sl_lk')||{},l=m[id]||{};var F={marquee:"Anton,Impact,sans-serif",deco:"Limelight,Georgia,serif",elegant:"'Playfair Display',Georgia,serif",typewriter:"'Special Elite','Courier New',monospace",engraved:"Cinzel,Georgia,serif",poster:"'Bebas Neue',Impact,sans-serif",space:"Orbitron,Arial,sans-serif",bookplate:"'Cormorant Garamond',Georgia,serif"},
 B={clean:"Inter,Arial,sans-serif",bookish:"Literata,Georgia,serif",easy:"'Atkinson Hyperlegible',Arial,sans-serif"},r=document.documentElement.style;
 b.dataset.look='ink';if(l.rating)b.dataset.rating=l.rating;
-if(F[l.font]){r.setProperty('--tfont',F[l.font]);b.dataset.font=l.font;}if(B[l.bfont])r.setProperty('--bfont',B[l.bfont]);
 
 var d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -4777,7 +4776,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '64'; const LIVEPAGE = true;
+const VERSION = '65'; const LIVEPAGE = true;
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -4893,8 +4892,6 @@ function covGrp(){
 /* ---------- look ---------- */
 function applyLook(){
   document.body.dataset.look = 'ink'; document.body.dataset.rating = SITE.rating;
-  document.documentElement.style.setProperty('--tfont', FONTS[SITE.font][1]); document.body.dataset.font = SITE.font;
-  document.documentElement.style.setProperty('--bfont', BFONTS[SITE.bfont][1]);
   $('title').innerHTML = logoH(SITE.title);
   const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = '#0E0E0F';
   const sp = document.querySelector('#spl .splate b'); if (sp) sp.textContent = SITE.title;
@@ -5443,7 +5440,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '64', VJSON = 'version.json';
+const BUILD = '65', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5787,9 +5784,9 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=64"></script>
-<script src="js/data.js?v=64"></script>
-<script src="js/games.js?v=64"></script>
-<script src="js/setup.js?v=64"></script>
+<script src="js/import.js?v=65"></script>
+<script src="js/data.js?v=65"></script>
+<script src="js/games.js?v=65"></script>
+<script src="js/setup.js?v=65"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e5af678512714de0b1ae74ef3b829fc7"}'></script>
 </body></html>
