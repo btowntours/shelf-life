@@ -1606,7 +1606,10 @@ html[data-spine=off] .spi>span{position:static;width:auto;height:auto;overflow:v
 #logosw button.on{background:#D9D9D9;color:#111;border-color:#D9D9D9}
 html:not(.inkb) #logosw,body.bdo #logosw{display:none}
 
-html.inkb .bd .plate h1{white-space:nowrap}
+html.inkb .bd .plate h1{white-space:nowrap;max-width:100%}
+html.inkb .bd .plate h1.wrap{white-space:normal;text-wrap:balance}
+.lw{white-space:nowrap}
+@media (min-width:701px){html.inkb .btsign{flex:0 0 auto;max-width:38vw}html.inkb .btsign b.cut{overflow:hidden;text-overflow:ellipsis;padding:.1em 0}}
 </style>
 <script>
 
@@ -1616,7 +1619,8 @@ function logoH(t){
   t = String(t || ''); const e = x => x.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let k = t.search(/l(i)fe/i); k = k >= 0 ? k + 1 : t.toLowerCase().lastIndexOf('i');
   if (k < 0) return e(t);
-  return e(t.slice(0, k)) + '<span class="spi"><span>' + e(t[k]) + '</span></span>' + e(t.slice(k + 1));
+  const a = t.lastIndexOf(' ', k) + 1, z = t.indexOf(' ', k) < 0 ? t.length : t.indexOf(' ', k);   // the whole word around the book "i"
+  return e(t.slice(0, a)) + '<span class="lw">' + e(t.slice(a, k)) + '<span class="spi"><span>' + e(t[k]) + '</span></span>' + e(t.slice(k + 1, z)) + '</span>' + e(t.slice(z));
 }
 (function(){ try { const c = JSON.parse(localStorage.getItem('slb_spc') || 'null'); if (!true && /^#[0-9A-Fa-f]{6}$/.test(c || '')) document.documentElement.style.setProperty('--spc', c); } catch (e) {} try { if (!true && JSON.parse(localStorage.getItem('slb_spine') || 'null') === 'off') document.documentElement.dataset.spine = 'off'; } catch (e) {} try { const v = JSON.parse(localStorage.getItem('slb_logo2') || 'null'); document.documentElement.dataset.logo = (!true && /^[abcd]$/.test(v)) ? v : 'd'; } catch (e) { document.documentElement.dataset.logo = 'd'; } })();
 try { window.SL_OLD = Object.keys(localStorage).some(x => /^sl_/.test(x)); } catch (e) {}   // v39: was this site used here before this visit?
@@ -5771,7 +5775,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; SITE.priv = !!site.priv; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -5942,7 +5946,7 @@ function nowStrip(){
 }
 function bUpd(){
   const on = cycTabs().find(x => x.dataset.tab === TAB); if (!on) return;
-  $('btname').textContent = menuName(on); $('btsignt').innerHTML = $('title').innerHTML; $('inkh').textContent = menuName(on); if (SHELF) $('btname').textContent = $('inkh').textContent = SHELF.n;
+  $('btname').textContent = menuName(on); if ($('btsignt').innerHTML !== $('title').innerHTML) { $('btsignt').innerHTML = $('title').innerHTML; btFit(); } $('inkh').textContent = menuName(on); if (SHELF) $('btname').textContent = $('inkh').textContent = SHELF.n;
   let sub = $('count').textContent;
   if (TAB === 'recs') sub = 'Picked for ' + (SITE.mine ? 'you' : SITE.name || 'this reader');
   else if (TAB === 'read' && !SHELF && !query.trim()) { const y = String(new Date().getFullYear()), n = BOOKS.filter(b => b.st !== 'Reading' && String(b.d || '').slice(0, 4) === y).length; if (n) sub += ' · ' + fmt(n) + ' this year'; }
@@ -6045,7 +6049,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '65-t77', VJSON = 'version-b.json';
+const BUILD = '65-t78', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -6258,8 +6262,13 @@ async function signOutHere(){
   location.href = location.pathname;
 }
 /* AS: the ☰ menu's title on one line, shrunk to fit */
-function bdFit(){ const h = document.querySelector('.bd .plate h1'); if (!h) return; h.style.fontSize = '';
-  const w = h.clientWidth; if (!w) return; let i = 0; while (h.scrollWidth > w + 1 && i++ < 40) h.style.fontSize = (parseFloat(getComputedStyle(h).fontSize) * .95) + 'px'; }
+function fitT(h, min){ let f = parseFloat(getComputedStyle(h).fontSize); while (h.scrollWidth > h.clientWidth + 1 && f > min) { f = Math.max(min, f * .96); h.style.fontSize = f + 'px'; } return h.scrollWidth <= h.clientWidth + 1; }
+function bdFit(){ const h = document.querySelector('.bd .plate h1'); if (!h) return; h.style.fontSize = ''; h.classList.remove('wrap'); if (!h.clientWidth) return;
+  if (!fitT(h, 20)) { h.classList.add('wrap'); h.style.fontSize = '24px'; fitT(h, 8); } }
+function btFit(){ const h = $('btsignt'); if (!h) return; h.style.fontSize = ''; h.classList.remove('cut'); if (h.clientWidth && !fitT(h, 20)) h.classList.add('cut'); }
+addEventListener('resize', () => { btFit(); if (document.body.classList.contains('bdo')) bdFit(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { btFit(); bdFit(); });
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { btFit(); bdFit(); });
 function lAsk(title, html, btns){
   return new Promise(res => {
     const el = $('lpop'); $('lpt').textContent = title; $('lpb').innerHTML = html;
@@ -6525,5 +6534,5 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
 </script>
 <script src="js/setup-b.js?v=64-t76"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e5af678512714de0b1ae74ef3b829fc7"}'></script>
-<div id="bmark" aria-hidden="true">B · v65.b</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
+<div id="bmark" aria-hidden="true">B · v65.b1</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
 </body></html>
