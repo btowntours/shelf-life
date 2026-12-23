@@ -69,7 +69,6 @@ if(q.has('demo')||q.has('friends')){document.body.dataset.look='ink';return;}var
 var b=document.body,m=g('sl_lk')||{},l=m[id]||{};var F={marquee:"Anton,Impact,sans-serif",deco:"Limelight,Georgia,serif",elegant:"'Playfair Display',Georgia,serif",typewriter:"'Special Elite','Courier New',monospace",engraved:"Cinzel,Georgia,serif",poster:"'Bebas Neue',Impact,sans-serif",space:"Orbitron,Arial,sans-serif",bookplate:"'Cormorant Garamond',Georgia,serif"},
 B={clean:"Inter,Arial,sans-serif",bookish:"Literata,Georgia,serif",easy:"'Atkinson Hyperlegible',Arial,sans-serif"},r=document.documentElement.style;
 b.dataset.look='ink';if(l.rating)b.dataset.rating=l.rating;
-if(F[l.font]){r.setProperty('--tfont',F[l.font]);b.dataset.font=l.font;}if(B[l.bfont])r.setProperty('--bfont',B[l.bfont]);
 
 var d=new Date(),day=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -5497,8 +5496,6 @@ function covGrp(){
 /* ---------- look ---------- */
 function applyLook(){
   document.body.dataset.look = 'ink'; document.body.dataset.rating = SITE.rating;
-  document.documentElement.style.setProperty('--tfont', FONTS[SITE.font][1]); document.body.dataset.font = SITE.font;
-  document.documentElement.style.setProperty('--bfont', BFONTS[SITE.bfont][1]);
   $('title').innerHTML = logoH(SITE.title);
   const tc = document.querySelector('meta[name=theme-color]'); if (tc) tc.content = '#0E0E0F';
   const sp = document.querySelector('#spl .splate b'); if (sp) sp.textContent = SITE.title;
@@ -5774,7 +5771,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; SITE.priv = !!site.priv; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b2'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b3'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -6048,7 +6045,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '64-t76', VJSON = 'version-b.json';
+const BUILD = '64-t77', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -6528,5 +6525,5 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
 </script>
 <script src="js/setup-b.js?v=64-t76"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e5af678512714de0b1ae74ef3b829fc7"}'></script>
-<div id="bmark" aria-hidden="true">B · v64.b2</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
+<div id="bmark" aria-hidden="true">B · v64.b3</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
 </body></html>
