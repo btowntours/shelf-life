@@ -4506,6 +4506,30 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-owngo]'); if (g) { e.stopPropagation(); hide(); $('q').value = '#owned'; $('q').dispatchEvent(new Event('input', { bubbles: true })); }
 }, true);
 
+/* ---------- Settings: shelf name and your name (owner) ----------
+   Saved on the sheet's Settings tab ("Site title" / "Your name"), the same rows setup fills in. */
+const nmTidy = v => String(v || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+function nmSetHtml(){
+  return sfold('name', 'Shelf name', '<label class="fld">Shelf name<input id="nmt" maxlength="40" autocomplete="off" value="' + esc(SITE.title) + '" placeholder="Shelf Life"><small>The big title at the top of your shelf.</small></label>'
+    + '<label class="fld">Your name<input id="nmn" maxlength="40" autocomplete="given-name" value="' + esc(SITE.name) + '" placeholder="Your first name"><small>Shown as “read by …” and on the pictures you share.</small></label>'
+    + '<div class="acts" style="justify-content:flex-start;margin-top:0"><button class="pill hot" id="nmsave">Save</button></div>', 'namesec', esc(SITE.title));
+}
+function nmShow(){ applyLook(); header(); btFit(); if (document.body.classList.contains('bdo')) bdFit(); }
+async function nmSave(){
+  const btn = $('nmsave'); if (!btn || btn.disabled || noNet()) return;
+  const now = { title: nmTidy($('nmt').value) || 'Shelf Life', name: nmTidy($('nmn').value) }, ks = ['title', 'name'].filter(k => now[k] !== (SITE[k] || ''));
+  $('nmt').value = now.title; $('nmn').value = now.name;
+  if (!ks.length) { toast('Nothing to change.'); return; }
+  const id = SITE.id; btn.disabled = true; btn.textContent = 'Saving…'; let err = null, n = 0;
+  try { const D = window.ShelfDataActive; if (!D.signedIn()) await D.signIn();
+    for (const k of ks) { await D.setSetting(id, k, now[k]); if (SITE.id !== id) return; SITE[k] = now[k]; n++; } }
+  catch (er) { err = er; }
+  btn.disabled = false; btn.textContent = 'Save';
+  if (n) { nmShow(); const s = document.querySelector('#namesec small'); if (s) s.textContent = SITE.title; if (typeof fsTick === 'function') fsTick(); }   // fsTick: the Friends' shelf shows your name too (b.html only)
+  toast(err ? 'Couldn’t save it: ' + err.message : 'Saved');
+}
+function bindNames(){ if (!$('nmsave')) return; $('nmsave').onclick = nmSave;
+  ['nmt', 'nmn'].forEach(i => { $(i).onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); nmSave(); } }; }); }
 /* ---------- share picture ---------- */
 /* Drawn on the device (nothing is uploaded). Story = 1080×1920 (tall), Post = 1080×1350 (feed). */
 let SHSZ = 'story';
@@ -4780,7 +4804,7 @@ $('lbody').addEventListener('toggle', e => { const d = e.target; if (!d.classLis
 function goSet(key, id){ SFOPEN.add(key); look(); show('lov'); setTimeout(() => { const f = $(id); if (f) f.scrollIntoView({ block: key === 'shelf' ? 'center' : 'start' }); }, 30); }
 
 /* ---------- fill in my books ---------- */
-const VERSION = '66'; const LIVEPAGE = true;
+const VERSION = '67'; const LIVEPAGE = true;
 const FILL = { on: false, done: 0, total: 0, found: 0, err: '' };
 const live = () => ALL.filter(b => !b.gone);
 const needsFill = () => live().filter(b => !b.k);
@@ -4909,7 +4933,7 @@ function look(){
   const mine = SITE.mine && SITE.id;
   const faq = [
     ['Who can see my shelf?', 'Anyone you give your link to. They can browse, search, see your stats and play the games, but they can’t change anything. It isn’t listed on Google, so people only find it through your link.'],
-    ['Where are my books kept?', 'In a Google Sheet in your own Google Drive, called “' + SITE.title + '”. Tap “My spreadsheet” above to open it. Edit it any time: fix a date, change a rating, add a row. Your site shows the change next time it loads.'],
+    ['Where are my books kept?', 'In a Google Sheet in your own Google Drive, made when you set up your shelf. Tap “Open my Google Sheet” above to open it. Edit it any time: fix a date, change a rating, add a row. Your site shows the change next time it loads.'],
     ['Can people see my spreadsheet?', 'Your site reads the sheet through Google’s “anyone with the link can view” setting, so anyone who has the sheet’s own address could view it. Nobody can edit it but you. Keep anything private out of it.'],
     ['What can Shelf Life see in my Google Drive?', 'Only the files it made for you. Google’s permission screen calls this “only the specific Google Drive files you use with this app.” It can’t see or change anything else.'],
     ['How do I add a book?', 'Tap “+ Add a book” in the corner and search for it (or add it by hand). Tap the book, then where it goes: Read, Reading, TBR or Didn’t finish. For Read you can add a rating, the date and a review or private note. You can also tap “+ Add” on anything in Recs.'],
@@ -4951,6 +4975,7 @@ function look(){
     ['How do the games work?', 'Tap Games at the top (on a phone, it’s in the side menu). They’re made from the books on this shelf: covers, page counts, publishing years and first lines. Books with more details filled in make more questions, so “Fill in my books” helps. Your best scores are kept on each device.'],
   ];
   $('lbody').innerHTML = (mine && SITE.sheetUrl ? '<div class="sets gsrow"><div class="set"><div><b>Open my Google Sheet</b><span>All your books, in your own spreadsheet. Opens in a new tab.</span></div><a class="pill hot" href="' + esc(SITE.sheetUrl) + '" target="_blank" rel="noopener">Open ↗</a></div></div>' : '')
+    + (mine ? nmSetHtml() : '')
     + (mine ? sfold('shelf', 'Your shelf', '<div class="sets">'
       + '<div class="set"><div><b>Who can see your shelf</b><span>' + (SITE.priv ? 'Only you: your spreadsheet isn’t shared, so your link doesn’t open for anyone else. You need to be signed in to see it. To share it again, open your Google Sheet → Share → General access → Anyone with the link (Viewer).'
         : 'Anyone with your link. They can look, not change. Your link also opens the spreadsheet behind it, so everything in it can be seen (not your private notes, which are in a separate file only you can open). To make it private, open your Google Sheet → Share → General access → Restricted.') + '</span></div></div>'
@@ -4976,7 +5001,7 @@ function look(){
     + (mine ? sfold('faq', 'Questions', '<div class="faq">' + faq.map(q => '<details><summary>' + esc(q[0]) + '</summary><p>' + (q[2] ? q[1] : esc(q[1])) + '</p></details>').join('') + '</div>') : '')
     + '<p class="small" style="text-align:center;margin-top:22px"><a href="about.html" style="color:inherit">About Shelf Life</a> · <a href="privacy.html" style="color:inherit">Privacy policy</a> · <a href="changes.html" style="color:inherit">What’s new</a></p>'
     + '<p class="small" style="text-align:center;margin-top:6px">Shelf Life version ' + VERSION + ' · by Sheetcake Apps</p>';
-  bindFill(); bindLib(); bindClubSet(); bindGenres(); bindBk(); bindShelves();
+  bindFill(); bindLib(); bindClubSet(); bindGenres(); bindBk(); bindShelves(); bindNames();
   if ($('impbtn')) $('impbtn').onclick = () => { if (!noNet()) importPanel(); };
   if ($('hsbtn')) $('hsbtn').onclick = homePanel;
   if ($('dupbtn')) $('dupbtn').onclick = () => { if (!noNet()) dupPanel(); };
@@ -5153,6 +5178,7 @@ function start0(list, site){
   BOOKS = ALL.filter(b => b.st !== 'Want to read');
   TAB = 'read'; sortKey = 'date'; sortDir = -1; setSorts();
   for (const k of ['title', 'name', 'look', 'font', 'bfont', 'rating']) if (site[k]) SITE[k] = site[k];
+  if (site.id) SITE.name = site.name || '';
   SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; SITE.shelves = site.shelves || ''; SITE.goal = site.goal || ''; SITE.tastes = site.tastes || ''; SITE.fmts = site.fmts || ''; MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
   RECS = null; RECP = null; RECDONE = false; RECG++; CLUBP = null; CS.run = null; CS.cache = null;
   if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!BFONTS[SITE.bfont]) SITE.bfont = 'clean'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
@@ -5444,7 +5470,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '66', VJSON = 'version.json';
+const BUILD = '67', VJSON = 'version.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -5793,9 +5819,9 @@ window.Shelf = { start,
 if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true });
 }
 </script>
-<script src="js/import.js?v=66"></script>
-<script src="js/data.js?v=66"></script>
-<script src="js/games.js?v=66"></script>
-<script src="js/setup.js?v=66"></script>
+<script src="js/import.js?v=67"></script>
+<script src="js/data.js?v=67"></script>
+<script src="js/games.js?v=67"></script>
+<script src="js/setup.js?v=67"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e5af678512714de0b1ae74ef3b829fc7"}'></script>
 </body></html>
