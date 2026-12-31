@@ -1969,9 +1969,9 @@ function lkMark(s, bad){
   store.set('sl_lkup', LK); if (was !== lkDown(s)) lkNote();
 }
 const getJ = u => lkSrc(u) === 'gb' ? gbGet(u) : getJ0(u);
-const getJ0 = u => {
+const getJ0 = (u, force) => {
   const s = lkSrc(u);
-  if (s && lkDown(s)) { if (Date.now() - LK[s].try < 6e4) return Promise.reject('down'); LK[s].try = Date.now(); }
+  if (s && !force && lkDown(s)) { if (Date.now() - LK[s].try < 6e4) return Promise.reject('down'); LK[s].try = Date.now(); }
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 15000);
   return fetch(u, { signal: ac.signal }).then(r => { clearTimeout(tm); if (s) lkMark(s, !(r.ok || r.status === 404 || r.status === 400));
       return r.ok ? r.json() : Promise.reject(r.status); },
@@ -2034,6 +2034,18 @@ const gbSlim1 = v => { const i = v.volumeInfo || {}, o = {}; GBF.forEach(f => { 
 const gbSlim = j => j && j.items ? { items: j.items.map(gbSlim1) } : j && j.volumeInfo ? gbSlim1(j) : j;
 function gbKeep(){ clearTimeout(GBCT); GBCT = setTimeout(() => { const c = gbCache(), ks = Object.keys(c).sort((x, y) => c[y].at - c[x].at); let size = 0;
   ks.forEach((k, i) => { size += JSON.stringify(c[k]).length; if (i >= 400 || size > 1e6 || Date.now() - c[k].at > 14 * 864e5) delete c[k]; }); store.set('sl_gbc', c); }, 2000); }
+/* A search the owner typed (Add a book, Fix cover): asks Google even when the background lookups have used up their share or were told to wait */
+function gbFind(u){
+  const key = u.replace(/[?&]key=[^&]*/, ''), hit = gbCache()[key];
+  if (hit && Date.now() - hit.at < 14 * 864e5) return Promise.resolve(hit.j);
+  const n = store.get('sl_gbu', {}); if (n.d !== gbDay()) { n.d = gbDay(); n.n = 0; }
+  if (n.n >= 150) return Promise.reject(429);
+  n.n++; store.set('sl_gbu', n);
+  return getJ0(u, true).catch(er => er === 'timeout' || er === 400 || er === 404 ? Promise.reject(er) : new Promise(r => setTimeout(r, 1200)).then(() => getJ0(u, true)))
+    .then(j => { gbCache()[key] = { at: Date.now(), j: gbSlim(j) }; gbKeep(); return j; });
+}
+/* Open Library's answer, but once Google has results it only gets 5 more seconds */
+const olSoon = (ol, gb) => Promise.race([ol, gb.then(B => B && B.length ? new Promise(r => setTimeout(() => r(null), 5000)) : ol)]);
 function gbGet(u){
   const key = u.replace(/[?&]key=[^&]*/, ''), c = gbCache(), hit = c[key];
   if (hit && Date.now() - hit.at < 14 * 864e5) return Promise.resolve(hit.j);
@@ -2408,9 +2420,9 @@ function fix(b, q){
     const ol = getJ('https://openlibrary.org/search.json?limit=10&fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median,subject,subject_places,first_sentence,edition_count&q=' + encodeURIComponent(qq))
       .then(j => (j.docs || []).filter(d => d.key).map(d => ({ src: 'ol', t: d.title, a: (d.author_name || []).slice(0, 2).join(', '), y: d.first_publish_year, n: d.edition_count,
         img: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-S.jpg' : '', e: { c: d.cover_i || 0, k: d.key, y: d.first_publish_year || 0, p: d.number_of_pages_median || 0, s: (d.subject || []).slice(0, 8), pl: (d.subject_places || []).slice(0, 6), fs: (d.first_sentence || [])[0] || '' } }))).catch(() => null);
-    const gb = getJ('https://www.googleapis.com/books/v1/volumes?maxResults=8&key=' + GBKEY + '&q=' + encodeURIComponent(qq))
+    const gb = gbFind('https://www.googleapis.com/books/v1/volumes?maxResults=8&key=' + GBKEY + '&q=' + encodeURIComponent(qq))
       .then(j => (j.items || []).map(v => { const e = gbEntry(v); return { src: 'gb', t: e.t, a: e.a, y: e.y, img: e.img, e }; })).catch(() => null);
-    Promise.all([ol, gb]).then(([A, B]) => {
+    Promise.all([olSoon(ol, gb), gb]).then(([A, B]) => {
       FIXDOCS = (A || []).concat(B || []);
       let i = 0, out = '';
       if (A && A.length) out += '<div class="h3">Open Library</div>' + A.map(d => card(d, i++)).join('');
@@ -3445,9 +3457,9 @@ function addFind(){
   $('plusf').onsubmit = e => { e.preventDefault(); const qq = $('plusq').value.trim(); if (!qq) return; ADD.q = qq; if (!ADD.live) $('plusq').blur(); ADD.live = 0;
     $('plusres').innerHTML = '<div class="skels" aria-label="Searching…">' + '<div class="skel"><i></i><span><b></b><b></b></span></div>'.repeat(4) + '</div>'; const seq = ADD.seq = (ADD.seq || 0) + 1;
     const ol = olDocs('limit=10&q=' + encodeURIComponent(qq)).then(ds => ds.filter(d => d.key).map(d => { const s = sugOf(d); return { ...s, img: s.c ? 'https://covers.openlibrary.org/b/id/' + s.c + '-S.jpg' : '' }; })).catch(() => null);
-    const gb = getJ('https://www.googleapis.com/books/v1/volumes?maxResults=6&key=' + GBKEY + '&q=' + encodeURIComponent(qq))
+    const gb = gbFind('https://www.googleapis.com/books/v1/volumes?maxResults=6&key=' + GBKEY + '&q=' + encodeURIComponent(qq))
       .then(j => (j.items || []).map(v => { const e = gbEntry(v); return { t: e.t, a: e.a, y: e.y, p: e.p, k: e.k, img: e.img, subj: e.s, desc: e.desc, c: 0 }; })).catch(() => null);
-    Promise.all([ol, gb]).then(([A, B]) => { if (seq !== ADD.seq) return; ADDDOCS = (A || []).concat(B || []); let i = 0, out = '';
+    Promise.all([olSoon(ol, gb), gb]).then(([A, B]) => { if (seq !== ADD.seq) return; ADDDOCS = (A || []).concat(B || []); let i = 0, out = '';
       if (A && A.length) out += '<div class="h3">Open Library</div>' + A.map(d => card(d, i++)).join('');
       if (B && B.length) out += '<div class="h3">Google Books</div>' + B.map(d => card(d, i++)).join('');
       if (out && (A === null || B === null)) out = '<p class="small">' + (A === null ? 'Open Library' : 'Google Books') + ' didn’t answer, so only ' + (A === null ? 'Google Books' : 'Open Library') + ' results show.</p>' + out;
@@ -5808,7 +5820,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; SITE.priv = !!site.priv; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b2'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -6082,7 +6094,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '67-t80', VJSON = 'version-b.json';
+const BUILD = '67-t81', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -6567,5 +6579,5 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
 </script>
 <script src="js/setup-b.js?v=64-t76"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e5af678512714de0b1ae74ef3b829fc7"}'></script>
-<div id="bmark" aria-hidden="true">B · v67.b1</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
+<div id="bmark" aria-hidden="true">B · v67.b2</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
 </body></html>
