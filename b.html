@@ -3452,8 +3452,8 @@ function addFind(){
     + '<p class="small plushandl"><button class="link" id="plushand">Can’t find it? Add it by hand</button></p>';
   dTop(); if (innerWidth > 700 || !ADD.res) setTimeout(() => $('plusq') && $('plusq').focus(), 30);
   const card = (d, i) => { const on = onShelf(d.t, d.a);
-    return '<button class="fixit" data-i="' + i + '"' + (on ? ' disabled style="opacity:.55;cursor:default"' : '') + '>' + (d.img ? '<img src="' + esc(d.img) + '" alt="" loading="lazy">' : '<span class="nocov">No cover</span>')
-      + '<span><b>' + esc(d.t) + '</b><br>' + esc(d.a) + (d.y ? ' · ' + d.y : '') + (on ? '<br><small>' + (on.st === 'Want to read' ? 'Already on your TBR' : on.st === 'Reading' ? 'You’re reading this' : on.st === 'DNF' ? 'On your shelf (didn’t finish)' : 'Already on your shelf') + '</small>' : '') + '</span></button>'; };
+    return '<button class="fixit" data-i="' + i + '"' + (on && on.st !== 'Want to read' ? ' disabled style="opacity:.55;cursor:default"' : '') + '>' + (d.img ? '<img src="' + esc(d.img) + '" alt="" loading="lazy">' : '<span class="nocov">No cover</span>')
+      + '<span><b>' + esc(d.t) + '</b><br>' + esc(d.a) + (d.y ? ' · ' + d.y : '') + (on ? '<br><small>' + (on.st === 'Want to read' ? 'On your TBR' : on.st === 'Reading' ? 'You’re reading this' : on.st === 'DNF' ? 'On your shelf (didn’t finish)' : 'Already on your shelf') + '</small>' : '') + '</span></button>'; };
   $('plusf').onsubmit = e => { e.preventDefault(); const qq = $('plusq').value.trim(); if (!qq) return; ADD.q = qq; if (!ADD.live) $('plusq').blur(); ADD.live = 0;
     $('plusres').innerHTML = '<div class="skels" aria-label="Searching…">' + '<div class="skel"><i></i><span><b></b><b></b></span></div>'.repeat(4) + '</div>'; const seq = ADD.seq = (ADD.seq || 0) + 1;
     const ol = olDocs('limit=10&q=' + encodeURIComponent(qq)).then(ds => ds.filter(d => d.key).map(d => { const s = sugOf(d); return { ...s, img: s.c ? 'https://covers.openlibrary.org/b/id/' + s.c + '-S.jpg' : '' }; })).catch(() => null);
@@ -3466,7 +3466,7 @@ function addFind(){
       ADD.res = out || '<p class="small">' + (A === null && B === null ? 'Book lookups are down right now. You can still add it by hand.' : 'Nothing found. Try fewer words, or add it by hand.') + '</p>';
       if ($('plusres')) $('plusres').innerHTML = ADD.res; }); };
   $('plusres').onclick = e => { const btn = e.target.closest('.fixit'); if (!btn || btn.disabled) return; const d = ADDDOCS[btn.dataset.i]; if (!d) return;
-    ADD.d = { ...d, img: d.c ? '' : d.img }; ADD.from = 'find'; addWhere(); };
+    const on = onShelf(d.t, d.a), mv = on && on.st === 'Want to read' ? on : null; ADD.d = mv ? { ...mv } : { ...d, img: d.c ? '' : d.img }; ADD.mv = mv; ADD.from = 'find'; addWhere(); };
   $('plushand').onclick = addHand;
   let lt = 0; $('plusq').oninput = () => { clearTimeout(lt); const v = $('plusq').value.trim(); if (v.length < 3) return;
     lt = setTimeout(() => { if (!$('plusq') || $('plusq').value.trim() !== v || v === ADD.q) return; ADD.live = 1; $('plusf').requestSubmit(); }, 550); };
@@ -3488,28 +3488,28 @@ function addHand(){
     if (!v.t) { $('hErr').textContent = 'Type the title.'; $('hT').focus(); return; }
     if (v.img && !/^https:\/\//.test(v.img)) { $('hErr').textContent = 'The cover link must start with https://'; return; }
     const on = onShelf(v.t, v.a); if (on && !$('hNext').dataset.sure) { $('hErr').textContent = '“' + on.t + '” is already on your ' + (on.st === 'Want to read' ? 'TBR' : 'shelf') + '. Tap Next again to add it anyway.'; $('hNext').dataset.sure = 1; return; }
-    ADD.d = { ...v, k: v.img ? 'own' : '', c: 0 }; ADD.from = 'hand'; addWhere(); };
+    ADD.d = { ...v, k: v.img ? 'own' : '', c: 0 }; ADD.mv = null; ADD.from = 'hand'; addWhere(); };
 }
 const addCovHtml = d => d.img ? '<img src="' + esc(d.img) + '" alt="">' : d.c ? '<img src="https://covers.openlibrary.org/b/id/' + d.c + '-M.jpg" alt="">' : '<div class="blank" style="background:linear-gradient(160deg,#D9CBB5,#9c8f7c)"><b>' + esc(d.t) + '</b><i>' + esc(d.a) + '</i></div>';
 const addHead = d => '<div class="plusbook"><div class="cov">' + addCovHtml(d) + '</div><div><b>' + esc(d.t) + '</b>' + (d.a ? '<span>' + esc(d.a) + '</span>' : '') + (d.s ? '<span class="small">' + esc(d.s) + (d.n ? ' #' + esc(d.n) : '') + '</span>' : '') + (d.y ? '<span class="small">' + d.y + '</span>' : '') + '</div></div>';
 const WIC = { Read: '<svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg>', Reading: '<svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13"/></svg>',
   'Want to read': '<svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg>', DNF: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>' };
 function addWhere(){
-  ADD.step = 'where'; const d = ADD.d;
+  ADD.step = 'where'; const d = ADD.d, mv = ADD.mv;
   $('dtitle').textContent = 'Where does it go?';
   $('dbody').innerHTML = '<p class="plusback"><button class="link" id="plusback">← Back</button></p>' + addHead(d)
-    + '<div class="where">' + [['Read', 'Read', 'I’ve finished it'], ['Reading', 'Reading', 'I’m reading it now'], ['Want to read', 'TBR', 'I want to read it'], ['DNF', 'Didn’t finish', 'I gave up on it']]
-      .map(([st, l, sub]) => '<button class="wbtn" data-where="' + st + '"><i class="wic" aria-hidden="true">' + WIC[st] + '</i><b>' + l + '</b><span>' + sub + '</span></button>').join('') + '</div><p id="wErr" class="small" role="alert"></p>';
+    + (mv ? '<p class="small" style="margin:0 0 12px">It’s on your TBR now. Picking a list moves it there.</p>' : '') + '<div class="where">' + [['Read', 'Read', 'I’ve finished it'], ['Reading', 'Reading', 'I’m reading it now'], ['Want to read', 'TBR', 'I want to read it'], ['DNF', 'Didn’t finish', 'I gave up on it']]
+      .filter(x => !mv || x[0] !== 'Want to read').map(([st, l, sub]) => '<button class="wbtn" data-where="' + st + '"><i class="wic" aria-hidden="true">' + WIC[st] + '</i><b>' + l + '</b><span>' + sub + '</span></button>').join('') + '</div><p id="wErr" class="small" role="alert"></p>';
   dTop();
   $('plusback').onclick = () => ADD.from === 'sug' ? (ADD.pre.info ? recInfo(ADD.pre.sug, ADD.pre.info.back) : hide()) : ADD.from === 'hand' ? addHand() : addFind();
   $('dbody').querySelector('.where').onclick = async e => { const b = e.target.closest('[data-where]'); if (!b) return; const st = b.dataset.where;
     if (st === 'Read' || st === 'DNF') { addRead(st === 'DNF'); return; }
-    if (noNet()) return; const all = $('dbody').querySelectorAll('.wbtn'); all.forEach(x => x.disabled = true); b.querySelector('span').textContent = 'Adding…';
-    try { const [nb] = await addBook([d], st); addDone(nb, st); }
-    catch (er) { all.forEach(x => x.disabled = false); b.querySelector('span').textContent = 'Try again'; $('wErr').textContent = 'Couldn’t add it: ' + er.message; } };
+    if (noNet()) return; const all = $('dbody').querySelectorAll('.wbtn'); all.forEach(x => x.disabled = true); b.querySelector('span').textContent = mv ? 'Moving…' : 'Adding…';
+    try { if (mv) { await setStatus(mv, { st }); addDone(mv, st); } else { const [nb] = await addBook([d], st); addDone(nb, st); } }
+    catch (er) { all.forEach(x => x.disabled = false); b.querySelector('span').textContent = 'Try again'; $('wErr').textContent = 'Couldn’t ' + (mv ? 'move' : 'add') + ' it: ' + er.message; } };
 }
 function addRead(dnf){
-  ADD.step = 'read'; const d = ADD.d;
+  ADD.step = 'read'; const d = ADD.d, mv = ADD.mv, go = mv ? 'Move it' : 'Add it';
   $('dtitle').textContent = dnf ? 'Didn’t finish' : 'You read it';
   $('dbody').innerHTML = '<p class="plusback"><button class="link" id="plusback">← Back</button></p>' + addHead(d)
     + (dnf ? '' : '<div class="h3">Your rating <small class="hint">optional</small></div>' + rateIn('pv', null))
@@ -3517,27 +3517,29 @@ function addRead(dnf){
     + '<small><button type="button" class="link" id="avnone">No date</button> · leave it blank if you don’t remember</small></div>'
     + '<div class="h3">Review &amp; notes <small class="hint">optional</small></div>' + rnBox('avv', '', 1)
     + (dnf ? '' : '<label class="tick"><input type="checkbox" id="avf"><span>★ A favorite</span></label>')
-    + '<p id="avErr" class="small" role="alert"></p><button class="pill hot sharebig" id="avgo">Add it</button>';
+    + '<p id="avErr" class="small" role="alert"></p><button class="pill hot sharebig" id="avgo">' + go + '</button>';
   dTop();
   bindReadFields('pv'); if (!dnf) bindRateIn('pv'); bindTagSug('avv', d);
   $('avnone').onclick = () => { $('pvd').value = ''; $('pvy').value = ''; };
   $('plusback').onclick = addWhere;
   $('avgo').onclick = async () => {
     if (noNet()) return; const er0 = readErr('pv'); if (er0) { $('avErr').textContent = er0; return; } const rv = dnf ? null : rateRead('pv').r;
-    const text = $('avv').value.trim(), where = $('avv').dataset.priv === '1' ? 'priv' : 'pub', btn = $('avgo'); btn.disabled = true; btn.textContent = 'Adding…'; $('avErr').textContent = '';
+    const text = $('avv').value.trim(), where = $('avv').dataset.priv === '1' ? 'priv' : 'pub', btn = $('avgo'); btn.disabled = true; btn.textContent = mv ? 'Moving…' : 'Adding…'; $('avErr').textContent = '';
     let nb;
-    try { [nb] = await addBook([d], 'Read', { d: readDate('pv'), r: dnf ? 0 : rv, dnf, v: where === 'pub' ? text : '', f: !dnf && $('avf').checked }); }
-    catch (er) { btn.disabled = false; btn.textContent = 'Add it'; $('avErr').textContent = 'Couldn’t add it: ' + er.message; return; }
+    const pub = where === 'pub' ? text : '';
+    try { if (mv) { await setStatus(mv, { st: dnf ? 'DNF' : 'Read', d: readDate('pv'), r: dnf ? 0 : rv, f: !dnf && $('avf').checked, v: pub ? (mv.v ? mv.v + '\n\n' : '') + pub : '' }); nb = mv; }
+      else [nb] = await addBook([d], 'Read', { d: readDate('pv'), r: dnf ? 0 : rv, dnf, v: where === 'pub' ? text : '', f: !dnf && $('avf').checked }); }
+    catch (er) { btn.disabled = false; btn.textContent = go; $('avErr').textContent = 'Couldn’t ' + (mv ? 'move' : 'add') + ' it: ' + er.message; return; }
     let warn = '';
-    if (text && where === 'priv') { btn.textContent = 'Saving your note…'; try { await noteWrite(nb, text); render(); } catch (er) { warn = 'The book was added, but your private note couldn’t be saved: ' + er.message + ' Open the book to try again.'; } }
+    if (text && where === 'priv') { btn.textContent = 'Saving your note…'; try { await (mv ? noteAdd : noteWrite)(nb, text); render(); } catch (er) { warn = 'The book was ' + (mv ? 'moved' : 'added') + ', but your private note couldn’t be saved: ' + er.message + ' Open the book to try again.'; } }
     addDone(nb, dnf ? 'DNF' : 'Read', warn);
   };
 }
 function addDone(b, st, warn){
   ADD.step = 'done'; ADD.last = b; ADD.res = ''; ADD.q = ''; ADD.hand = null;
-  if (!warn) { toast('Added “' + b.t + '” to ' + (st === 'DNF' ? 'Read (didn’t finish)' : LISTNAME[st] === 'TBR' ? 'your TBR' : LISTNAME[st])); if (ADD.from === 'sug') sugDone(b); else addFinish(b); return; }
-  $('dtitle').textContent = 'Added ✓';
-  $('dbody').innerHTML = addHead(b) + '<p class="ok plusok"><b>Added ✓</b> “' + esc(b.t) + '” is on your ' + (st === 'DNF' ? 'Read list as didn’t finish' : LISTNAME[st] === 'TBR' ? 'TBR' : LISTNAME[st] + ' list') + '.</p>'
+  if (!warn) { toast((ADD.mv ? 'Moved “' : 'Added “') + b.t + '” to ' + (st === 'DNF' ? 'Read (didn’t finish)' : LISTNAME[st] === 'TBR' ? 'your TBR' : LISTNAME[st])); if (ADD.from === 'sug') sugDone(b); else addFinish(b); return; }
+  $('dtitle').textContent = ADD.mv ? 'Moved ✓' : 'Added ✓';
+  $('dbody').innerHTML = addHead(b) + '<p class="ok plusok"><b>' + (ADD.mv ? 'Moved' : 'Added') + ' ✓</b> “' + esc(b.t) + '” is on your ' + (st === 'DNF' ? 'Read list as didn’t finish' : LISTNAME[st] === 'TBR' ? 'TBR' : LISTNAME[st] + ' list') + '.</p>'
     + (warn ? '<p class="err">' + esc(warn) + '</p>' : '')
     + '<div class="acts plusacts"><button class="pill hot sharebig" id="plusmore">Add another</button><button class="pill sharebig" id="plusdone">Done</button></div>';
   dTop();
@@ -5558,7 +5560,7 @@ function look(){
     ['Where are my books kept?', 'In a Google Sheet in your own Google Drive, made when you set up your shelf. Tap “Open my Google Sheet” above to open it. Edit it any time: fix a date, change a rating, add a row. Your site shows the change next time it loads.'],
     ['Can people see my spreadsheet?', 'Your site reads the sheet through Google’s “anyone with the link can view” setting, so anyone who has the sheet’s own address could view it. Nobody can edit it but you. Keep anything private out of it.'],
     ['What can Shelf Life see in my Google Drive?', 'Only the files it made for you. Google’s permission screen calls this “only the specific Google Drive files you use with this app.” It can’t see or change anything else.'],
-    ['How do I add a book?', 'Tap “+ Add a book” in the corner and search for it (or add it by hand). Tap the book, then where it goes: Read, Reading, TBR or Didn’t finish. For Read you can add a rating, the date and a review or private note. You can also tap “+ Add” on anything in Recs.'],
+    ['How do I add a book?', 'Tap “+ Add a book” in the corner and search for it (or add it by hand). Tap the book, then where it goes: Read, Reading, TBR or Didn’t finish. For Read you can add a rating, the date and a review or private note. You can also tap “+ Add” on anything in Recs. If the book is already on your TBR, pick it the same way and it moves from there.'],
     ['What’s on the Recs tab?', 'New books picked for you: coming soon from authors you’ve read, picks from the book clubs you choose (Settings → Book clubs), then recommendations from the authors and subjects you rate highest and the current bestseller lists. Tap Skip to hide one for 6 months, a year or for good.'],
     ['How do I switch lists on my phone?', 'Tap ☰ at the top left, tap the tab on the left edge, or swipe in from the left edge. The side menu lists Read, Reading, TBR and Recs, plus Stats, Games, List mode, Share and Settings. Swipe it back or tap outside to close it. On a computer, the lists are tabs next to the search box.'],
     ['Can I make the covers bigger or smaller?', 'Yes. Settings → Cover size. Phones pick 2, 3 or 4 covers across; computers pick Small, Medium or Large. It’s saved on each device, so your phone and computer can be different.'],
@@ -5820,7 +5822,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; SITE.priv = !!site.priv; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b2'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b3'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -6094,7 +6096,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '67-t81', VJSON = 'version-b.json';
+const BUILD = '67-t82', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -6579,5 +6581,5 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
 </script>
 <script src="js/setup-b.js?v=64-t76"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e5af678512714de0b1ae74ef3b829fc7"}'></script>
-<div id="bmark" aria-hidden="true">B · v67.b2</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
+<div id="bmark" aria-hidden="true">B · v67.b3</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
 </body></html>
