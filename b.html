@@ -484,7 +484,7 @@ body.has-fab .toast{bottom:86px}
   body.cp-2 #grid .blank b{font-size:16px;-webkit-line-clamp:7}body.cp-2 #grid .blank i{font-size:13px}body.cp-2 #grid .blank{padding:14px 12px 12px 16px}body.cp-2 #grid .rib{font-size:10px;top:8px;right:-30px}
   body.cp-2 .plustile .cov,body.cp-3 .plustile .cov{font-size:14px}
 }
-.opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}.opts.eshelf{grid-template-columns:repeat(4,minmax(0,1fr))}@media (max-width:560px){.opts.eshelf{grid-template-columns:repeat(2,minmax(0,1fr))}}#eread.nofin .norate{display:none}html.inkb #dov .dacts[hidden]{display:none}@media (max-width:700px){html.inkb #dov .dacts #finbtn,html.inkb #dov .dacts #dnfbtn{flex:1 1 calc(50% - 5px)}}
 .dnote{margin:0 0 6px}.dcopy.best p{padding-right:92px}.opts.eshelf{margin-bottom:8px}.eshelf .opt{min-height:0;padding:10px}.eshnote{margin:0 0 6px}#eread[hidden]{display:none}
 .tile.flash .cov{animation:flash 2.4s ease-out}tr.flash td{animation:flashrow 2.4s ease-out}
 @keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--brass),0 0 30px var(--brass)}100%{box-shadow:0 10px 22px rgba(0,0,0,.5)}}
@@ -1750,19 +1750,19 @@ function editNoteHtml(b){
 async function noteAdd(b, text){ if (NST !== 'ok') await notesLoad(true); const old = noteOf(b); await noteWrite(b, old ? old + '\n\n' + text : text); }
 function editBook(b, focus){
   EDIT = b; OPEN = b;
-  const isRead = b.st === 'Read' || b.st === 'DNF', dnf = b.st === 'DNF', cur = isRead ? 'Read' : b.st, opt = ' <small style="display:inline;margin:0">(optional)</small>';
+  const isRead = b.st === 'Read' || b.st === 'DNF', dnf = b.st === 'DNF', cur = b.st, opt = ' <small style="display:inline;margin:0">(optional)</small>';
   const fld = (id, lab, val, extra) => '<label class="fld">' + lab + '<input id="' + id + '" value="' + esc(val === undefined || val === null || val === 0 ? '' : val) + '"' + (extra || '') + '></label>';
   $('dtitle').textContent = 'Edit book';
   $('dbody').innerHTML = '<p class="plusback"><button class="link" id="edback">← Back to the book</button></p><div class="editf">'
     + fld('eT', 'Title', b.t, ' maxlength="200"') + fld('eA', 'Author', b.a, ' maxlength="120"')
     + '<div class="rf">' + fld('eS', 'Series' + opt, b.s, ' maxlength="120"') + fld('eN', 'Number in it' + opt, b.n, ' inputmode="decimal" maxlength="8"') + '</div>'
-    + '<div class="h3">Shelf</div><div class="opts three eshelf" id="eshelf" role="radiogroup" aria-label="Shelf" data-st="' + cur + '">'
-    + [['Read', 'Read', 'Finished it'], ['Reading', 'Reading', 'Reading it now'], ['Want to read', 'To Be Read', 'Want to read it']].map(([st, l, sub]) => '<button type="button" class="opt' + (st === cur ? ' on' : '') + '" role="radio" aria-checked="' + (st === cur) + '" data-shelf="' + st + '"><b>' + l + '</b><span>' + sub + '</span></button>').join('')
+    + '<div class="h3">Shelf</div><div class="opts eshelf" id="eshelf" role="radiogroup" aria-label="Shelf" data-st="' + cur + '">'
+    + [['Read', 'Read', 'Finished it'], ['Reading', 'Reading', 'Reading it now'], ['Want to read', 'To Be Read', 'Want to read it'], ['DNF', 'Didn’t finish', 'Gave up on it']].map(([st, l, sub]) => '<button type="button" class="opt' + (st === cur ? ' on' : '') + '" role="radio" aria-checked="' + (st === cur) + '" data-shelf="' + st + '"><b>' + l + '</b><span>' + sub + '</span></button>').join('')
     + '</div><p class="small eshnote" id="eshnote" hidden></p>'
-    + '<div id="eread"' + (isRead ? '' : ' hidden') + '><div class="h3">Your rating</div>' + rateIn('e', dnf || !isRead ? null : score(b))
-      + '<div class="fld when" style="margin-top:12px">Date read<div class="dwhen"><input type="date" id="ed" max="' + today() + '" value="' + (isRead && fullDate(b.d) ? b.d : '') + '" aria-label="Date read"><span>or</span><input class="yr" id="ey" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Just the year" value="' + (isRead && b.d && b.d.length === 4 ? b.d : '') + '"></div><small>Leave both blank if you don’t remember.</small></div>'
-      + '<label class="tick"><input type="checkbox" id="ex"' + (dnf ? ' checked' : '') + '><span>I didn’t finish it (DNF)</span></label>'
-      + '<label class="tick"><input type="checkbox" id="ef"' + (b.f && isRead ? ' checked' : '') + '><span>★ A favorite</span></label></div>'
+    + '<div id="eread"' + (dnf ? ' class="nofin"' : '') + (isRead ? '' : ' hidden') + '><div class="norate"><div class="h3">Your rating</div>' + rateIn('e', dnf || !isRead ? null : score(b)) + '</div>'
+      + '<div class="fld when" style="margin-top:12px"><span id="edlab">' + (dnf ? 'Date you stopped' : 'Date read') + '</span><div class="dwhen"><input type="date" id="ed" max="' + today() + '" value="' + (isRead && fullDate(b.d) ? b.d : '') + '" aria-label="Date read"><span>or</span><input class="yr" id="ey" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Just the year" value="' + (isRead && b.d && b.d.length === 4 ? b.d : '') + '"></div><small>Leave both blank if you don’t remember.</small></div>'
+      + '<input type="checkbox" id="ex" hidden' + (dnf ? ' checked' : '') + '>'
+      + '<label class="tick norate"><input type="checkbox" id="ef"' + (b.f && isRead ? ' checked' : '') + '><span>★ A favorite</span></label></div>'
     + '<div class="h3">Review &amp; notes</div>' + editNoteHtml(b)
     + '<div class="h3">Book details</div><div class="rf">' + fld('eP', 'Pages', b.p, ' inputmode="numeric" maxlength="6"') + fld('eY', 'Year published', b.y, ' inputmode="numeric" maxlength="4"') + '</div>'
     + fld('eI', 'ISBN' + opt, b.isbn, ' inputmode="numeric" maxlength="17"')
@@ -1772,18 +1772,22 @@ function editBook(b, focus){
   bindReadFields('e'); bindRateIn('e');
   $('eshelf').onclick = e => { const o = e.target.closest('[data-shelf]'); if (!o) return; const st = o.dataset.shelf; $('eshelf').dataset.st = st;
     $('eshelf').querySelectorAll('.opt').forEach(x => { const on = x === o; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); });
-    $('eread').hidden = st !== 'Read';
-    if (st === 'Read' && !isRead && !$('ed').value && !$('ey').value) { $('ed').value = today(); const s0 = $('ed').closest('.fld').querySelector('small'); if (s0) s0.textContent = 'Today’s date is filled in. Change it, or clear it if you don’t remember.'; }
-    const lose = isRead && st !== 'Read' && (b.d || score(b) || b.st === 'DNF' || b.f), n = $('eshnote');
+    const on = st === 'Read' || st === 'DNF', dn = st === 'DNF';
+    $('eread').hidden = !on; $('eread').classList.toggle('nofin', dn); $('edlab').textContent = dn ? 'Date you stopped' : 'Date read'; $('ed').setAttribute('aria-label', dn ? 'Date you stopped' : 'Date read');
+    if ($('ex').checked !== dn) { $('ex').checked = dn; $('ex').dispatchEvent(new Event('change')); }
+    if (on && !isRead && !$('ed').value && !$('ey').value) { $('ed').value = today(); const s0 = $('ed').closest('.fld').querySelector('small'); if (s0) s0.textContent = 'Today’s date is filled in. Change it, or clear it if you don’t remember.'; }
+    const lose = isRead && !on && (b.d || score(b) || b.st === 'DNF' || b.f), n = $('eshnote');
     const L = ['date read', ...(score(b) ? ['rating'] : []), ...(b.f ? ['favorite'] : []), ...(b.st === 'DNF' ? ['“didn’t finish”'] : [])];
     n.textContent = lose ? 'Moving it off Read clears its ' + (L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0]) + '. Your review and notes stay.' : '';
-    n.hidden = !lose; };
+    const gone = [...(!dnf && b.r ? ['rating'] : []), ...(b.f ? ['favorite'] : [])], ld = isRead && dn && gone.length;
+    if (ld) n.textContent = 'Marking it didn’t finish clears its ' + gone.join(' and ') + '. Your review and notes stay.';
+    n.hidden = !lose && !ld; };
   bindRn(b);
   const f = focus && $(focus); if (f) setTimeout(() => { f.focus(); if (f.setSelectionRange) f.setSelectionRange(f.value.length, f.value.length); f.scrollIntoView({ block: 'center' }); }, 40);
 }
 async function editSave(b){
   if (noNet()) return;
-  const btn = $('esave'), err = m => { $('eErr').textContent = m; }, wasRead = b.st === 'Read' || b.st === 'DNF', pick = $('eshelf').dataset.st, isRead = pick === 'Read';
+  const btn = $('esave'), err = m => { $('eErr').textContent = m; }, wasRead = b.st === 'Read' || b.st === 'DNF', pick = $('eshelf').dataset.st, isRead = pick === 'Read' || pick === 'DNF';
   const RN = rnRead($('enote')), loaded = $('enote').dataset.loaded === '1';
   const N = { t: $('eT').value.trim(), a: $('eA').value.trim(), s: $('eS').value.trim(), n: $('eN').value.trim(), v: isOwnedV(RN.pub) ? ownJoin(ownStrip(RN.pub), ownedFmtsV(RN.pub)) : isOwned(b) ? ownJoin(RN.pub, ownedFmtsV(b.v)) : RN.pub,
     p: $('eP').value.replace(/[^\d]/g, ''), y: $('eY').value.trim(), isbn: $('eI').value.replace(/[^0-9X]/gi, '').toUpperCase() };
@@ -1791,7 +1795,7 @@ async function editSave(b){
   if (N.y && (!/^\d{3,4}$/.test(N.y) || +N.y > new Date().getFullYear() + 2)) { err('Type the year published as four numbers, like 1999.'); return; }
   N.p = +N.p || 0; N.y = +N.y || 0;
   if (isRead) { const e0 = readErr('e'); if (e0) { err(e0); return; }
-    const dnf = $('ex').checked; N.d = readDate('e'); N.st = dnf ? 'DNF' : 'Read'; N.r = dnf ? 0 : rateRead('e').r; N.f = !dnf && $('ef').checked ? 1 : 0; }
+    const dnf = pick === 'DNF'; N.d = readDate('e'); N.st = dnf ? 'DNF' : 'Read'; N.r = dnf ? 0 : rateRead('e').r; N.f = !dnf && $('ef').checked ? 1 : 0; }
   else N.st = pick;
   const ups = [], put = (c, v) => ups.push({ cell: c + b.row, values: [v] }), gOf = st => st === 'DNF' ? 'Read' : st;
   if (gOf(N.st) !== gOf(b.st)) put('G', gOf(N.st));
@@ -1814,13 +1818,13 @@ async function editSave(b){
     if (ups.length) await D.saveCells(SITE.id, ups);
     const oldKey = key(b);
     b.t = N.t; b.a = N.a; ['s', 'n', 'v', 'isbn'].forEach(k => { if (N[k]) b[k] = N[k]; else delete b[k]; }); ['p', 'y'].forEach(k => { if (N[k]) b[k] = N[k]; else delete b[k]; });
-    const moved = gOf(N.st) !== gOf(b.st);
+    const moved = gOf(N.st) !== gOf(b.st), nowDnf = N.st === 'DNF' && b.st !== 'DNF';
     if (isRead) { b.d = N.d; b.st = N.st; if (N.st === 'DNF') b.r = 0; else if (N.r !== null && N.r !== undefined) b.r = N.r; else delete b.r; b.f = N.f; }
     else { if (wasRead) { b.d = ''; delete b.r; b.f = 0; } b.st = N.st; }
     if (key(b) !== oldKey && OL[oldKey]) { OL[key(b)] = OL[oldKey]; delete OL[oldKey]; olSave(); }
     let warn = '';
     if (noteDo) { try { await noteWrite(b, newNote); } catch (er) { warn = 'Your changes were saved, but the private note couldn’t be: ' + er.message; } }
-    EDIT = null; rebuild(); const msg = moved ? 'Saved. Moved to ' + ({ Read: 'Read', Reading: 'Reading', 'Want to read': 'To Be Read' })[gOf(N.st)] : 'Saved';
+    EDIT = null; rebuild(); const msg = nowDnf ? 'Saved. Marked didn’t finish' : moved ? 'Saved. Moved to ' + ({ Read: 'Read', Reading: 'Reading', 'Want to read': 'To Be Read' })[gOf(N.st)] : 'Saved';
     if (warn) { detail(b, true); toast(msg); $('dbody').insertAdjacentHTML('afterbegin', '<p class="err">' + esc(warn) + '</p>'); }
     else { hide(); toast(msg); }
   } catch (er) { btn.disabled = false; btn.textContent = 'Save changes'; err('Couldn’t save it: ' + er.message); }
@@ -2297,7 +2301,7 @@ function detail(b, refresh){
   if (b.y || o.y) facts.push('Published <b>' + (b.y || o.y) + '</b>');
   if (b.g) facts.push('Goodreads <b>' + b.g + '★</b>');
   const mine = SITE.mine && SITE.id, stat = [];
-  if (b.d) stat.push([dShort(b), 'Read']);
+  if (b.d) stat.push([dShort(b), b.st === 'DNF' ? 'Stopped' : 'Read']);
   if (w && b.added) stat.push([dFmt(b.added), 'Added']);
   if (b.p || o.p) stat.push([fmt(b.p || o.p), 'Pages']);
   if (b.y || o.y) stat.push([String(b.y || o.y), 'Published']);
@@ -2312,7 +2316,7 @@ function detail(b, refresh){
     + (stat.length ? '<div class="dstats">' + stat.map(x => '<div><b>' + esc(x[0]) + '</b><span>' + x[1] + '</span></div>').join('') + '</div>' : '')
     + ribbons(b);
   if (mine) h += '<div class="acts dacts" id="acts">'
-    + (w ? '<button class="pill hot" id="startbtn">Start reading</button>' : b.st === 'Reading' ? '<button class="pill hot" id="finbtn">I finished it</button>' : '')
+    + (w ? '<button class="pill hot" id="startbtn">Start reading</button>' : b.st === 'Reading' ? '<button class="pill hot" id="finbtn">I finished it</button><button class="pill" id="dnfbtn">Didn’t finish</button>' : '')
     + '<button class="pill" id="editbtn">Edit</button><button class="pill" id="sharebk">Share</button><button class="pill' + (isOwned(b) ? ' on' : '') + '" id="ownbtn">' + (isOwned(b) ? '✓ ' + esc(ownTxt(b)) : 'I own this book') + '</button>' + fsBtn(b) + '</div>' + (b.st === 'Reading' ? '<div id="finish"></div>' : '');
   h += '</div>';
   if (w){ const pr = predict(b); h += '<div class="why"><b style="color:' + color(pr.v) + '">Likely ' + rateText(pr.v) + (SITE.rating === 'thumbs' ? '' : ' / ' + rmax()) + ' for ' + (SITE.mine ? 'you' : esc(SITE.name || 'this reader')) + '</b><ul>' + pr.why.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'; }
@@ -3361,24 +3365,26 @@ function bindReadFields(pre){
 }
 /* Date read: 'YYYY-MM-DD', just 'YYYY', or '' (never quietly today) */
 const readDate = pre => { const d = $(pre + 'd').value, y = $(pre + 'y').value.trim(); return d || y; };
-const readErr = pre => { const y = $(pre + 'y').value.trim(), d = $(pre + 'd').value;
+const readErr = (pre, dnf) => { const y = $(pre + 'y').value.trim(), d = $(pre + 'd').value;
   if (y && (!/^\d{4}$/.test(y) || +y < 1000 || +y > new Date().getFullYear())) return 'Type the year as four numbers, like ' + (new Date().getFullYear() - 1) + '.';
-  if (d && d > today()) return 'The date finished can’t be in the future.';
-  if ($(pre + 'x') && $(pre + 'x').checked) return ''; return rateRead(pre).err || ''; };
+  if (d && d > today()) return 'The date can’t be in the future.';
+  if (dnf || $(pre + 'x') && $(pre + 'x').checked) return ''; return rateRead(pre).err || ''; };
 const readVals = pre => ({ d: readDate(pre), r: rateRead(pre).r, dnf: $(pre + 'x').checked, f: $(pre + 'f').checked });
-function finishForm(b){
+const dnfFields = pre => '<div class="fld when">Date you stopped <small style="display:inline;margin:0">(optional)</small><div class="dwhen"><input type="date" id="' + pre + 'd" max="' + today() + '" value="' + today() + '" aria-label="Date you stopped"><span>or</span><input class="yr" id="' + pre + 'y" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Just the year"></div></div>'
+  + '<p class="small" style="margin:8px 0 0">It goes on your Read shelf marked DNF, with no rating.</p>';
+function finishForm(b, dnf){
   $('acts').hidden = true;
-  $('finish').innerHTML = '<div class="finbox"><div class="h3" style="margin-top:0">Finished “' + esc(b.t) + '”</div>' + readFields('fn')
+  $('finish').innerHTML = '<div class="finbox"><div class="h3" style="margin-top:0">' + (dnf ? 'Didn’t finish' : 'Finished') + ' “' + esc(b.t) + '”</div>' + (dnf ? dnfFields('fn') : readFields('fn'))
     + '<div class="h3">Review &amp; notes <small class="hint">optional</small></div>' + rnBox('fnv', '', 1)
-    + '<p id="fnErr" class="small" role="alert"></p><div class="acts" style="margin-top:6px"><button class="pill hot" id="fnsave">Save as read</button><button class="pill" id="fncancel">Cancel</button></div></div>';
-  bindReadFields('fn'); bindRateIn('fn'); bindTagSug('fnv', b);
-  $('fnsave').onclick = async () => { if (noNet()) return; const er0 = readErr('fn'); if (er0) { $('fnErr').textContent = er0; return; } const v = readVals('fn'), btn = $('fnsave');
+    + '<p id="fnErr" class="small" role="alert"></p><div class="acts" style="margin-top:6px"><button class="pill hot" id="fnsave">' + (dnf ? 'Save as didn’t finish' : 'Save as read') + '</button><button class="pill" id="fncancel">Cancel</button></div></div>';
+  bindReadFields('fn'); if (!dnf) bindRateIn('fn'); bindTagSug('fnv', b);
+  $('fnsave').onclick = async () => { if (noNet()) return; const er0 = readErr('fn', dnf); if (er0) { $('fnErr').textContent = er0; return; } const v = dnf ? { d: readDate('fn'), dnf: true, f: false } : readVals('fn'), btn = $('fnsave');
     btn.disabled = true; btn.textContent = 'Saving…';
     const RN = rnRead($('finish'));
     try { await setStatus(b, { st: v.dnf ? 'DNF' : 'Read', d: v.d, r: v.r, f: v.f, v: RN.pub ? (b.v ? b.v + '\n\n' : '') + RN.pub : '' });
       let warn = ''; if (RN.priv) { try { await noteAdd(b, RN.priv); } catch (er) { warn = 'Moved to Read, but your private note couldn’t be saved: ' + er.message; } }
-      toast('“' + b.t + '” moved to Read'); detail(b, true); if (warn) $('dbody').insertAdjacentHTML('afterbegin', '<p class="err">' + esc(warn) + '</p>'); }
-    catch (er) { btn.disabled = false; btn.textContent = 'Save as read'; $('fnErr').textContent = 'Couldn’t save it: ' + er.message; } };
+      toast('“' + b.t + '” moved to Read' + (v.dnf ? ', marked didn’t finish' : '')); detail(b, true); if (warn) $('dbody').insertAdjacentHTML('afterbegin', '<p class="err">' + esc(warn) + '</p>'); }
+    catch (er) { btn.disabled = false; btn.textContent = dnf ? 'Save as didn’t finish' : 'Save as read'; $('fnErr').textContent = 'Couldn’t save it: ' + er.message; } };
   $('fncancel').onclick = () => { $('finish').innerHTML = ''; $('acts').hidden = false; };
   $('finish').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
@@ -5544,7 +5550,7 @@ function look(){
     ['What’s on the Recs tab?', 'New books picked for you: coming soon from authors you’ve read, picks from the book clubs you choose (Settings → Book clubs), then recommendations from the authors and subjects you rate highest and the current bestseller lists. Tap Skip to hide one for 6 months, a year or for good.'],
     ['How do I switch lists on my phone?', 'Tap ☰ at the top left, tap the tab on the left edge, or swipe in from the left edge. The side menu lists Read, Reading, TBR and Recs, plus Stats, Games, List mode, Share and Settings. Swipe it back or tap outside to close it. On a computer, the lists are tabs next to the search box.'],
     ['Can I make the covers bigger or smaller?', 'Yes. Settings → Cover size. Phones pick 2, 3 or 4 covers across; computers pick Small, Medium or Large. It’s saved on each device, so your phone and computer can be different.'],
-    ['How do I mark a book as started or finished?', 'Open a TBR book and tap “Start reading”: it moves to the Reading tab. When you’re done, open it and tap “I finished it”, then add the date (or just the year, or leave it blank) and your rating. It moves to Read.'],
+    ['How do I mark a book as started or finished?', 'Open a TBR book and tap “Start reading”: it moves to the Reading tab. When you’re done, open it and tap “I finished it”, then add the date (or just the year, or leave it blank) and your rating. It moves to Read. Gave up on it? Tap “Didn’t finish” instead.'],
     ['What is TBR?', 'Your want-to-read list, sorted by how much you’ll probably like each book. Shelf Life guesses from how you rated the same author, the same series, and books on similar subjects; open a book to see why. TBR means “to be read”.'],
     ['Can I bring in books from somewhere else later?', 'Yes. Settings → Import → “Import more books” takes a Goodreads, StoryGraph, Libby or spreadsheet file, or a pasted list. It adds the books you don’t have and fills in blanks on the ones you do. It never changes a rating, date or review you already have. If a book matches one you have but with a different date read, it asks what to do.'],
     ['How do I bring in my Libby history?', 'In Libby, tap Shelf, then Timeline, then Actions → Export Timeline, and save it as a spreadsheet (CSV) or Data (JSON). Then use “Import more books” → Libby. Libby only knows what you borrowed, not whether you finished, so you choose Read, Didn’t finish, TBR or Leave out for each book. The date is when the book went back to the library. You can pick more than one file at once: add a title’s Reading Journey export (its highlights and notes go into that book’s private note) or a tag export (each tag becomes a #hashtag on its books).'],
@@ -5572,7 +5578,7 @@ function look(){
     ['What if my Google Drive is full?', 'Google won’t allow a new copy, so that backup is skipped and the site tells you. Your old backups are kept (Shelf Life never deletes backups to make room), and it tries again the next day. A full Drive can also stop Google from saving changes to your spreadsheet, so it’s worth freeing up some space.'],
     ['Why did my backups stop?', 'If the site sees something that looks wrong with your spreadsheet, like a lot of books gone at once, it shows a warning and pauses automatic backups, so they don’t copy a broken sheet over your good ones. Tap “It’s fine” if you made the change yourself, and backups start again. If you didn’t, get your books back first (see “How do I get my books back from a backup?”). Backups also don’t run while you’re offline, on a saved copy of your shelf, or when they’re turned off in Settings.'],
     ['What does “Since your last visit” mean?', 'Each time you open your shelf, a small pop-up near the top says what changed. Shelf Life compares your spreadsheet with how it looked the last time you opened it on that phone or computer, and lists it: books added, changed, removed, or moved to another row (like after sorting the sheet). Changes you make on the site don’t count. If something looks wrong, like a lot of books gone at once, you get a warning with a link to your backups, and automatic backups wait until you say it’s fine, so they don’t copy a broken sheet.'],
-    ['What does DNF mean?', 'Did Not Finish. Type DNF in the rating column for a book you gave up on.'],
+    ['What does DNF mean?', 'Did Not Finish: a book you gave up on. Open a book you’re reading and tap “Didn’t finish”, or tap Edit on any book and pick “Didn’t finish” under Shelf. It sits on Read marked DNF, with no rating.'],
     ['Does it work without a signal?', 'Yes, once you’ve opened your shelf on that phone or computer. Shelf Life saves itself and the last shelf you looked at, so you can browse, search, see stats and play games offline. Covers you’ve already seen are saved too. Adding or fixing books needs a connection. Tip: put it on your home screen (Settings → Your shelf → Add to your home screen) and it opens like an app.'],
     ['How do I put Shelf Life on my home screen?', 'Open Settings → Your shelf → “Add to your home screen” on your phone: it shows the steps for that phone. On an iPhone: tap the Share button in Safari (a square with an arrow; on newer iPhones it may be inside the ••• menu), scroll down, tap “Add to Home Screen”, then Add. Pick “Add to Home Screen”, not “Add to Favorites”, which only makes a bookmark. The first time you open the icon, tap “Open my shelf” and sign in once. On Android: tap ⋮ in Chrome, then “Add to Home screen” or “Install app”.'],
     ['I skipped importing when I set up. How do I bring my books in now?', 'Open Settings → Import → “Import more books” and pick Goodreads, StoryGraph, Libby, another spreadsheet or a pasted list. The steps change to match your phone. If Goodreads only shows your export as a page of text on your phone, select all of it, copy it, and paste it into “Paste a list”: it’s read like the file, with your ratings and dates. A computer is the easiest way to get the Goodreads file.'],
@@ -5750,6 +5756,7 @@ $('dbody').addEventListener('click', e => {
   if (e.target.id === 'startbtn' && OPEN) { statusClick(e.target, OPEN, 'Reading'); return; }
   if (e.target.id === 'backtbr' && OPEN) { statusClick(e.target, OPEN, 'Want to read'); return; }
   if (e.target.id === 'finbtn' && OPEN) { if (!noNet()) finishForm(OPEN); return; }
+  if (e.target.id === 'dnfbtn' && OPEN) { if (!noNet()) finishForm(OPEN, true); return; }
   const sg = e.target.closest('[data-sug]'); if (sg) { sugAdd(sg); return; }
   const sk = e.target.closest('[data-skip]'); if (sk) { skipAsk(sk); return; } const sf = e.target.closest('[data-skipfor]'); if (sf) { skipSave(sf); return; }
   if (e.target.closest('[data-skipcancel]')) { if (e.target.closest('#unread')) { if (UNREAD_FOR) seriesUnread(UNREAD_FOR); } else if (RINFO) recInfo(RINFO, RBACK); return; }
@@ -5801,7 +5808,7 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; SITE.priv = !!site.priv; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
@@ -6075,7 +6082,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '67-t79', VJSON = 'version-b.json';
+const BUILD = '67-t80', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -6560,5 +6567,5 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
 </script>
 <script src="js/setup-b.js?v=64-t76"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e5af678512714de0b1ae74ef3b829fc7"}'></script>
-<div id="bmark" aria-hidden="true">B · v67.b</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
+<div id="bmark" aria-hidden="true">B · v67.b1</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
 </body></html>
