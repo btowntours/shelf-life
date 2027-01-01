@@ -3054,10 +3054,10 @@ async function csOL(a){
     const ds = (d.publish_date || []).map(olPub).filter(x => x && +x.slice(0, 4) >= d.first_publish_year).sort();
     return { ...sugOf(d, { a }), date: ds[0] || '' }; }).filter(s => s.date >= lo);
 }
-async function csFetch(a, gbToo){
+async function csFetch(a, gbToo, bg){
   let O = null, G = null, olErr = null, gbErr = null;
   try { O = await csOL(a); } catch (er) { olErr = er; }
-  if (gbToo || olErr) try { const j = await getJ(GBA + 'maxResults=40&q=' + encodeURIComponent('inauthor:"' + a + '"')); G = (j.items || []).filter(v => sameAuthor((v.volumeInfo || {}).authors, a)).map(gbSug); }
+  if (gbToo || (olErr && !bg)) try { const j = await getJ(GBA + 'maxResults=40&q=' + encodeURIComponent('inauthor:"' + a + '"')); G = (j.items || []).filter(v => sameAuthor((v.volumeInfo || {}).authors, a)).map(gbSug); }
     catch (er) { gbErr = er; }
   if (olErr && (gbErr || !G)) throw gbErr || olErr;
   const items = (O || []).concat(G || []);
@@ -3070,26 +3070,52 @@ async function csFetch(a, gbToo){
     if (!was.c && !was.img && (s.c || s.img)) { was.c = s.c; was.img = s.img; } if (s.date.length > was.date.length && s.date.slice(0, 7) === was.date.slice(0, 7)) was.date = s.date; });
   return { L: out, part: !!(olErr || (gbToo && gbErr)), gbErr };
 }
-function csRun(){
-  if (CS.run) return CS.run;
-  const cache = store.get(CSKEY, {}), names = csAuthors(), busyAt = store.get('sl_csbusy', 0);
-  CS.total = names.length; CS.done = 0; CS.stop = false; CS.fail = 0; CS.asked = 0; CS.full = Date.now() - busyAt < 36e5; CS.capped = false; CS.down = false;
+/* Answers are saved as they come in. Merged into the stored copy, so another tab's or an earlier run's answers stay. */
+let CSP = {}, CSPT = 0;
+function csFlush(){ clearTimeout(CSPT); CSPT = 0; if (!Object.keys(CSP).length) return; store.set(CSKEY, Object.assign(store.get(CSKEY, {}) || {}, CSP)); CSP = {}; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) csFlush(); });
+addEventListener('pagehide', csFlush);
+const gbRoom = () => { const n = store.get('sl_gbn', {}); return !GBFULL && (n.d !== gbDay() || n.n < 75); };
+const napMs = ms => new Promise(r => setTimeout(r, ms));
+/* bg = the quiet run before Recs is opened (recsBg). Opening Recs starts a normal run in its place; finished authors are already saved. */
+function csRun(bg){
+  if (CS.run && (bg || !CS.bg)) return CS.run;
+  csFlush();
+  const me = CS.id = {}, on = () => CS.id === me;
+  const cache = store.get(CSKEY, {}) || {}, names = csAuthors(), busyAt = store.get('sl_csbusy', 0);
+  if (CS.site !== SITE.id) { CS.site = SITE.id; CS.spent = 0; }   // spent = authors asked this visit
+  CS.bg = !!bg; CS.total = names.length; CS.done = 0; CS.stop = false; CS.fail = 0; CS.asked = 0; CS.full = Date.now() - busyAt < 36e5; CS.capped = false; CS.down = false;
   /* kept 11–17 days; an author with nothing new is kept 14 days longer (25–31); an answer missing one source, 2 days */
   const stale = a => { const c = cache[a]; if (!c) return true; const age = Date.now() - c.at; return c.p ? age > 2 * 864e5 : age > csTtl(a) + ((c.L || []).length ? 0 : 14 * 864e5); };
   let idx = 0, t = 0;
-  const kick = () => { clearTimeout(t); t = setTimeout(() => { if (TAB === 'recs') drawSoon(); }, 300); };
-  const worker = async () => { while (idx < names.length) { const i = idx++, a = names[i];
+  const kick = () => { clearTimeout(t); t = setTimeout(() => { if (on() && TAB === 'recs') drawSoon(); }, 300); };
+  const worker = async () => { while (on() && idx < names.length) { const i = idx++, a = names[i];
     if (stale(a) && !CS.stop) {
-      if (lkDown('ol') && (CS.full || lkDown('gb'))) { CS.stop = true; CS.down = true; }
-      else if (CS.asked >= CSMAX) { CS.capped = true; CS.stop = true; }
-      else { CS.asked++; try { const r = await csFetch(a, i < CSGB && !CS.full); cache[a] = { at: Date.now(), L: r.L, ...(r.part ? { p: 1 } : {}) };
-          if (r.gbErr === 429 || r.gbErr === 403) { CS.full = true; store.set('sl_csbusy', Date.now()); } }
-        catch (er) { CS.fail++; if (er === 429 || er === 403) { CS.full = true; store.set('sl_csbusy', Date.now()); } }
-        await new Promise(r => setTimeout(r, 250)); } }
+      if (bg) { while (on() && (busy || queue.length)) await napMs(1000); if (!on()) return; }   // the shelf's own lookups go first
+      const wantGb = i < CSGB && !CS.full;
+      if (bg ? !navigator.onLine || lkDown('ol') : lkDown('ol') && (CS.full || lkDown('gb'))) { CS.stop = true; CS.down = true; }
+      else if (CS.spent >= CSMAX) { CS.capped = true; CS.stop = true; }
+      else if (bg && i < CSGB && !(wantGb && gbRoom())) {}   // needs Google too: left for when Recs is opened
+      else { CS.asked++; CS.spent++; let er = null;
+        try { const r = await csFetch(a, wantGb, bg); CSP[a] = cache[a] = { at: Date.now(), L: r.L, ...(r.part ? { p: 1 } : {}) }; if (!CSPT) CSPT = setTimeout(csFlush, 2000); er = r.gbErr; }
+        catch (e) { if (on()) CS.fail++; er = e; }
+        if (er === 429 || er === 403) { store.set('sl_csbusy', Date.now()); if (on()) CS.full = true; }
+        await napMs(bg ? 800 : 250); } }
+    if (!on()) return;
     CS.done++; kick(); } };
   CS.cache = cache;
-  CS.run = Promise.all([worker(), worker()]).then(() => { CS.left = names.filter(stale).length; store.set(CSKEY, cache); clearTimeout(t); if (TAB === 'recs') drawSoon(true); });
+  CS.run = Promise.all(bg ? [worker()] : [worker(), worker()]).then(() => { csFlush(); clearTimeout(t); if (!on()) return; CS.left = names.filter(stale).length; if (TAB === 'recs') drawSoon(true); });
   return CS.run;
+}
+let BGT = 0, BGN = 0;
+function recsBg(){ clearTimeout(BGT); BGN++; if (SITE.mine && SITE.id) BGT = setTimeout(recsBgGo, 9000); }
+async function recsBgGo(){
+  const me = ++BGN, go = () => me === BGN && TAB !== 'recs' && navigator.onLine && !lkDown('ol');
+  if (!store.get(CSKEY, null) && !store.get('sl_recs', null)) return;   // never opened Recs on this device: don't spend lookups on it
+  while (go() && (busy || queue.length)) await napMs(1000);
+  if (go() && !RECS && gbRoom()) { genRun(); const g = RECG, r = await RECS; if (r.fail && g === RECG && TAB !== 'recs') { RECS = null; RECP = null; } }
+  if (go()) await csRun(true);
+  if (go() && !SN.run) { await snRun(); if (SN.fail && TAB !== 'recs') { SN.run = null; SN.over = false; SN.asked = SN.fail = 0; } }
 }
 function csItems(){
   const lo = ymd(monthsFrom(-3)), hi = ymd(monthsFrom(13)), seen = new Set(), out = [];
@@ -3264,7 +3290,7 @@ function drawSoon(force){
     + (vis.length ? '<div class="rgrid">' + up.concat(out).map(s => pickCard(s, s.date > t ? when(s) : 'Out now · ' + when(s), 1, s.a)).join('') + '</div>' : busy ? '' : '<p class="small">' + why + '</p>')
     + (busy ? stillLine(CS.total ? 'Still looking… checked ' + fmt(CS.done) + ' of ' + fmt(CS.total) + ' authors' : 'Looking for new books by the authors you’ve read…')
       : failed ? '' : CS.down ? '<p class="small">Book lookups stopped answering partway through, so ' + fmt(CS.left || 0) + ' of your authors are checked later.</p>'
-      : CS.left ? '<p class="small">' + fmt(CS.total - CS.left) + ' of your ' + fmt(CS.total) + ' authors checked so far. More are checked each time you open Recs.</p>' : '');
+      : CS.left ? '<p class="small">' + fmt(CS.total - CS.left) + ' of your ' + fmt(CS.total) + ' authors checked so far. More are checked each time you open ' + (SITE.mine ? 'Shelf Life' : 'Recs') + '.</p>' : '');
   recCount(); fixCovers(box); if (!busy) drawGen(true);
 }
 function drawClubs(){
@@ -3306,11 +3332,13 @@ function recRows(vis, Y){
   return [BS, TA].filter(k => G[k].length).map(k => '<div class="rrow"><div class="rrhw"><h4 class="rrh">' + esc(k) + ' <span>' + G[k].length + '</span></h4>' + (k === TA ? (SITE.mine && SITE.id ? '<button class="link rrx" data-tastes="1">Edit tastes</button>' : '<button class="link rrx" data-gogenres="1">Edit tastes</button>') : '') + '</div>' + (blurb[k] ? '<p class="rrd">' + blurb[k] + '</p>' : '') + '<div class="rgrid">'
     + G[k].map(p => pickCard(p.s, line(k, p), 1, p.s.a)).join('') + '</div></div>').join('');
 }
+function genRun(){ RECDONE = false; RECP = null;
+    const g = ++RECG; RECS = buildRecs(p => { if (g !== RECG) return; RECP = p; if (TAB === 'recs') drawGen(true); }).catch(() => ({ L: [], fail: true }))
+      .then(r => { if (g === RECG) { RECP = r; RECDONE = true; if (TAB === 'recs') drawGen(true); } return r; });
+}
 function drawGen(quick){
   const box = $('rgen'); if (!box || (quick && box.querySelector('.skipq'))) return;
-  if (!RECS) { if (quick) return; RECDONE = false; RECP = null;
-    const g = ++RECG; RECS = buildRecs(p => { if (g !== RECG) return; RECP = p; if (TAB === 'recs') drawGen(true); }).catch(() => ({ L: [], fail: true }))
-      .then(r => { if (g === RECG) { RECP = r; RECDONE = true; if (TAB === 'recs') drawGen(true); } return r; }); }
+  if (!RECS) { if (quick) return; genRun(); }
   const R = RECP; if (!R) return;
   const Y = new Date().getFullYear(), cnt = {}, busy = !RECDONE;
   const avail = R.L.filter(p => recOk(p.s) && !(p.src === 'su' && tasteOff(p.s)) && !(p.src === 'su' && subjHidden(String(p.why || '').replace(/^Because you like /i, ''))) && !(p.src === 'au' && recShown.soon.has(recKey(p.s))) && (cnt[p.why] = (cnt[p.why] || 0) + 1) <= (p.m || 99));
@@ -5806,7 +5834,7 @@ function start0(list, site){
   for (const k of ['title', 'name', 'look', 'font', 'bfont', 'rating']) if (site[k]) SITE[k] = site[k];
   if (site.id) SITE.name = site.name || '';
   SITE.libby = site.libby || ''; SITE.clubs = site.clubs || ''; SITE.clubfit = site.clubfit || ''; SITE.favg = site.favg || ''; SITE.hideg = site.hideg || ''; SITE.backup = site.backup || ''; SITE.medals = site.medals || ''; SITE.pins = site.pins || ''; SITE.shelves = site.shelves || ''; SITE.goal = site.goal || ''; SITE.tastes = site.tastes || ''; SITE.fmts = site.fmts || ''; FRALL = 0; setTimeout(frLoadAll, 1200); setTimeout(fsStart, 0); MDLX = 0; MDLSEL = ''; SITE.lastbk = Date.parse(site.lastbk || '') || 0;
-  RECS = null; RECP = null; RECDONE = false; RECG++; CLUBP = null; CS.run = null; CS.cache = null;
+  RECS = null; RECP = null; RECDONE = false; RECG++; CLUBP = null; CS.run = null; CS.cache = null; CS.id = null;
   if (!FONTS[SITE.font]) SITE.font = 'marquee'; if (!BFONTS[SITE.bfont]) SITE.bfont = 'clean'; if (!LOOKS[SITE.look]) SITE.look = 'library'; if (!RATES[SITE.rating]) SITE.rating = 'stars10';
   if (site.demo) Object.assign(SITE, store.get('sl_site', {}));
   else if (!site.mine && site.id) Object.assign(SITE, (store.get('sl_looks', {}) || {})[site.id] || {});
@@ -5822,12 +5850,12 @@ function start0(list, site){
   $('note').innerHTML = note.join(' '); $('note').hidden = !note.length;
   SITE.link = site.link || ''; SITE.sheetUrl = site.sheetUrl || ''; COPYAT = site.copyAt || 0; SITE.priv = !!site.priv; offNote(); lkNote(); LEDIT = false; SEL.clear(); SITE.lastimp = site.lastimp || '';
   ALL.forEach(b => { if (b.k || b.img || b.desc) OL[key(b)] = { c: b.c || 0, k: b.k || '', img: b.img || '', s: b.subj || [], pl: b.pl || [], fs: b.fs || '', desc: b.desc !== undefined && b.desc !== '' ? b.desc : (!b.k || /^\/works\//.test(b.k) ? undefined : '') }; });
-  $('ver').textContent = 'v' + VERSION + '.b'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
+  $('ver').textContent = 'v' + VERSION + '.b1'; $('ver').hidden = !SITE.mine; $('inkver').textContent = $('ver').textContent; $('inkver').hidden = false; if (window.SLB) SLB.chip(SITE);
   $('lookbtn').textContent = SITE.mine ? 'Settings' : 'Look'; $('mlook').textContent = $('lookbtn').textContent; $('ltitle').textContent = SITE.mine ? 'Settings' : 'Look';
   $('plusbtn').hidden = !(SITE.mine && SITE.id); document.body.classList.toggle('has-fab', !$('plusbtn').hidden); menuOpen(false);
   NOTES = SITE.mine && SITE.id ? store.get(ncKey(), null) : null; NID = ''; NST = NOTES ? 'cached' : 'off';
   if (SITE.mine && SITE.id && navigator.onLine) notesLoad(false);
-  chkStart(site);
+  chkStart(site); recsBg();
   header(); mdlSeen(true);
   if (!BOOKS.length && !WANT.length){ setBarH(); $('grid').innerHTML = '<p class="soon" style="grid-column:1/-1;text-align:center">' + (site.mine ? 'Your shelf is empty. Add books you’ve read in your spreadsheet, or tap “+ Add a book”.' : 'This shelf is empty so far.') + '</p>'; return; }
   document.body.classList.toggle('list', LIST); $('viewbtn').textContent = LIST ? 'Gallery' : 'List Mode'; $('mview').textContent = LIST ? 'Gallery' : 'List mode';
@@ -6096,7 +6124,7 @@ bSpot(); phoneMQ.addEventListener('change', bSpot);
 $('inktop').onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 addEventListener('scroll', () => $('inktop').classList.toggle('show', scrollY > 700), { passive: true });
 /* v39: update notice. Each push writes version-b.json; a newer build reloads once on start, or shows a pill later. After an update: "Updated to vN" for 4s. */
-const BUILD = '68-t82', VJSON = 'version-b.json';
+const BUILD = '68-t83', VJSON = 'version-b.json';
 function updPill(txt, tap){ let el = $('inkupd'); if (!el) { el = document.createElement('button'); el.id = 'inkupd'; el.type = 'button'; el.className = 'inkupd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   el.textContent = txt; el.hidden = false; el.onclick = typeof tap === 'function' ? () => { el.hidden = true; tap(); } : tap ? () => location.reload() : () => { el.hidden = true; }; clearTimeout(updPill.t); if (tap !== true) updPill.t = setTimeout(() => { el.hidden = true; }, typeof tap === 'function' ? 9000 : 4000); }
 async function updCheck(start){ try { const j = await (await fetch(VJSON + '?t=' + Date.now(), { cache: 'no-store' })).json(); const v = String(j.v || '');
@@ -6581,5 +6609,5 @@ if (window.SAMPLE_BOOKS) start(window.SAMPLE_BOOKS, { name: 'Daniel', demo: true
 </script>
 <script src="js/setup-b.js?v=64-t76"></script>
 <!-- Cloudflare Web Analytics --><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "e5af678512714de0b1ae74ef3b829fc7"}'></script>
-<div id="bmark" aria-hidden="true">B · v68.b</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
+<div id="bmark" aria-hidden="true">B · v68.b1</div><style>#bmark{position:fixed;top:max(4px,env(safe-area-inset-top));right:8px;z-index:50;font:600 11px/1 Inter,Arial,sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:999px;pointer-events:none}body.mode-shelf #bmark{display:none}</style>
 </body></html>
